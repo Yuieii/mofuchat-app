@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { AlertDialog } from '@vuetify/v0';
+import { useTheme } from '../../../composables';
 
+const { isLight } = useTheme();
 </script>
 
 <style lang="scss" scoped>
@@ -45,7 +47,10 @@ import { AlertDialog } from '@vuetify/v0';
 </style>
 
 <template>
-    <AlertDialog.Content class="mf-dialog open:flex flex-col m-auto bg-[#fffc] backdrop-blur-xl rounded-2xl drop-shadow-[0_0_1em] drop-shadow-accent-200" v-bind="$attrs">
+    <AlertDialog.Content 
+        class="mf-dialog open:flex flex-col m-auto backdrop-blur-xl rounded-2xl drop-shadow-[0_0_1em] select-none"
+        :class="isLight ? 'drop-shadow-accent-200 drop-shadow-accent-alpha-50 bg-[#fffc]' : 'drop-shadow-accent-600 drop-shadow-accent-alpha-50 bg-accent-700'"
+        v-bind="$attrs">
         <slot />
     </AlertDialog.Content>
 </template>

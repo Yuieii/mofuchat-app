@@ -1,0 +1,128 @@
+{
+    "language": {
+        "name": "日本語"
+    },
+    "actions": {
+        "clearComments": "コメントクリア",
+        "stopSpeech": "読み上げ停止",
+        "viewersList": "リスナーリスト"
+    },
+    "general": {
+        "settings": "設定",
+        "actions": {
+            "add": "追加",
+            "remove": "削除",
+            "cancel": "いいえ"
+        },
+        "emptyFallback": "ここには何もありません…",
+        "others": "その他"
+    },
+    "settings": {
+        "categories": {
+            "speech": "読み上げ",
+            "comments": "コメント",
+            "site": "サイト別",
+            "ui": "UI",
+            "notification": "通知",
+            "api": "API",
+            "others": "その他"
+        },
+        "speech": {
+            "voice": "読み上げボイス",
+            "volume": "読み上げボリューム",
+            "rate": "読み上げ速度",
+            "pitch": "読み上げピッチ",
+            "commentCharacterLimit": "コメント読み上げ文字数制限",
+            "usernameCharacterLimit": "名前読み上げ文字数制限"
+        },
+        "comments": {},
+        "site": {},
+        "ui": {
+            "settingGroups": {
+                "theme": {
+                    "heading": "テーマ",
+                    "footer": "お好みのスタイルを組み合わせて適用します。"
+                }
+            },
+            "accentColor": "アクセントカラー",
+            "darkMode": "ダークモード",
+            "mofuWindowStyle": "ウィンドウスタイル",
+            "mofuWindowStyles": {
+                "normal": "通常",
+                "acrylic": "Windows 10 Acrylic",
+                "mica": "Windows 11 Mica",
+                "vibrancy": "macOS Vibrancy",
+                "glass": "macOS Liquid Glass"
+            }
+        },
+        "notification": {},
+        "api": {},
+        "others": {
+            "language": "言語"
+        }
+    },
+    "menu": {
+        "main": {
+            "templates": "テンプレート",
+            "dummyCommenter": "コメントテスター",
+            "dictionary": "辞書",
+            "integration": "連携",
+            "interaction": "参加型管理",
+            "setlist": "セットリスト",
+            "poll": "アンケート",
+            "backup": "バックアップ",
+            "remoteView": "リモートビュー",
+            "timestamps": "タイムスタンプ",
+            "commentLog": "コメントログ",
+            "plugins": "プラグイン",
+            "openFolder": "フォルダを開く",
+            "notice": "お知らせ",
+            "support": "サポート"
+        },
+        "services": {
+            "openInBrowser": "ブラウザで開く"
+        }
+    },
+    "dialogs": {
+        "serviceRemove": {
+            "title": "サービス削除",
+            "description": "{0}を削除してもよろしいですか？"
+        }
+    },
+    "services": {
+        "gifts": {
+            "heading": "ギフト/スパチャ"
+        },
+        "fields": {
+            "name": "枠名",
+            "url": "視聴URL",
+            "speech": "読み上げ",
+            "persist": "リスナー記録",
+            "export": "書き出し",
+            "connect": "接続",
+            "title": "タイトル",
+            "loginState": "ログイン",
+            "liveDuration": "配信時間",
+            "viewersCount": "視聴者数",
+            "totalViewersCount": "合計視聴者数",
+            "followers": "フォロワー"
+        }
+    },
+    "events": {
+        "heading": "イベント",
+        "requiresSignIn": {
+            "heading": "ログインが必要：{0}",
+            "message": "{0}からログインしてください。",
+            "messageWithCode": "{0}からログインし、以下のコードを入力してください。",
+            "link": "こちら"
+        },
+        "comments": {
+            "copyComment": "コメントをコピー",
+            "block": "ブロック",
+            "replySourceUnavailable": "元のメッセージを読み込めませんでした"
+        },
+        "connected": "接続しました：{0}",
+        "disconnected": "切断されました：{0}",
+        "deactivated": "切断しました：{0}"
+    }
+}

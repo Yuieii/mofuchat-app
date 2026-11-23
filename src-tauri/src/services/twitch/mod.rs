@@ -19,6 +19,7 @@ use twitch_api::eventsub::*;
 use twitch_api::helix::Scope;
 use twitch_api::helix::chat::{BadgeSet, GetChannelChatBadgesRequest, GetGlobalChatBadgesRequest};
 use twitch_api::twitch_oauth2::id::DeviceCodeResponse;
+use twitch_api::twitch_oauth2::tokens::errors::RetrieveTokenError;
 use twitch_api::types::{EmoteUrlBuilder, EventSubId};
 
 use twitch_api::{
@@ -31,6 +32,7 @@ use twitch_api::{
 
 use eyre::Result;
 use reqwest_websocket::Upgrade;
+use thiserror::Error;
 
 use crate::comments::{CommentPlatform, CommonCommentData, UserBadge};
 use crate::{
@@ -41,15 +43,13 @@ use crate::{
 
 const CLIENT_ID: &str = env!("TWITCH_CLIENT_ID");
 
-#[derive(Clone, Debug)]
-struct ErrString(String);
+#[derive(Error, Clone, Debug)]
+enum TwitchError {
+    #[error("Pending device code flow authentication")]
+    PendingDeviceCodeFlow,
 
-impl std::error::Error for ErrString {}
-
-impl Display for ErrString {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
+    #[error("General error: {0}")]
+    General(String),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -80,7 +80,24 @@ impl UserTokenModel {
             ClientId::new(CLIENT_ID.into()),
             None,
         )
-        .await?;
+        .await;
+
+        let token = match token {
+            Ok(token) => Ok(token),
+            Err(err) => {
+                match &err {
+                    RetrieveTokenError::ValidationError { error, .. } => {
+                        log::error!("Could not validate the token! {:?}", error);
+                    }
+                    RetrieveTokenError::RefreshTokenError { error, .. } => {
+                        log::error!("Could not refresh the token! {:?}", error);
+                    }
+                    _ => {}
+                }
+                Err(err)
+            }
+        }?;
+
         Ok(token)
     }
 }
@@ -557,7 +574,7 @@ impl TwitchServiceAdapter {
                     url: info.verification_uri.clone(),
                     expires_in: info.expires_in,
                 })?;
-            return Err(ErrString("Pending device code auth".into()))?;
+            return Err(TwitchError::PendingDeviceCodeFlow)?;
         }
         drop(pending);
 

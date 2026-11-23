@@ -48,8 +48,8 @@ async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
     .fullscreen(false)
     .resizable(true)
     .transparent(true)
-    .inner_size(800.0, 600.0)
-    .min_inner_size(800.0, 600.0)
+    .inner_size(900.0, 600.0)
+    .min_inner_size(900.0, 600.0)
     .title("MofuChat")
     .visible(false);
 

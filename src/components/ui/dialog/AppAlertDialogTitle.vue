@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { AlertDialog } from '@vuetify/v0';
+import { useTheme } from '../../../composables';
 
+const { isLight } = useTheme();
 </script>
 
 <template>
-    <AlertDialog.Title class="block text-accent-700 text-lg font-normal" v-bind="$attrs">
+    <AlertDialog.Title class="block text-lg font-normal" :class="isLight ? 'text-accent-700' : 'text-accent-100'" v-bind="$attrs">
         <slot />
     </AlertDialog.Title>
 </template>

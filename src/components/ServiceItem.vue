@@ -2,7 +2,7 @@
 import { Button, Switch } from "./ui/widgets";
 import { FontAwesome } from "./ui/icons";
 import { AlertDialogActionEvent, DragDropContext } from "@vuetify/v0";
-import { watch, onBeforeUnmount, useTemplateRef, ref } from "vue";
+import { watch, onBeforeUnmount, useTemplateRef, ref, computed } from "vue";
 import type { Service } from "../stores/config";
 import { AppMenu } from "./ui/menu";
 import { AppPopover } from "./ui/popover";
@@ -10,10 +10,12 @@ import ColorPicker from "./ui/widgets/ColorPicker.vue";
 import { ConfigStore } from "../stores/config";
 import { AppAlertDialog } from "./ui/dialog/index.ts";
 import { invoke } from "@tauri-apps/api/core";
-import { useDebouncedComputed } from "../composables/index.ts";
+import { useDebouncedComputed, useTheme } from "../composables/index.ts";
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };
+
+const { isLight } = useTheme();
 
 const { dnd , item } = defineProps<{
     dnd: DragDropContext<Kinds>,
@@ -31,7 +33,7 @@ const ticket = dnd.draggables.register({
 const deleteConfirmShown = ref(false);
 
 function getClasses() {
-    const defaults = "divide-x-1 border-[#0002] bg-white grid grid-cols-subgrid col-span-7 rounded-lg".split(" ");
+    const defaults = "divide-x-1 border-[#0002] bg-white dark:bg-accent-800 grid grid-cols-subgrid col-span-7 rounded-lg".split(" ");
 
     if (ticket.isDragging.value) {
         defaults.push("opacity-50");
@@ -78,14 +80,6 @@ const serviceUrl = useDebouncedComputed({
 
 const urlSupported = ref(true);
 
-watch([
-    () => item.name,
-    () => item.url,
-    () => item.color,
-], () => { 
-    ConfigStore.saveConfig();
-});
-
 watch(() => item.url, async url => { 
     const supported = await invoke<boolean>("check_supports_url", { url });
     urlSupported.value = supported;
@@ -93,11 +87,13 @@ watch(() => item.url, async url => {
     immediate: true
 });
 
-watch(() => item.enabled, async () => { 
-    await ConfigStore.saveConfig();
-    await invoke("toggle_channel", {
-        serviceId: item.id
-    });
+watch(() => item.enabled, async (newValue, oldValue) => {
+    if (oldValue != newValue) {
+        await ConfigStore.saveConfig();
+        await invoke("toggle_channel", {
+            serviceId: item.id
+        });
+    }
 });
 
 const serviceEnabled = useDebouncedComputed({
@@ -118,6 +114,8 @@ const serviceColor = useDebouncedComputed({
     }
 }, 500);
 
+const textColor = computed(() => isLight.value ? "text-accent-700" : "text-accent-300");
+
 onBeforeUnmount(() => ticket.unregister());
 </script>
 
@@ -127,7 +125,7 @@ onBeforeUnmount(() => ticket.unregister());
             <span ref="el" class="px-1"><FontAwesome.GripVertical class="fill-accent-300 h-4" /></span>
             <AppPopover.Root>
                 <AppPopover.Activator class="inline-flex">
-                    <span class="rounded-sm aspect-square w-5 my-2" :style="{ background: getHex() }"></span>
+                    <span class="rounded-sm aspect-square w-5 my-2 hover:scale-[1.1] transition cursor-pointer" :style="{ background: getHex() }"></span>
                 </AppPopover.Activator>
 
                 <AppPopover.Content class="rounded-3xl!">
@@ -136,12 +134,12 @@ onBeforeUnmount(() => ticket.unregister());
             </AppPopover.Root>
 
             <!-- Service name. -->
-            <input class="text-accent-700 grow" v-model="serviceName" />
+            <input :class="[textColor, 'grow']" v-model="serviceName" />
         </div>
         <div class="border-[#0002] flex flex-row justify-stretch items-stretch">
             <!-- Service URL. -->
             <input class="disabled:opacity-50 disabled:cursor-not-allowed grow px-3 transition" 
-                :class="urlSupported ? 'text-accent-700' : 'text-red-500 outline outline-red-500'"
+                :class="urlSupported ? textColor : 'text-red-500 outline outline-red-500'"
                 v-model="serviceUrl" 
                 :disabled="item.enabled" />
         </div>
@@ -171,22 +169,22 @@ onBeforeUnmount(() => ticket.unregister());
                     </AppMenu.Activator>
 
                     <AppMenu.Content>
-                        <AppMenu.Item>設定</AppMenu.Item>
-                        <AppMenu.Item>在瀏覽器中開啟</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("general.settings") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.services.openInBrowser") }}</AppMenu.Item>
                         <AppMenu.Separator />
-                        <AppMenu.Item item-style="destructive" @click="deleteConfirmShown = true">移除</AppMenu.Item>
+                        <AppMenu.Item item-style="destructive" @click="deleteConfirmShown = true">{{ $t("general.actions.remove") }}</AppMenu.Item>
                     </AppMenu.Content>
                 </AppMenu.Root>
 
                 <AppAlertDialog.Root v-model="deleteConfirmShown">
                     <AppAlertDialog.Content>
                         <AppAlertDialog.SubContent>
-                            <AppAlertDialog.Title>移除聊天室</AppAlertDialog.Title>
-                            <AppAlertDialog.Description>確定要移除「{{ item.name }}」嗎？</AppAlertDialog.Description>
+                            <AppAlertDialog.Title>{{ $t("dialogs.serviceRemove.title") }}</AppAlertDialog.Title>
+                            <AppAlertDialog.Description>{{ $t("dialogs.serviceRemove.description", [item.name]) }}</AppAlertDialog.Description>
                         </AppAlertDialog.SubContent>
                         <AppAlertDialog.ActionBar>
-                            <AppAlertDialog.Cancel>取消</AppAlertDialog.Cancel>
-                            <AppAlertDialog.Action @action="deleteService()">移除</AppAlertDialog.Action>
+                            <AppAlertDialog.Cancel>{{ $t("general.actions.cancel") }}</AppAlertDialog.Cancel>
+                            <AppAlertDialog.Action @action="deleteService()">{{ $t("general.actions.remove") }}</AppAlertDialog.Action>
                         </AppAlertDialog.ActionBar>
                     </AppAlertDialog.Content>
                 </AppAlertDialog.Root>

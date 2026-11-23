@@ -23,17 +23,19 @@ const titleBarHeight = (() => {
 </script>
 
 <template>
-    <header data-tauri-drag-region class="shrink-0 relative flex flex-col items-stretch bg-accent-600 text-white font-black text-[95%]" :style="{ height: titleBarHeight }">
+    <header data-tauri-drag-region class="shrink-0 relative flex flex-col items-stretch bg-accent-600 text-white text-[95%]" :style="{ height: titleBarHeight }">
         <!-- Title bar-->
 
-        <div data-tauri-drag-region class="flex flex-row h-full w-[8em] left-[calc(50vw_-_4em)] items-center justify-center absolute"> 
+        <div data-tauri-drag-region class="flex flex-row h-full items-center justify-center absolute"> 
             <!-- Title bar center, floating on top -->
             <div data-tauri-drag-region class="flex flex-row w-screen items-center justify-center grow">
-                <span data-tauri-drag-region class="opacity-50 text-[85%] leading-[1]">{{ title ?? PRODUCT_NAME }}</span>
+                <span data-tauri-drag-region class="opacity-50 text-[85%] leading-[1] text-center font-black">
+                    <slot name="title">{{ title ?? PRODUCT_NAME }}</slot>
+                </span>
             </div>
         </div>
 
-        <div data-tauri-drag-region class="flex flex-row h-full items-center justify-between">
+        <div data-tauri-drag-region class="z-1 flex flex-row h-full items-center justify-between">
             <div data-tauri-drag-region class="flex flex-row px-3 self-stretch items-center gap-2">
                 <!-- Title bar left side -->
                 <div v-if="currentPlatform === 'macos'" data-tauri-drag-region class="opacity-0 flex flex-row items-stretch px-2 bg-green-500">

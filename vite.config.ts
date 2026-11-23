@@ -9,12 +9,20 @@ const host = process.env.TAURI_DEV_HOST;
 const svgTypesPlugin = () => ({
   name: "generate-svg-types",
   buildStart() {
-    execSync("deno --allow-read --allow-write build/generate-svg-types.ts", { stdio: "inherit" });
+    try {
+      execSync("deno --allow-read --allow-write build/generate-svg-types.ts", { stdio: "inherit" });
+    } catch (ex) {
+      console.error(ex);
+    }
   },
   configureServer(server) { 
     server.watcher.on("all", (event, filePath) => {
-      if (filePath.endsWith(".svg") && (event === "add" || event === "unlink")) {
-        execSync("deno --allow-read --allow-write build/generate-svg-types.ts", { stdio: "inherit" });
+      if (filePath.endsWith("generate-svg-types.ts") || (filePath.endsWith(".svg") && (event === "add" || event === "unlink"))) {
+        try {
+          execSync("deno --allow-read --allow-write build/generate-svg-types.ts", { stdio: "inherit" });
+        } catch (ex) {
+          console.error(ex);
+        }
       }
     });
   }

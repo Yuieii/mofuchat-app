@@ -59,10 +59,26 @@ pub type VisualStyle = WindowsVisualStyle;
 #[cfg(target_os = "macos")]
 pub type VisualStyle = MacOsVisualStyle;
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AccentProfile {
+    pub hue: f64,
+    pub saturation: f64,
+}
+
+impl Default for AccentProfile {
+    fn default() -> Self {
+        Self {
+            hue: 340.0,
+            saturation: 27.0,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MofuConfig {
     pub window_style: VisualStyle,
+    pub accent_profile: AccentProfile,
 }
 
 impl MofuConfig {
@@ -119,11 +135,8 @@ impl MofuConfig {
         Ok(())
     }
 
-    pub fn replace(&mut self, other: Self, app: &AppHandle) {
+    fn clear_window_style(&self, original: VisualStyle, app: &AppHandle) {
         use window_vibrancy::*;
-
-        let original = self.window_style.clone();
-        self.window_style = other.window_style;
 
         if self.window_style != original {
             for window in app.webview_windows().values() {
@@ -159,17 +172,46 @@ impl MofuConfig {
             }
         }
     }
+
+    pub fn replace(&mut self, other: Self, app: &AppHandle) {
+        let original = self.window_style.clone();
+        self.window_style = other.window_style;
+        self.accent_profile = other.accent_profile;
+
+        self.clear_window_style(original, app);
+    }
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AppConfig {
     pub dark_mode: bool,
+    pub lang: Language,
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+pub enum Language {
+    #[default]
+    #[serde(rename = "en")]
+    English,
+
+    #[serde(rename = "zh_CN")]
+    SimplifiedChinese,
+
+    #[serde(rename = "zh_TW")]
+    TraditionalChinese,
+
+    #[serde(rename = "jp")]
+    Japanese,
+
+    #[serde(untagged)]
+    Other(String)
 }
 
 impl AppConfig {
     pub fn replace(&mut self, other: Self, _app: &AppHandle) {
         self.dark_mode = other.dark_mode;
+        self.lang = other.lang;
     }
 }
 

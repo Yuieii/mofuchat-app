@@ -58,37 +58,37 @@ async function openBrowser() {
 </style>
 
 <template>
-    <div class="flex flex-col text-sm border border-accent-300 bg-accent-100 fill-accent-500 text-accent-500 m-1 rounded-xl overflow-hidden" @click="collapsed = !collapsed">
-        <div class="flex flex-row items-center justify-between px-3 py-1.5">
-            <span>需要登入：{{ getServiceName() }}</span>
+    <div class="flex flex-col text-sm border border-accent-300 bg-accent-100 fill-accent-500 text-accent-500 m-1 rounded-xl overflow-hidden">
+        <div class="flex flex-row items-center justify-between px-3 py-1.5 cursor-pointer" @click="collapsed = !collapsed">
+            <span>{{ $t("events.requiresSignIn.heading", [getServiceName()]) }}</span>
             <FontAwesome.ChevronDown class="h-4 transition" :class="!collapsed ? 'rotate-180' : ''" />
         </div>
 
         <Transition name="collapsed-view">
             <div v-if="!collapsed" class="flex flex-col px-3 py-1.5 bg-[#fff8]">
                 <template v-if="!data.code">
-                    <span>
+                    <i18n-t keypath="events.requiresSignIn.message" tag="span">
                         請點擊<AppTooltip.Root>
                             <AppTooltip.Activator>
-                                <span @click="openBrowser()" class="underline cursor-pointer">這個連結</span>
+                                <span @click="openBrowser()" class="underline cursor-pointer">{{ $t("events.requiresSignIn.link") }}</span>
                             </AppTooltip.Activator>
                             <AppTooltip.Content>
                                 <span>{{ data.url }}</span>
                             </AppTooltip.Content>
                         </AppTooltip.Root>至登入網頁。
-                    </span>
+                    </i18n-t>
                 </template>
                 <template v-else>
-                    <span>
-                        請點擊<AppTooltip.Root>
+                    <i18n-t keypath="events.requiresSignIn.messageWithCode" tag="span">
+                        <AppTooltip.Root>
                             <AppTooltip.Activator>
-                                <span @click="openBrowser()" class="underline cursor-pointer">這個連結</span>
+                                <span @click="openBrowser()" class="underline cursor-pointer">{{ $t("events.requiresSignIn.link") }}</span>
                             </AppTooltip.Activator>
                             <AppTooltip.Content>
                                 <span>{{ data.url }}</span>
                             </AppTooltip.Content>
-                        </AppTooltip.Root>至登入網頁，並輸入以下代碼：
-                    </span>
+                        </AppTooltip.Root>
+                    </i18n-t>
                     <span class="select-text text-2xl">{{ data.code }}</span>
                 </template>
             </div>

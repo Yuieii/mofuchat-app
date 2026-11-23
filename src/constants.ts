@@ -1,2 +1,2 @@
 export const PRODUCT_NAME = "MofuChat";
-export const PRODUCT_VERSION = "v0.0.1";
+export const PRODUCT_VERSION = "v26.1123.0";

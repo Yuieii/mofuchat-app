@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Menu } from '@vuetify/v0';
 import { menuItemCommonStyles } from './styles';
+import { useTheme } from '../../../composables';
+
+const { isLight } = useTheme();
 
 const { itemStyle } = defineProps<{
     itemStyle?: "normal" | "destructive"
@@ -15,7 +18,11 @@ function getClasses() {
             break;
 
         default:
-            defaults.push("text-accent-500", "fill-accent-500");
+            if (isLight.value) {
+                defaults.push("text-accent-500", "fill-accent-500");
+            } else {
+                defaults.push("text-accent-300", "fill-accent-300");
+            }
             break;
     }
 

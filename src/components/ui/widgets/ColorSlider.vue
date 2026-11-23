@@ -26,7 +26,7 @@ const model = defineModel<number>();
             class="relative h-3 w-full rounded-full overflow-hidden" 
             :style="{ background: gradient }" />
         <Slider.Thumb 
-            class="absolute top-1/2 size-5 rounded-full border-2 border-white drop-shadow-[0_0_0.1em] drop-shadow-gray-300 -translate-x-1/2 -translate-y-1/2" 
+            class="absolute top-1/2 size-5 rounded-full border-2 border-white drop-shadow-[0_0_0.1em] drop-shadow-gray-300 dark:drop-shadow-accent-700 -translate-x-1/2 -translate-y-1/2" 
             :style="{ background: thumbColor }"/>
     </Slider.Root>
 </template>

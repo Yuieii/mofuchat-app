@@ -70,10 +70,10 @@
 // LINE Seed generally follows the same folder structure for different regions.
 @mixin line-seed-bulk($name, $url-prefix, $file-prefix) {
     $weight-map: (
-        "lighter": ("Thin", "Th"),
-        "normal": ("Regular", "Rg"),
-        "bold": ("Bold", "Bd"),
-        "bolder": ("ExtraBold", "Eb"),
+        300: ("Thin", "Th"),
+        400: ("Regular", "Rg"),
+        700: ("Bold", "Bd"),
+        900: ("ExtraBold", "Eb"),
     );
         
     /**
@@ -115,9 +115,16 @@
         // TODO: Plus Jakarta Sans has similar design to LINE Seed. Consider using LINE Seed as the primary font for Latin characters?
         --ue-font-family: "Plus Jakarta Sans", "LINE Seed TW", "LINE Seed JP", 
                           "Noto Sans TC", "Noto Sans JP", "Noto Sans SC", var(--ue-system-fonts);
+
+                          
+        // CJK variant priority: JP > TC > SC
+        // Font family priority: Plus Jakarta Sans > LINE Seed > Noto Sans CJK > system fonts
+        // TODO: Plus Jakarta Sans has similar design to LINE Seed. Consider using LINE Seed as the primary font for Latin characters?
+        --ue-font-family-jp: "Plus Jakarta Sans", "LINE Seed JP", "LINE Seed TW",
+                          "Noto Sans JP", "Noto Sans TC", "Noto Sans SC", var(--ue-system-fonts);
        
-        --ue-font-weight-primary: bold;
-        --ue-font-weight-bold: bolder;
+        --ue-font-weight-primary: 700; // normal;
+        --ue-font-weight-bold: 900; // bold;
     }
 }
 
@@ -131,6 +138,10 @@ html, body {
 
 @include utilities.selector-for-all {
     font-family: var(--ue-font-family);
+
+    &:where([lang^="ja"] *) {
+        font-family: var(--ue-font-family-jp);
+    }
 }
 
 code {
@@ -139,10 +150,13 @@ code {
     }        
 }
 
-$-accent-color: #ac6e83;
-// $-accent-color: #73487c;
-// $-accent-color: #513c63;
-// $-accent-color: #000;
+$-accent-color: hsl(340, 27%, 55%);
+// $-accent-color: hsl(12, 40%, 54%);
+// $-accent-color: hsl(46, 17%, 50%);
+// $-accent-color: hsl(84, 13%, 40%);
+// $-accent-color: hsl(226, 21%, 41%);
+// $-accent-color: hsl(272, 25%, 31%);
+// $-accent-color: hsl(168, 17%, 28%);
 
 ::selection {
     background: #{color.change($-accent-color, $alpha: 0.4)};
@@ -174,6 +188,20 @@ $-property-map: (
     @each $key, $value in $-property-map {
         --mofu-#{$key}-accent-color-l: var(--mofu-accent-color-l);
     }
+}
+
+@custom-variant dark {
+    &:where(.scheme-only-dark *) {
+        @slot;
+    }
+}
+
+@utility font-normal {
+    font-weight: var(--ue-font-weight-primary, 400);
+}
+
+@utility font-bold {
+    font-weight: var(--ue-font-weight-bold, 700);
 }
 
 @each $key, $value in $-property-map {

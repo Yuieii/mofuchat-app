@@ -1,6 +1,6 @@
 import { h, type Component } from "vue";
 import { Concat, Join, PascalCase, Replace, Split } from "../../../types";
-import { FontAwesomeSVGNames } from "../../../types/fontawesome-icons";
+import { FontAwesomeComponentDefinitions } from "../../../types/fontawesome-icons";
 
 export type IconVariant = "solid" | "regular";
 
@@ -28,11 +28,9 @@ const modules = import.meta.glob("/src/assets/fa/*.svg", {
     import: "default"
 });
 
-type ComponentName = PascalCase<Join<Split<FontAwesomeSVGNames, "-"> extends [...infer A, string, string] ? A : never, "_">>;
-
 type FontAwesome = {
-    [P in ComponentName]: Component<{
-        variant?: IconVariant
+    [P in keyof FontAwesomeComponentDefinitions]: Component<{
+        variant?: FontAwesomeComponentDefinitions[P]
     }>
 };
 

@@ -6,6 +6,9 @@ import { Utils } from '../../../utils.ts';
 import { isNull } from '@vuetify/v0';
 import NumberInput from './NumberInput.vue';
 import { RGBColor } from '../../../stores/config.ts';
+import { useTheme } from '../../../composables/index.ts';
+
+const { isLight } = useTheme();
 
 const extModel = defineModel<RGBColor>();
 
@@ -300,25 +303,25 @@ onUnmounted(() => {
 
             <div class="flex flex-col text-sm px-3 py-2 gap-2">
                 <div class="flex flex-col">
-                    <span class="text-accent-500 opacity-70">HSL</span>
-                    <span class="select-text text-accent-500 w-36">{{ models.h.value[0] }}º, {{ models.s.value[0] }}%, {{ models.v.value[0] }}%</span>
+                    <span class="opacity-70" :class="isLight ? 'text-accent-500' : 'text-accent-300'">HSL</span>
+                    <span class="select-text w-36" :class="isLight ? 'text-accent-500' : 'text-accent-300'">{{ models.h.value[0] }}º, {{ models.s.value[0] }}%, {{ models.v.value[0] }}%</span>
                 </div>
                 <div class="flex flex-col">
-                    <span class="text-accent-500 opacity-70">RGB</span>
-                    <span class="select-text text-accent-500">{{ getHex() }}</span>
+                    <span class="opacity-70" :class="isLight ? 'text-accent-500' : 'text-accent-300'">RGB</span>
+                    <span class="select-text" :class="isLight ? 'text-accent-500' : 'text-accent-300'">{{ getHex() }}</span>
                 </div>
             </div>
         </div>
 
-        <div class="flex flex-col items-stretch bg-accent-100">
+        <div class="flex flex-col items-stretch bg-accent-100 dark:bg-accent-700">
             <div class="flex flex-row justify-center gap-2 p-2">
                 <Button @click="setCurrentColorMode('hsv')" :disabled="currentColorMode == 'hsv'" class="text-xs">HSL</Button>
                 <Button @click="setCurrentColorMode('rgb')" :disabled="currentColorMode == 'rgb'" class="text-xs">RGB</Button>
             </div>
 
-            <div class="flex flex-col gap-1 bg-white m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
+            <div class="flex flex-col gap-1 bg-white dark:bg-accent-800 m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
                 <div class="flex flex-col" v-for="slider in specs[currentColorMode]" :key="slider.id">
-                    <div class="flex flex-row mx-3 text-accent-500 text-sm justify-between">
+                    <div class="flex flex-row mx-3 text-accent-500 dark:text-accent-200 text-sm justify-between">
                         <span>{{ slider.label }}</span>
                         <span>
                             {{ slider.valuePrefix ?? "" }}

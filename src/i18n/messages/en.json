@@ -1,0 +1,102 @@
+{
+    "language": {
+        "name": "English"
+    },
+    "general": {
+        "settings": "Settings",
+        "actions": {
+            "add": "Add",
+            "remove": "Remove"
+        },
+        "emptyFallback": "Nothing here...",
+        "others": "Others"
+    },
+    "settings": {
+        "categories": {
+            "speech": "Speech",
+            "comments": "Comments",
+            "site": "Website Specific",
+            "ui": "UI",
+            "notification": "Notification",
+            "api": "API",
+            "others": "Others"
+        },
+        "speech": {
+            "voice": "Speech Voice",
+            "volume": "Speech Volume",
+            "rate": "Speech Speed",
+            "pitch": "Speech Pitch",
+            "commentCharacterLimit": "Comments' character speech limit",
+            "usernameCharacterLimit": "Username character speech limit"
+        },
+        "comments": {},
+        "site": {},
+        "ui": {
+
+        },
+        "notification": {},
+        "api": {},
+        "others": {
+            "language": "Language"
+        }
+    },
+    "menu": {
+        "main": {
+            "templates": "Templates",
+            "dummyCommenter": "Dummy Commenter",
+            "dictionary": "Dictionary",
+            "integration": "Integration",
+            "interaction": "Viewer-participating System",
+            "setlist": "Setlist",
+            "poll": "Poll",
+            "backup": "Backup",
+            "remoteView": "Remote View",
+            "timestamps": "Timestamps",
+            "commentLog": "Comment Log",
+            "plugins": "Plugins",
+            "openFolder": "Open folder",
+            "notice": "Notice",
+            "support": "Support",
+            "others": "Others"
+        },
+        "services": {
+            "openInBrowser": "Open in web browser"
+        }
+    },
+    "services": {
+        "gifts": {
+            "heading": "Gifts / Superchat"
+        },
+        "fields": {
+            "name": "Stream Name",
+            "url": "Stream URL",
+            "speech": "Speech",
+            "persist": "Persist",
+            "export": "Export",
+            "connect": "Connect",
+            "title": "Title",
+            "loginState": "Logged In",
+            "liveDuration": "Duration",
+            "viewersCount": "Viewers",
+            "totalViewersCount": "Total Viewers",
+            "followers": "Followers"
+        }
+    },
+    "events": {
+        "heading": "Events",
+        "requiresSignIn": {
+            "heading": "Requires sign in: {0}",
+            "message": "Follow {0} and sign in.",
+            "messageWithCode": "Follow {0} and sign in with the code below.",
+            "link": "this link"
+        },
+        "comments": {
+            "copyComment": "Copy comment",
+            "block": "Block",
+            "replySourceUnavailable": "Original message unavailable"
+        },
+        "connected": "Connected: {0}",
+        "disconnected": "Connection lost: {0}",
+        "deactivated": "Disconnected: {0}"
+    }
+}

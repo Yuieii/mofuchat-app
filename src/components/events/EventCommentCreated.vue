@@ -84,13 +84,13 @@ const replyComment = toRef(() => getRepliedComment());
                     </div>
                 </div>
                 <div class="grow min-w-0 relative flex flex-col">
-                    <div class="w-[1000vw] align-middle -mt-[2px]">
+                    <div class="w-[1000vw] align-middle -translate-y-[4%]">
                         <CommentRenderer v-for="renderer in replyComment.data.renderers" :renderer />
                     </div>
                 </div>
             </div>
             <div v-else class="grow flex flex-row min-w-0">
-                <span class="shrink-0">無法取得原訊息</span>
+                <span class="shrink-0">{{ $t("events.comments.replySourceUnavailable") }}</span>
             </div>
         </div>
 
@@ -124,7 +124,7 @@ const replyComment = toRef(() => getRepliedComment());
                         </div>
                         <div class="-my-1.5 text-[13px] flex-row hidden group-hover:flex justify-end">
                             <div class="divide-x-1 shrink-0 backdrop-blur-lg leading-[1] rounded-full text-sm outline-none overflow-hidden">
-                                <AppTooltip.Root class="border-[#a86d8133]" position-area="bottom">
+                                <AppTooltip.Root class="border-accent-200" position-area="bottom">
                                     <AppTooltip.Activator>
                                         <button 
                                             class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
@@ -132,10 +132,10 @@ const replyComment = toRef(() => getRepliedComment());
                                         </button>
                                     </AppTooltip.Activator>
                                     <AppTooltip.Content>
-                                        <span>封鎖</span>
+                                        <span>{{ $t("events.comments.block") }}</span>
                                     </AppTooltip.Content>
                                 </AppTooltip.Root>
-                                <AppTooltip.Root class="border-[#a86d8133]" position-area="bottom">
+                                <AppTooltip.Root class="border-accent-200" position-area="bottom">
                                     <AppTooltip.Activator>
                                         <button 
                                             class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
@@ -143,10 +143,10 @@ const replyComment = toRef(() => getRepliedComment());
                                         </button>
                                     </AppTooltip.Activator>
                                     <AppTooltip.Content>
-                                        <span>複製留言</span>
+                                        <span>{{ $t("events.comments.copyComment") }}</span>
                                     </AppTooltip.Content>
                                 </AppTooltip.Root>
-                                <AppTooltip.Root class="border-[#a86d8133]" position-area="bottom">
+                                <AppTooltip.Root class="border-accent-200" position-area="bottom">
                                     <AppTooltip.Activator>
                                         <button 
                                             class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200"
@@ -155,7 +155,7 @@ const replyComment = toRef(() => getRepliedComment());
                                         </button>
                                     </AppTooltip.Activator>
                                     <AppTooltip.Content>
-                                        <span>移除</span>
+                                        <span>{{ $t("general.actions.remove") }}</span>
                                     </AppTooltip.Content>
                                 </AppTooltip.Root>
                             </div>

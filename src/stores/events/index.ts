@@ -7,7 +7,17 @@ import { invoke } from "@tauri-apps/api/core";
 export * from "./typings";
 
 export const EventStore = reactive({
-    events: <(MofuEvent & { key: string })[]>[]
+    events: <(MofuEvent & { key: string })[]>[
+        // {
+        //     event: "requiresSignIn",
+        //     data: {
+        //         platform: "twitch",
+        //         code: "AAAAAAAA",
+        //         url: "#",
+        //         expiresIn: 1800
+        //     }
+        // }
+    ]
 });
 
 export class EventBus<I extends object> extends EventTarget {
@@ -56,10 +66,20 @@ export function useMofuAppEvents() {
     return { eventBus };
 }
 
+const requireSignInPlatforms = new Set<string>();
+
 export function useMofuServiceEvents() {
     const promise = listen<MofuEvent>("mofu://services/event", event => {
+        const payload = event.payload;
+        if (payload.event === "requiresSignIn") {
+            const platform = payload.data.platform;
+            if (EventStore.events.find(c => c.event === "requiresSignIn" && c.data.platform === platform)) return;
+
+            requireSignInPlatforms.add(platform);
+        }
+
         EventStore.events.push({
-            ...event.payload,
+            ...payload,
             key: Utils.createUuid()
         });
 

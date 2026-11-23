@@ -1,0 +1,133 @@
+{
+    "language": {
+        "name": "繁體中文"
+    },
+    "actions": {
+        "clearComments": "清除留言",
+        "stopSpeech": "停止朗讀",
+        "viewersList": "觀眾名單"
+    },
+    "general": {
+        "settings": "設定",
+        "actions": {
+            "add": "新增",
+            "remove": "移除",
+            "cancel": "取消"
+        },
+        "emptyFallback": "這裡沒東西哦...",
+        "others": "其他"
+    },
+    "settings": {
+        "categories": {
+            "speech": "朗讀",
+            "comments": "留言",
+            "site": "站點",
+            "ui": "UI",
+            "notification": "通知",
+            "api": "API",
+            "others": "其他"
+        },
+        "speech": {
+            "voice": "朗讀聲音",
+            "volume": "朗讀音量",
+            "rate": "朗讀速度",
+            "pitch": "朗讀音高",
+            "commentCharacterLimit": "限制朗讀留言字數",
+            "usernameCharacterLimit": "限制朗讀使用者名稱字數",
+            "excludeEmoji": "",
+            "youtubeNoReadCustomStamps": "",
+            "noReadGifts": "",
+            "emojiOrImageLimit": "",
+            "readSystemMessages": ""
+        },
+        "comments": {},
+        "site": {},
+        "ui": {
+            "settingGroups": {
+                "theme": {
+                    "heading": "主題",
+                    "footer": "搭配喜歡的樣式並套用。"
+                }
+            },
+            "accentColor": "主色系",
+            "darkMode": "暗色模式",
+            "mofuWindowStyle": "視窗樣式",
+            "mofuWindowStyles": {
+                "normal": "一般",
+                "acrylic": "Windows 10 Acrylic",
+                "mica": "Windows 11 Mica",
+                "vibrancy": "macOS 毛玻璃效果",
+                "glass": "macOS Liquid Glass"
+            }
+        },
+        "notification": {},
+        "api": {},
+        "others": {
+            "language": "語言"
+        }
+    },
+    "menu": {
+        "main": {
+            "templates": "模板",
+            "dummyCommenter": "留言測試器",
+            "dictionary": "字典",
+            "integration": "整合",
+            "interaction": "互動管理",
+            "setlist": "歌單曲目",
+            "poll": "問卷調查",
+            "backup": "備份",
+            "remoteView": "遠端觀看",
+            "timestamps": "時間戳",
+            "commentLog": "留言紀錄",
+            "plugins": "擴充功能",
+            "openFolder": "開啟資料夾",
+            "notice": "通知",
+            "support": "支援"
+        },
+        "services": {
+            "openInBrowser": "在瀏覽器中開啟"
+        }
+    },
+    "dialogs": {
+        "serviceRemove": {
+            "title": "移除聊天室",
+            "description": "確定要移除「{0}」嗎？"
+        }
+    },
+    "services": {
+        "gifts": {
+            "heading": "禮物/超級留言"
+        },
+        "fields": {
+            "name": "聊天室名稱",
+            "url": "直播網址",
+            "speech": "朗讀",
+            "persist": "觀眾記錄",
+            "export": "輸出",
+            "connect": "連接",
+            "title": "標題",
+            "loginState": "已登入",
+            "liveDuration": "經過時間",
+            "viewersCount": "觀眾人數",
+            "totalViewersCount": "總觀眾數",
+            "followers": "追隨者"
+        }
+    },
+    "events": {
+        "heading": "事件",
+        "requiresSignIn": {
+            "heading": "需要登入：{0}",
+            "message": "請點擊{0}至登入網頁。",
+            "messageWithCode": "請點擊{0}至登入網頁，並輸入以下代碼：",
+            "link": "這個連結"
+        },
+        "comments": {
+            "copyComment": "複製留言",
+            "block": "封鎖",
+            "replySourceUnavailable": "無法取得原訊息"
+        },
+        "connected": "已連線：{0}",
+        "disconnected": "已中斷連線：{0}",
+        "deactivated": "已離線：{0}"
+    }
+}

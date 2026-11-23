@@ -1,8 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
-import { onMounted, onUnmounted, reactive } from "vue";
+import { onMounted, onUnmounted, reactive, watch } from "vue";
 import { Log } from "../log";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { useI18n } from "vue-i18n";
+import { fromBackendToJs } from "../i18n";
+import { EventBus } from "./events";
 
 export interface RGBColor {
     /** The red component ranged from 0 to 255. */
@@ -37,12 +40,14 @@ export interface SpeechConfig {
 
 export interface AppConfig { 
     darkMode: boolean;
+    lang: string;
 }
 
 export type MofuWindowStyles = "normal" | "mica" | "acrylic" | "vibrancy" | "glass";
 
 export interface MofuConfig { 
     windowStyle: MofuWindowStyles;
+    accentProfile: { hue: number, saturation: number };
 }
 
 export interface Config { 
@@ -76,17 +81,18 @@ export const ConfigStore = reactive({
                 this.data.config = config.config;
                 this.data.services = config.services;
             }
-
-            logger.log(config);
         } catch (ex) { 
             logger.error(ex);
         } finally {
             this.isLoading = false;
         }
+
+        console.log("lang:", this.data?.config.app.lang);
     },
 
     async saveConfig() {
-        logger.log("Saving config...");
+        if (this.data === null) return;
+        logger.warn("Saving config...");
         logger.log(this.data);
         await invoke("set_prefs", { value: this.data });
     },
@@ -98,9 +104,24 @@ export function useConfig() {
         const currentLabel = getCurrentWebviewWindow().label;
         
         if (commandLabel != currentLabel) {
+            console.log("Config invalidated, loading...");
             ConfigStore.loadConfig();
         }
     });
+
+    const i18n = useI18n();
+
+    watch(() => ConfigStore.data, (oldValue, newValue) => { 
+        const lang = oldValue?.config.app.lang;
+        if (lang) {
+            console.log("Set lang:", lang);
+            const value = fromBackendToJs(lang);
+            document.body.lang = value;
+            i18n.locale.value = value;
+        }
+    }, {
+        deep: true,
+    })
 
     let resolver: (() => void) | null = null;
     const loaded = new Promise<void>(resolve => {

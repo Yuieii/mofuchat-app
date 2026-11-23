@@ -27,14 +27,26 @@
     "core:webview:allow-create-webview-window",
     "decorum:allow-show-snap-overlay",
     "os:default",
+    "log:default",
+
     {
       "identifier": "opener:allow-open-url",
       "allow": [
         {
           "url": "https://www.twitch.tv/activate*"
+        },
+        {
+          "url": "https://onecomme.com/*"
         }
       ]
     },
-    "log:default"
+    {
+      "identifier": "opener:allow-open-path",
+      "allow": [
+        {
+          "path": "$APPDATA"
+        }
+      ]
+    }
   ]
 }

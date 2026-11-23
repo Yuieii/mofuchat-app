@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import "./assets/scss/style.scss";
-import { onMounted, toRef } from "vue";
+
+import { path } from "@tauri-apps/api";
+import { openPath } from "@tauri-apps/plugin-opener";
+
+import { computed, onMounted, toRef } from "vue";
 import ContainerDebug from "./components/ContainerDebug.vue";
 import ServiceList from "./components/ServiceList.vue";
 import StreamList from "./components/StreamList.vue";
@@ -16,10 +20,12 @@ import { AppMenu } from "./components/ui/menu/index.ts";
 import { FontAwesome } from "./components/ui/icons/index.ts";
 import { AppTooltip } from "./components/ui/tooltip/index.ts";
 import { invoke } from "@tauri-apps/api/core";
-import { useWindowStyling } from "./composables/index.ts";
+import { useTheme, useWindowStyling } from "./composables/index.ts";
 import { PRODUCT_NAME, PRODUCT_VERSION } from "./constants.ts";
 import { EventStore, MofuComment, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "./stores/events/index.ts";
 import { Utils } from "./utils.ts";
+import FallbackView from "./components/FallbackView.vue";
+import NamedPanel from "./components/ui/NamedPanel.vue";
 
 useMofuServiceEvents();
 
@@ -48,16 +54,20 @@ const { loaded } = useConfig();
 })();
 
 const logger = Log.createLogger("App");
-const currentPlatform = platform();
 
 function openSettings() {
     invoke("open_settings_window");
 }
 
+async function openFolder() {
+    const dir = await path.appDataDir();
+    await openPath(dir);
+}
+
 function createNewService() {
     const services = ConfigStore.data?.services;
     if (services == null) return;
-    services.push({
+    services.unshift({
         id: Utils.createUuid(),
         name: "#",
         url: "https://",
@@ -74,22 +84,34 @@ function clearComments() {
 }
 
 const { defaultBackground } = useWindowStyling();
+const { isLight } = useTheme();
+
+const accentStyle = computed(() => { 
+    const config = ConfigStore.data?.config.mofu;
+    if (!config) return {};
+
+    return {
+        "--mofu-accent-color-h": `${config.accentProfile.hue}deg`,
+        "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
+    }
+});
 </script>
 
 <template>
-    <div class="flex flex-col min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" :class="defaultBackground">
+    <div class="flex flex-col min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" 
+        :class="isLight ? `${defaultBackground} scheme-only-light` : `${defaultBackground} scheme-only-dark`"
+        :style="accentStyle">
         <TitleBar :title="`${PRODUCT_NAME} ${PRODUCT_VERSION}`">
+            <template #title>
+                <span data-tauri-drag-region>{{ PRODUCT_NAME }}</span>&nbsp;
+                <span data-tauri-drag-region class="text-xs opacity-50">{{ PRODUCT_VERSION }}</span>
+            </template>
+
             <template #left>
-                <Button @click="createNewService()">新增</Button>
+                <Button @click="createNewService()">{{ $t("general.actions.add") }}</Button>
             </template>
 
             <template #right>
-                <!--
-                    <Button>觀眾名單</Button>
-                    <Button>停止朗讀</Button>
-                    <Button>清除留言</Button>
-                -->
-
                 <div class="divide-x-1 shrink-0 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none overflow-hidden">
                     <AppTooltip.Root class="border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
@@ -98,7 +120,7 @@ const { defaultBackground } = useWindowStyling();
                             </button>
                         </AppTooltip.Activator>
                         <AppTooltip.Content>
-                            <span>觀眾名單</span>
+                            <span>{{ $t("actions.viewersList") }}</span>
                         </AppTooltip.Content>
                     </AppTooltip.Root>
                     <AppTooltip.Root class="border-accent-400" position-area="bottom">
@@ -108,7 +130,7 @@ const { defaultBackground } = useWindowStyling();
                             </button>
                         </AppTooltip.Activator>
                         <AppTooltip.Content>
-                            <span>停止朗讀</span>
+                            <span>{{ $t("actions.stopSpeech") }}</span>
                         </AppTooltip.Content>
                     </AppTooltip.Root>
                     <AppTooltip.Root class="border-accent-400" position-area="bottom">
@@ -120,7 +142,7 @@ const { defaultBackground } = useWindowStyling();
                             </button>
                         </AppTooltip.Activator>
                         <AppTooltip.Content>
-                            <span>清除留言</span>
+                            <span>{{ $t("actions.clearComments") }}</span>
                         </AppTooltip.Content>
                     </AppTooltip.Root>
                 </div>
@@ -133,31 +155,31 @@ const { defaultBackground } = useWindowStyling();
                     </AppMenu.Activator>
 
                     <AppMenu.Content position-area="bottom">
-                        <AppMenu.Item @click="openSettings()">設定</AppMenu.Item>
-                        <AppMenu.Item>模板</AppMenu.Item>
-                        <AppMenu.Item>留言測試器</AppMenu.Item>
-                        <AppMenu.Item>字典</AppMenu.Item>
-                        <AppMenu.Item>整合</AppMenu.Item>
-                        <AppMenu.Item>互動管理</AppMenu.Item>
-                        <AppMenu.Item>歌單曲目</AppMenu.Item>
-                        <AppMenu.Item>問卷調查</AppMenu.Item>
-                        <AppMenu.Item>備份</AppMenu.Item>
-                        <AppMenu.Item>遠端觀看</AppMenu.Item>
-                        <AppMenu.Item>時間戳</AppMenu.Item>
-                        <AppMenu.Item>留言紀錄</AppMenu.Item>
-                        <AppMenu.Item>擴充功能</AppMenu.Item>
+                        <AppMenu.Item @click="openSettings()">{{ $t("general.settings") }}</AppMenu.Item>
+                        <!-- <AppMenu.Item>{{ $t("menu.main.templates") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.dummyCommenter") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.dictionary") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.integration") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.interaction") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.setlist") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.poll") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.backup") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.remoteView") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.timestamps") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.commentLog") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.plugins") }}</AppMenu.Item> -->
                         <AppMenu.Separator />
-                        <AppMenu.Item>開啟資料夾</AppMenu.Item>
-                        <AppMenu.Item>通知</AppMenu.Item>
-                        <AppMenu.Item>支援</AppMenu.Item>
+                        <AppMenu.Item @click="openFolder()">{{ $t("menu.main.openFolder") }}</AppMenu.Item>
+                        <!-- <AppMenu.Item>{{ $t("menu.main.notice") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.support") }}</AppMenu.Item> -->
 
-                        <AppMenu.Sub>
-                            <AppMenu.SubActivator>其他</AppMenu.SubActivator>
+                        <!-- <AppMenu.Sub>
+                            <AppMenu.SubActivator>{{ $t("general.others") }}</AppMenu.SubActivator>
 
                             <AppMenu.SubContent>
                                 <AppMenu.Item>關於</AppMenu.Item>
                             </AppMenu.SubContent>
-                        </AppMenu.Sub>
+                        </AppMenu.Sub> -->
                     </AppMenu.Content>
                 </AppMenu.Root>
             </template>
@@ -169,7 +191,7 @@ const { defaultBackground } = useWindowStyling();
 
                     <AppSplitter.Root class="p-1" orientation="vertical">
                         <AppSplitter.Panel :default-size="28" :min-size="10">
-                            <ServiceList />
+                            <ServiceList :services="ConfigStore.data?.services ?? []" />
                         </AppSplitter.Panel>
 
                         <AppSplitter.Handle />
@@ -178,50 +200,33 @@ const { defaultBackground } = useWindowStyling();
 
                             <AppSplitter.Root class="h-full" orientation="horizontal">
                                 <AppSplitter.Panel :default-size="50" :min-size="30">
-                                    <div class="flex flex-col max-h-full h-full">
-                                        <div class="flex flex-row justify-between items-center shrink-0 rounded-t-lg bg-white backdrop-blur-xl z-1 border-b-1 border-b-[#0003]">
-                                            <span class="text-accent-400 font-black text-sm px-3 py-2">事件</span>
-                                            <div class="text-accent-400 font-black text-sm px-3 py-2">Tools</div>
-                                        </div>
-                                        <div class="grow overflow-x-hidden overflow-y-auto overscroll-contain min-h-0">
-                                            <div class="flex flex-col min-h-0 h-full">
-                                                <EventsView />
-                                            </div>
-                                        </div>
-                                    </div>
+                                    <NamedPanel :heading="$t('events.heading')">
+                                        <EventsView />
+                                    </NamedPanel>
                                 </AppSplitter.Panel>
                                 
                                 <AppSplitter.Handle />
 
                                 <AppSplitter.Panel :default-size="50" :min-size="30">
-                                    <div class="flex flex-col w-full h-full max-w-full max-h-full">
-                                        <div class="flex flex-row justify-between items-center shrink-0 rounded-t-lg bg-white backdrop-blur-xl z-1 border-b-1 border-b-[#0003]">
-                                            <span class="text-accent-400 font-black text-sm px-3 py-2 text-nowrap">禮物/超級留言</span>
-                                            <div class="text-accent-400 font-black text-sm px-3 py-2">Tools</div>
-                                        </div>
-
-                                        <div class="flex flex-row min-w-0 min-h-0 max-h-full grow">
-                                            <div class="flex flex-col min-w-0 min-h-0 max-w-full grow">
-                                                <AppSplitter.Root class="h-full mr-2" orientation="horizontal">
-                                                    <AppSplitter.Panel :default-size="30" :min-size="20">
-                                                        <div class="flex flex-row min-w-0 max-h-full h-full">
-                                                            <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
-                                                                <ContainerDebug />
-                                                            </div>
-                                                        </div>
-                                                    </AppSplitter.Panel>
-                                                    <AppSplitter.Handle />
-                                                    <AppSplitter.Panel :default-size="30" :min-size="20">
-                                                        <div class="flex flex-row min-w-0 max-h-full h-full">
-                                                            <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
-                                                                <ContainerDebug />
-                                                            </div>
-                                                        </div>
-                                                    </AppSplitter.Panel>
-                                                </AppSplitter.Root>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    <NamedPanel :heading="$t('services.gifts.heading')">
+                                        <AppSplitter.Root class="h-full mr-2" orientation="horizontal">
+                                            <AppSplitter.Panel :default-size="30" :min-size="20">
+                                                <div class="flex flex-row min-w-0 max-h-full h-full">
+                                                    <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
+                                                        <FallbackView />
+                                                    </div>
+                                                </div>
+                                            </AppSplitter.Panel>
+                                            <AppSplitter.Handle />
+                                            <AppSplitter.Panel :default-size="30" :min-size="20">
+                                                <div class="flex flex-row min-w-0 max-h-full h-full">
+                                                    <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
+                                                        <FallbackView />
+                                                    </div>
+                                                </div>
+                                            </AppSplitter.Panel>
+                                        </AppSplitter.Root>
+                                    </NamedPanel>
                                 </AppSplitter.Panel>
                             </AppSplitter.Root>
 
@@ -232,8 +237,8 @@ const { defaultBackground } = useWindowStyling();
                         <AppSplitter.Panel :default-size="33" :min-size="10">
                             <div class="flex flex-col w-full h-full max-w-full max-h-full">
                                 <div class="hidden flex flex-row justify-between items-center shrink-0 rounded-t-lg bg-white backdrop-blur-xl z-1 border-b-1 border-b-[#0003]">
-                                    <span class="text-accent-400 font-black text-sm px-3 py-2">禮物/超級留言</span>
-                                    <div class="text-accent-400 font-black text-sm px-3 py-2">Tools</div>
+                                    <span class="text-accent-400 text-sm px-3 py-2">禮物/超級留言</span>
+                                    <div class="text-accent-400 text-sm px-3 py-2">Tools</div>
                                 </div>
                                 <div class="grow flex flex-row overflow-y-hidden min-h-0">
                                     <div class="flex flex-row max-h-full min-h-0">

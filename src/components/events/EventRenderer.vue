@@ -6,6 +6,9 @@ import EventConnection from './EventConnection.vue';
 import { ConfigStore, Service } from '../../stores/config.ts';
 import EventCommentCreated from './EventCommentCreated.vue';
 import EventRequireSignIn from './EventRequireSignIn.vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const { event } = defineProps<{
     event: MofuEvent
@@ -15,7 +18,7 @@ function getService(id: string): Service | undefined {
     return ConfigStore.data?.services.find(s => s.id == id);
 }
 
-function assumeKnownKey(event: MofuEvent): MofuEvent<keyof MofuEventTypeLookup> {
+function assumeKnownKey<K extends string>(event: MofuEvent<K>): MofuEvent<keyof MofuEventTypeLookup> {
     // @ts-ignore;
     return event;
 }
@@ -26,17 +29,17 @@ function renderEvent<K extends string>(ev: MofuEvent<K>): VNode | null {
         case "serviceConnected":
             return h(EventConnection, {
                 class: "bg-lime-200! text-lime-700! fill-lime-700!"
-            }, () => `已連線：${getService(event.data.id)?.name}`);
+            }, () => t("events.connected", [getService(event.data.id)?.name]));
 
         case "serviceDisconnected":
             return h(EventConnection, {
-                class: "bg-orange-200! text-orange-700! fill-orange-700!"
-            }, () => `已中斷連線：${getService(event.data.id)?.name}`);
+                class: "bg-rose-200! text-rose-700! fill-rose-700!"
+            }, () => t("events.disconnected", [getService(event.data.id)?.name]));
 
         case "serviceDeactivated":
             return h(EventConnection, {
-                class: "bg-rose-200! text-rose-700! fill-rose-700!"
-            }, () => `已離線：${getService(event.data.id)?.name}`);
+                class: "bg-accent-200! text-accent-700! fill-accent-700!"
+            }, () => t("events.deactivated", [getService(event.data.id)?.name]));
 
         case "commentCreated":
             return h(EventCommentCreated, {

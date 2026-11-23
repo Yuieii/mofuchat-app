@@ -1,14 +1,26 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, toRef, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, toRef, useTemplateRef, watch } from 'vue';
 import ServiceItem from './ServiceItem.vue';
 import { isNull, useDragDrop } from '@vuetify/v0';
 import { ConfigStore } from '../stores/config.ts';
 import type { Service } from '../stores/config.ts';
+import { useTheme } from '../composables/index.ts';
+import { FontAwesome } from './ui/icons/index.ts';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { AppTooltip } from './ui/tooltip/index.ts';
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };
 
-const config = ConfigStore;
+const { isLight } = useTheme();
+
+const { services } = defineProps<{
+    services: Service[]
+}>();
+
+async function openUrlHelp() {
+    await openUrl("https://onecomme.com/docs/guide/urls/");
+}
 
 const wrap = useTemplateRef<HTMLElement>("wrap");
 const el = useTemplateRef<HTMLElement>("el");
@@ -18,19 +30,17 @@ const zone = dnd.zones.register({
     accept: ["item"],
     orientation: "vertical",
 
-    onDrop(drag, position) {
-        if (config.data == null) return;
-
-        const services = config.data.services;
-        const fromIndex = services.findIndex(c => c.id === drag.value.id);
+    async onDrop(drag, position) {
+        const list = services ?? [];
+        const fromIndex = list.findIndex(c => c.id === drag.value.id);
         if (fromIndex === -1) return;
 
         const toIndex = position.index ?? 0;
-        const item = services[fromIndex];
+        const item = list[fromIndex];
 
-        services.splice(fromIndex, 1);
-        services.splice(toIndex + (fromIndex < toIndex ? -1 : 0), 0, item);
-        config.saveConfig();
+        list.splice(fromIndex, 1);
+        list.splice(toIndex + (fromIndex < toIndex ? -1 : 0), 0, item);
+        await ConfigStore.saveConfig();
     }
 });
 
@@ -48,6 +58,14 @@ const indicatorStyle = toRef(() => {
         width: `${ind.rect.width}px`,
     };
 });
+
+const textColor = computed(() => isLight.value ? "text-accent-600 fill-accent-600" : "text-accent-200 fill-accent-200");
+
+watch(() => services, async () => { 
+    // await ConfigStore.saveConfig();
+}, {
+    deep: true,
+})
 
 onBeforeUnmount(() => zone.unregister());
 </script>
@@ -76,21 +94,24 @@ onBeforeUnmount(() => zone.unregister());
 <template>
     <div class="flex flex-col max-h-full min-h-0 overflow-y-auto">
         <div ref="wrap" class="grid grid-cols-[1fr_3fr_repeat(5,auto)]">
-            <div class="divide-x-1 grid grid-cols-subgrid col-span-7 sticky top-0 bg-[#fff3] backdrop-blur-xl z-1 border-b-1 border-b-[#0003]">
-                <div class="border-[#0001] flex flex-row justify-center items-center py-2 px-3 text-sm text-accent-600 opacity-50">聊天室名稱</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-2 px-3 text-sm text-accent-600 opacity-50">直播網址</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-2 px-3 text-sm text-accent-600 opacity-50">朗讀</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-2 px-3 text-sm text-accent-600 opacity-50">觀眾記錄</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-2 px-3 text-sm text-accent-600 opacity-50">輸出</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-2 px-3 text-sm text-accent-600 opacity-50">連接</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-2 px-3 text-sm text-accent-600 opacity-50"></div>
+            <div class="divide-x-1 grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003]" :class="isLight ? 'bg-[#fff3]' : 'bg-[#0003]'">
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.name") }}</div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 cursor-pointer" :class="textColor" @click="openUrlHelp()">
+                    <span>{{ $t("services.fields.url") }}</span>
+                    <FontAwesome.CircleQuestion class="h-4" />
+                </div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.speech") }}</div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.persist") }}</div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.export") }}</div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.connect") }}</div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></div>
             </div>
 
             <div
                 ref="el"
-                class="grid grid-cols-subgrid col-span-7 divide-y-1 gap-y-1 p-1 bg-[#fff8]">
+                class="grid grid-cols-subgrid col-span-7 divide-y-1 gap-y-1 p-1" :class="isLight ? 'bg-[#fff8]' : 'bg-[#0008]'">
                 <TransitionGroup type="transition" name="flip-list">
-                    <ServiceItem v-for="i in config.data?.services" :key="i.id" :dnd :item="i" />
+                    <ServiceItem v-for="i in (services ?? [])" :key="i.id" :dnd :item="i" />
                 </TransitionGroup>
             </div>
 

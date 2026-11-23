@@ -2,6 +2,8 @@
 import { Virtualizer } from '@vuetify/v0';
 import EventRenderer from './events/EventRenderer.vue';
 import { EventStore } from '../stores/events/index.ts';
+import { FontAwesome } from './ui/icons/index.ts';
+import FallbackView from './FallbackView.vue';
 </script>
 
 <style lang="scss" scoped>
@@ -21,19 +23,20 @@ import { EventStore } from '../stores/events/index.ts';
 
 <template>
     <div class="w-full h-full overflow-hidden">
-        <Virtualizer.Root :style="{ height: '100%' }" :items="EventStore.events.toReversed()" v-slot="{ items }" direction="reverse">
+        <Virtualizer.Root v-if="EventStore.events.length > 0" :style="{ height: '100%' }" :items="EventStore.events.toReversed()" v-slot="{ items }" direction="reverse">
             <Virtualizer.Spacer />
             
-            <TransitionGroup name="mofu-event">
+            <!-- <TransitionGroup name="mofu-event"> -->
                 <Virtualizer.Item
                     v-for="item in items"
                     :key="item.raw.key"
                     :index="item.index">
                     <EventRenderer :event="item.raw" />
                 </Virtualizer.Item>
-            </TransitionGroup>
+            <!-- </TransitionGroup> -->
             <Virtualizer.Spacer edge="end" />
         </Virtualizer.Root>
+        <FallbackView v-else />
     </div>
 
     <!-- <div class="flex flex-col-reverse">
