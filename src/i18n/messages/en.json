@@ -93,7 +93,11 @@
         "comments": {
             "copyComment": "Copy comment",
             "block": "Block",
-            "replySourceUnavailable": "Original message unavailable"
+            "replySourceUnavailable": "Original message unavailable",
+            "twitch": {
+                "redeemedChannelPoints": "Redeemed with {0} channel point | Redeemed with {0} channel points",
+                "rewardPromptFallback": "Reward redeemed"
+            }
         },
         "connected": "Connected: {0}",
         "disconnected": "Connection lost: {0}",

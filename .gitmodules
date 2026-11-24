@@ -1,0 +1,3 @@
+[submodule "src-tauri/deps/twitch_api"]
+	path = src-tauri/deps/twitch_api
+	url = https://github.com/Yuieii/twitch_api

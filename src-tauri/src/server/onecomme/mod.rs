@@ -1,0 +1,162 @@
+//! OneComme-compatible web server.
+
+use std::{collections::VecDeque, net::{Ipv4Addr, SocketAddr, SocketAddrV4}, sync::{Arc, Weak}};
+
+use axum::{Router, extract::{State, ws::{
+    Message, Utf8Bytes, WebSocket, WebSocketUpgrade
+}}, response::IntoResponse, routing, Json};
+use eyre::Result;
+use serde::Serialize;
+use tauri::{AppHandle, Manager};
+use tokio::fs;
+use tower_http::services::ServeDir;
+use crate::{comments::Comment, services::{AppEvent, ServiceEvent}, state::ManagerExt};
+
+// - MARK: Data structure
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubMessageDeleteEntry {
+    pub id: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubMessageConnectedPayload {
+    pub comments: VecDeque<Comment>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubMessageCommentsPayload {
+    pub comments: VecDeque<Comment>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", content = "data", rename_all = "camelCase")]
+pub enum SubMessage {
+    Connected(SubMessageConnectedPayload),
+    Deleted(Vec<SubMessageDeleteEntry>),
+    Comments(SubMessageCommentsPayload),
+}
+
+// - MARK: Server
+
+#[derive(Debug, Clone)]
+pub struct Server {
+    app: AppHandle,
+    weak_self: Weak<Self>,
+}
+
+impl Server {
+    pub fn new_shared(app: AppHandle) -> Arc<Self> {
+        Arc::new_cyclic(|weak| Server {
+            app,
+            weak_self: weak.clone()
+        })
+    }
+
+    pub fn shared(&self) -> Arc<Self> {
+        self.weak_self.upgrade().expect("Shoule be able to upgrade from weak self")
+    }
+
+    pub async fn run(&self) -> Result<()> {
+        let mut templates_dir = self.app.path().app_data_dir().unwrap();
+        templates_dir.push("templates");
+        fs::create_dir(templates_dir.clone()).await?;
+
+        let router = Router::new()
+            .route("/sub", routing::any(ws_handler))
+            .route("/api/comments", routing::get(get_comments))
+            .nest_service("/templates", ServeDir::new(templates_dir))
+            .with_state(self.shared());
+
+        let mut port = 11180;
+
+        let listener = loop {
+            let Ok(listener) = tokio::net::TcpListener::bind(SocketAddrV4::new(Ipv4Addr::new(0, 0, 0, 0), port)).await else {
+                port += 1;
+                continue;
+            };
+
+            break listener;
+        };
+
+        log::info!("MofuChat server is running on {listener:?}");
+
+        axum::serve(listener, router).await?;
+
+        // Basically unreachable
+        Ok(())
+    }
+}
+
+async fn get_comments(
+    State(server): State<Arc<Server>>,
+) -> Json<VecDeque<Comment>> {
+    Json(server.app.lock_comments().await.clone())
+}
+
+async fn ws_handler(
+    State(server): State<Arc<Server>>,
+    ws: WebSocketUpgrade,
+) -> impl IntoResponse {
+    ws.on_upgrade(async move |socket| {
+        let _ = handle_socket(server, socket).await;
+    })
+}
+
+async fn handle_event(server: Arc<Server>, socket: &mut WebSocket, event: AppEvent) -> Result<()> {
+    match event {
+        AppEvent::CommentDeleted { id } => {
+            let json = serde_json::to_string(&SubMessage::Deleted(vec![
+                SubMessageDeleteEntry { id }
+            ]))?;
+            socket.send(Message::Text(json.into())).await?;
+        }
+
+        _ => {}
+    };
+
+    Ok(())
+}
+
+async fn handle_service_event(server: Arc<Server>, socket: &mut WebSocket, event: ServiceEvent) -> Result<()> {
+    match event {
+        ServiceEvent::CommentCreated(_) => {
+            let json = serde_json::to_string(&&SubMessage::Comments(SubMessageCommentsPayload {
+                comments: server.app.lock_comments().await.clone()
+            }))?;
+            socket.send(Message::Text(json.into())).await?;
+        }
+
+        _ => {}
+    };
+
+    Ok(())
+}
+
+async fn handle_socket(server: Arc<Server>, mut socket: WebSocket) -> Result<()> {
+    let mut event_rx = server.app.event_tx().subscribe();
+    let mut service_rx = server.app.service_tx().subscribe();
+
+    log::debug!("Sending connected payload");
+
+    let connected = serde_json::to_string(&SubMessage::Connected(SubMessageConnectedPayload { 
+        comments: server.app.lock_comments().await.clone()
+    }))?;
+    socket.send(Message::Text(connected.into())).await?;
+
+    loop {
+        tokio::select! {
+            event = event_rx.recv() => {
+                let event = event?;
+                handle_event(server.clone(), &mut socket, event).await?;
+            }
+            service = service_rx.recv() => {
+                let service = service?;
+                handle_service_event(server.clone(), &mut socket, service).await?;
+            }
+        }
+    }
+}

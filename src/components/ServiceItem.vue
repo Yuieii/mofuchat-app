@@ -11,6 +11,8 @@ import { ConfigStore } from "../stores/config";
 import { AppAlertDialog } from "./ui/dialog/index.ts";
 import { invoke } from "@tauri-apps/api/core";
 import { useDebouncedComputed, useTheme } from "../composables/index.ts";
+import { Commands } from "../commands.ts";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };
@@ -50,6 +52,10 @@ function getHex() {
     return "#" + [r, g, b].map(c => c.toString(16).padStart(2, "0")).join("");
 }
 
+function openInBrowser() {
+    openUrl(item.url);
+}
+
 function deleteService() {
     const config = ConfigStore.data;
     if (config == null) return;
@@ -81,7 +87,7 @@ const serviceUrl = useDebouncedComputed({
 const urlSupported = ref(true);
 
 watch(() => item.url, async url => { 
-    const supported = await invoke<boolean>("check_supports_url", { url });
+    const supported = await Commands.checkSupportsUrl(url);
     urlSupported.value = supported;
 }, {
     immediate: true
@@ -90,9 +96,7 @@ watch(() => item.url, async url => {
 watch(() => item.enabled, async (newValue, oldValue) => {
     if (oldValue != newValue) {
         await ConfigStore.saveConfig();
-        await invoke("toggle_channel", {
-            serviceId: item.id
-        });
+        await Commands.toggleChannel(item.id);
     }
 });
 
@@ -114,7 +118,9 @@ const serviceColor = useDebouncedComputed({
     }
 }, 500);
 
-const textColor = computed(() => isLight.value ? "text-accent-700" : "text-accent-300");
+const textColor = computed(() => isLight.value
+    ? "text-accent-700"
+    : "text-accent-200");
 
 onBeforeUnmount(() => ticket.unregister());
 </script>
@@ -170,7 +176,7 @@ onBeforeUnmount(() => ticket.unregister());
 
                     <AppMenu.Content>
                         <AppMenu.Item>{{ $t("general.settings") }}</AppMenu.Item>
-                        <AppMenu.Item>{{ $t("menu.services.openInBrowser") }}</AppMenu.Item>
+                        <AppMenu.Item @click="openInBrowser()">{{ $t("menu.services.openInBrowser") }}</AppMenu.Item>
                         <AppMenu.Separator />
                         <AppMenu.Item item-style="destructive" @click="deleteConfirmShown = true">{{ $t("general.actions.remove") }}</AppMenu.Item>
                     </AppMenu.Content>

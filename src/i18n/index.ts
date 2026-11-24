@@ -4,6 +4,7 @@ import { EventBus } from "../stores/events";
 import en from "./messages/en.json";
 import ja from "./messages/ja.json";
 import zh_Hant from "./messages/zh-Hant.json";
+import { createI18n } from "vue-i18n";
 
 export const messages =  {
     "en-US": en,
@@ -38,6 +39,27 @@ export type EventTypes = {
 };
 
 export const eventBus = new EventBus<EventTypes>();
+
+export function useAppI18n() {
+    const i18n = createI18n({
+        legacy: false,
+        locale: "en-US",
+        fallbackLocale: "zh-Hant",
+        messages,
+        numberFormats: {
+            "zh-Hant": {
+                decimal: { }
+            },
+        }
+    });
+    
+    eventBus.on("langMessageUpdated", ev => { 
+        console.log(ev);
+        i18n.global.setLocaleMessage(ev.lang, ev.messages as any);
+    });
+
+    return i18n;
+}
 
 if (import.meta.hot) {
     function dispatchIfUpdated(name: string, module: ModuleNamespace | undefined) {

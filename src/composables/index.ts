@@ -108,7 +108,7 @@ export function useWindowStyling() {
     const darkBackground = toRef(() => {
         const table: Partial<Record<MofuWindowStyles, string>> = {
             normal: "bg-accent-900 bg-accent-alpha-95",
-            mica: "bg-accent-600 bg-accent-alpha-20",
+            mica: "bg-accent-800 bg-accent-alpha-20",
             acrylic: "bg-accent-800 bg-accent-alpha-70",
             vibrancy: "bg-accent-800 bg-accent-alpha-20",
             glass: "bg-accent-800 bg-accent-alpha-20"

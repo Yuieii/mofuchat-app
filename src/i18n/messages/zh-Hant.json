@@ -124,7 +124,12 @@
         "comments": {
             "copyComment": "複製留言",
             "block": "封鎖",
-            "replySourceUnavailable": "無法取得原訊息"
+            "replySourceUnavailable": "無法取得原訊息",
+            "twitch": {
+                "redeemedBits": "使用了 {0} 小奇點",
+                "redeemedChannelPoints": "使用了 {0} 忠誠點數",
+                "rewardPromptFallback": "已兌換獎勵"
+            }
         },
         "connected": "已連線：{0}",
         "disconnected": "已中斷連線：{0}",

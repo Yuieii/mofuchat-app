@@ -3,13 +3,16 @@ mod prefs;
 mod services;
 mod state;
 mod error;
+mod server;
 
 #[cfg(target_os = "macos")]
 use tauri::RunEvent;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
-use crate::error::{CommandError, ResultExt, TauriResult};
+use tauri_plugin_log::TargetKind;
+use crate::error::{ResultExt, TauriResult};
+use crate::server::onecomme;
 use crate::{services::commands::toggle_channel, state::ManagerExt};
 
 #[tauri::command]
@@ -188,6 +191,12 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
         }
     });
 
+    let h = handle.clone();
+    tauri::async_runtime::spawn(async move {
+        let server = onecomme::Server::new_shared(h);
+        let _ = server.run().await;
+    });
+
     Ok(())
 }
 
@@ -196,7 +205,8 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(
             tauri_plugin_log::Builder::new()
-                // .level(tauri_plugin_log::log::LevelFilter::Info)
+                .level(log::LevelFilter::Debug)
+                .target(tauri_plugin_log::Target::new(TargetKind::Webview))
                 .build(),
         )
         .plugin(tauri_plugin_os::init())
@@ -217,6 +227,7 @@ pub fn run() {
             prefs::commands::get_prefs,
             prefs::commands::set_prefs,
             services::commands::fetch_comments_from_memory,
+            services::commands::delete_comment,
             services::commands::clear_comments,
             services::commands::check_supports_url,
             services::commands::toggle_channel,

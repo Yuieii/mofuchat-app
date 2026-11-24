@@ -119,7 +119,12 @@
         "comments": {
             "copyComment": "コメントをコピー",
             "block": "ブロック",
-            "replySourceUnavailable": "元のメッセージを読み込めませんでした"
+            "replySourceUnavailable": "元のメッセージを読み込めませんでした",
+            "twitch": {
+                "redeemedBits": "{0}ビッツで引き換えました",
+                "redeemedChannelPoints": "{0}チャネポで引き換えました",
+                "rewardPromptFallback": "報酬を引き換え済み"
+            }
         },
         "connected": "接続しました：{0}",
         "disconnected": "切断されました：{0}",

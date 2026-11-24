@@ -1,4 +1,5 @@
 use serde::Serialize;
+use twitch_api::eventsub::channel::ChannelPointsCustomRewardRedemptionAddV1Payload;
 
 use crate::comments::{Comment, CommentPlatform};
 
@@ -14,6 +15,19 @@ pub enum AppEvent {
     CommentDeleted {
         id: String,
     },
+    #[serde(rename_all = "camelCase")]
+    StreamInfoUpdate {
+        service: String,
+        title: String,
+        logged_in_as: Option<String>,
+        live_since: Option<String>,
+        viewer_count: Option<usize>,
+        followers: Option<usize>,
+        on_air: bool,
+    },
+    StreamInfoInvalidate {
+        service: String,
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -38,5 +52,5 @@ pub enum ServiceEvent {
         code: Option<String>,
         url: String,
         expires_in: u64,
-    },
+    }
 }

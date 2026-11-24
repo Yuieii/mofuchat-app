@@ -70,18 +70,31 @@ impl AppState {
         self.comments.lock().await
     }
 
-    pub async fn clear_comments(&self) -> Result<()> {
+    pub async fn delete_comment(&self, id: String) -> Result<()> {
+        log::debug!("Deleting comment {id:?}");
         let mut comments = self.lock_comments().await;
-        comments.clear();
+        comments.retain(|c| c.data.common_data().id == id.clone());
+        log::debug!("Comment {id:?} deleted");
 
-        self.event_tx().send(AppEvent::CommentCleared)?;
-        // self.service_tx().send(ServiceEvent::CommentCleared)?;
+        self.event_tx().send(AppEvent::CommentDeleted { id })?;
         Ok(())
     }
 
-    pub async fn push_comment(&self, comment: Comment) -> Result<()> {
+    pub async fn clear_comments(&self) -> Result<()> {
+        log::debug!("Clearing comments");
         let mut comments = self.lock_comments().await;
-        if (comments.len() == COMMENT_LIMIT) {
+        comments.clear();
+        log::debug!("Comments cleared");
+
+        self.event_tx().send(AppEvent::CommentCleared)?;
+        Ok(())
+    }
+
+    pub async fn push_comment(&self, mut comment: Comment) -> Result<()> {
+        comment.data.generate_comment_from_renderer();
+        
+        let mut comments = self.lock_comments().await;
+        if comments.len() == COMMENT_LIMIT {
             comments.pop_front();
         }
         comments.push_back(comment.clone());
@@ -113,6 +126,10 @@ pub trait ManagerExt<R> {
 
     async fn lock_comments(&self) -> MutexGuard<'_, VecDeque<Comment>> {
         self.app_state().lock_comments().await
+    }
+
+    async fn delete_comment(&self, id: String) -> Result<()> {
+        self.app_state().delete_comment(id).await
     }
 
     async fn clear_comments(&self) -> Result<()> {

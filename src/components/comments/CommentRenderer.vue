@@ -8,7 +8,6 @@ const { renderer } = defineProps<{
 
 const commonClasses = "align-middle";
 
-
 function render(): VNode | null { 
     switch (renderer.type) {
         case "text":

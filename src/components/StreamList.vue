@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ServiceItem from './ServiceItem.vue';
 import StreamItem from './StreamItem.vue';
 import { useTheme } from '../composables/index.ts';
+import { useMofuAppEvents } from '../stores/events/index.ts';
+import { ConfigStore } from '../stores/config.ts';
 
 const { isLight } = useTheme();
 
@@ -10,12 +12,85 @@ const list = ref([0].map(c => {
   return { n: c };
 }));
 
-const textColor = computed(() => isLight.value ? "text-accent-600" : "text-accent-200");
+const textColor = computed(() => isLight.value
+    ? "text-accent-600"
+    : "text-white");
+
+const { eventBus } = useMofuAppEvents();
+
+interface StreamState {
+    id: string;
+    title: string;
+    loggedInAs?: string;
+    liveSince?: Date;
+    viewerCount?: number;
+    followers?: number;
+    onAir: boolean;
+}
+
+const streamStates = ref<StreamState[]>([]);
+
+watch(() => ConfigStore, data => {
+    const services = data.data?.services;
+    if (!services) return;
+
+    const effectiveStates = streamStates.value
+        .filter(state => services.find(sv => sv.id === state.id));
+
+    streamStates.value.splice(0, streamStates.value.length, ...effectiveStates);
+
+    const newServices = services.filter(sv => !streamStates.value.find(state => state.id === sv.id));
+
+    streamStates.value.push(...newServices.map(s => ({
+        id: s.id,
+        title: "",
+        viewerCount: 0,
+        onAir: false,
+    })));
+
+    streamStates.value.sort((a, b) => {
+        const idxA = services.findIndex(s => s.id == a.id);
+        const idxB = services.findIndex(s => s.id == b.id);
+        return idxA - idxB;
+    });
+}, {
+    deep: true,
+    immediate: true,
+});
+
+eventBus.on("streamInfoUpdate", event => {
+    const state = streamStates.value.find(s => s.id === event.service);
+    if (!state) {
+        console.log(`State for service ${event.service} not found!`);
+        return;
+    }
+    console.log(event);
+
+    state.title = event.title;
+    state.loggedInAs = event.loggedInAs;
+    state.liveSince = event.liveSince ? new Date(event.liveSince) : undefined;
+    state.viewerCount = event.viewerCount;
+    state.followers = event.followers;
+    state.onAir = event.onAir;
+});
+
+eventBus.on("streamInfoInvalidate", event => {
+    const state = streamStates.value.find(s => s.id === event.service);
+    if (!state) {
+        console.log(`State for service ${event.service} not found!`);
+        return;
+    }
+
+    state.viewerCount = undefined;
+    state.followers = undefined;
+    state.title = "";
+    state.onAir = false;
+});
 </script>
 
 <style lang="scss" scoped>
 .flip-list-move {
-    transition: transform 0.6s ease;
+    transition: transform 0.2s ease;
 }
 </style>
 
@@ -24,7 +99,7 @@ const textColor = computed(() => isLight.value ? "text-accent-600" : "text-accen
     <div class="flex flex-col max-h-full min-h-0 overflow-y-auto overscroll-contain">
         <div class="grid grid-cols-[repeat(2,auto)_repeat(1,minmax(auto,100vw))_repeat(5,auto)]">
             <div class="divide-x-1 grid grid-cols-subgrid col-span-8 sticky top-0 backdrop-blur-xl z-1 border-b-1 text-xs"
-            :class="isLight ? 'bg-[#fff3] border-b-[#0003]' : 'bg-[#0003] border-b-[#fff3]'">
+                :class="isLight ? 'bg-[#fff3] border-b-[#0003]' : 'bg-accent-600 bg-accent-alpha-60 border-b-[#fff3]'">
                 <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">OnAir</div>
                 <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.name") }}</div>
                 <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.title") }}</div>
@@ -35,9 +110,9 @@ const textColor = computed(() => isLight.value ? "text-accent-600" : "text-accen
                 <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("general.others") }}</div>
             </div>
 
-            <div class="grid grid-cols-subgrid col-span-8 divide-y-1 gap-y-1 p-1" :class="isLight ? 'bg-[#fff8]' : 'bg-[#0008]'">
+            <div class="grid grid-cols-subgrid col-span-8 divide-y-1 gap-y-1 p-1 rounded-b-xl" :class="isLight ? 'bg-[#fff8]' : 'bg-accent-750 bg-accent-alpha-60'">
                 <TransitionGroup type="transition" name="flip-list">
-                    <StreamItem v-for="i in list" :key="i.n" />
+                    <StreamItem v-for="state in streamStates" :key="state.id" :data="state" />
                 </TransitionGroup>
             </div>
 

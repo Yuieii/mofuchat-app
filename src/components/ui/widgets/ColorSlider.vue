@@ -23,7 +23,7 @@ const model = defineModel<number>();
 <template>
     <Slider.Root v-model="model" :min :max :step @end="emit('commit')" class="relative flex items-center mx-3 h-6" v-bind="$attrs">
         <Slider.Track 
-            class="relative h-3 w-full rounded-full overflow-hidden" 
+            class="relative h-3 w-full rounded-full overflow-hidden border border-gray-100 dark:border-accent-700" 
             :style="{ background: gradient }" />
         <Slider.Thumb 
             class="absolute top-1/2 size-5 rounded-full border-2 border-white drop-shadow-[0_0_0.1em] drop-shadow-gray-300 dark:drop-shadow-accent-700 -translate-x-1/2 -translate-y-1/2" 

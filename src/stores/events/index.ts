@@ -17,7 +17,11 @@ export const EventStore = reactive({
         //         expiresIn: 1800
         //     }
         // }
-    ]
+    ],
+
+    cleanupEvents(keep: number = 0) {
+        this.events.splice(0, this.events.length - keep);
+    }
 });
 
 export class EventBus<I extends object> extends EventTarget {
@@ -66,16 +70,19 @@ export function useMofuAppEvents() {
     return { eventBus };
 }
 
-const requireSignInPlatforms = new Set<string>();
+// const requireSignInPlatforms = new Set<string>();
 
 export function useMofuServiceEvents() {
     const promise = listen<MofuEvent>("mofu://services/event", event => {
         const payload = event.payload;
+
         if (payload.event === "requiresSignIn") {
             const platform = payload.data.platform;
-            if (EventStore.events.find(c => c.event === "requiresSignIn" && c.data.platform === platform)) return;
+            const code = payload.data.code;
 
-            requireSignInPlatforms.add(platform);
+            if (EventStore.events.find(c => c.event === "requiresSignIn" && c.data.platform === platform && c.data.code === code)) return;
+
+            // requireSignInPlatforms.add(platform);
         }
 
         EventStore.events.push({
@@ -85,7 +92,7 @@ export function useMofuServiceEvents() {
 
         const threshold = 1000;
         if (EventStore.events.length > threshold) {
-            EventStore.events.splice(0, EventStore.events.length - threshold);
+            EventStore.cleanupEvents(threshold);
         }
     });
 

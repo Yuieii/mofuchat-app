@@ -6,6 +6,7 @@ import CommentRenderer from '../comments/CommentRenderer.vue';
 import { AppTooltip } from '../ui/tooltip/index.ts';
 import { FontAwesome } from '../ui/icons/index.ts';
 import ContainerDebug from '../ContainerDebug.vue';
+import { Commands } from '../../commands.ts';
 
 const { comment } = defineProps<{
     comment: MofuComment
@@ -42,11 +43,7 @@ function filterEvent<E extends MofuEvent, K extends keyof MofuEventTypeLookup>(e
 }
 
 function removeComment() {
-    const index = EventStore.events.findIndex(e => {
-        if (!filterEvent(e, "commentCreated")) return false;
-        return e.data.data.id === comment.data.id;
-    });
-    EventStore.events.splice(index, 1);
+    Commands.deleteComment(comment.data.id);
 }
 
 function getRepliedComment() {
@@ -65,13 +62,16 @@ function goToReply() {
     location.href = `#mofu-comment-${replyComment.value.data.id}`;
 }
 
+const redemption = computed(() => comment.service === 'twitch' ? comment.data?.redemption : undefined);
+const reward = computed(() => comment.service === 'twitch' ? comment.data?.reward : undefined);
+
 const replyComment = toRef(() => getRepliedComment());
 </script>
 
 <template>
-    <div class="flex flex-col mx-2 my-1 text-accent-700 fill-accent-700">
+    <div class="flex flex-col mx-2 my-1 text-accent-700 fill-accent-700 dark:text-accent-100 dark:fill-accent-100">
         <!-- Reply container -->
-        <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-[#f7ebf144] backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-accent-200 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
+        <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-[#f7ebf144] dark:bg-accent-800 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-accent-200 dark:border-accent-700 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
             <div class="shrink-0">
                 <FontAwesome.Reply class="h-4" />
             </div>
@@ -95,7 +95,7 @@ const replyComment = toRef(() => getRepliedComment());
         </div>
 
         <!-- Comment container -->
-        <div :id="'mofu-comment-' + comment.data.id" class="z-2 shrink-0 flex flex-row bg-accent-60 rounded-l-lg rounded-xl items-stretch border-1 border-accent-200 overflow-hidden">
+        <div :id="'mofu-comment-' + comment.data.id" class="z-2 shrink-0 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-700 dark:bg-accent-alpha-70 rounded-l-lg rounded-xl items-stretch border-1 border-accent-200 dark:border-accent-600 overflow-hidden">
             <div class="shrink-0 w-1.5" :style="{ background: serviceCssColor() }"></div>
 
             <div class="grow flex flex-row gap-3 items-start px-3 py-2">
@@ -103,7 +103,7 @@ const replyComment = toRef(() => getRepliedComment());
                     <img :src="comment.data.profileImage" class="w-10 aspect-square rounded-full" alt="" />
                 </div>
                 
-                <div class="grow relative flex flex-col">
+                <div class="grow relative flex flex-col gap-1 min-w-0">
                     <div class="flex flex-row items-center gap-1">
                         <div class="flex flex-row shrink-0 items-baseline gap-1">
                             <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
@@ -113,14 +113,35 @@ const replyComment = toRef(() => getRepliedComment());
                             <img class="w-4 aspect-square rounded-sm" :src="badge.url" :alt="badge.label" />
                         </div>
                     </div>
-                    <div class="mr-1">
+
+                    <div v-if="redemption && reward" class="flex flex-col gap-1 min-w-0">
+                        <div class="flex flex-row self-start items-center py-2 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0">
+                            <div class="shrink-0 flex flex-col px-3">
+                                <div class="bg-accent-700 dark:bg-accent-100 mask-(--mofu-reward-image) mask-contain w-10 h-10" :style="{ '--mofu-reward-image': `url(${reward.image?.url_4x ?? reward.default_image.url_4x})` }" />
+                            </div>
+                            <div class="grow flex flex-col pr-3 min-w-0">
+                                <!-- @vue-ignore -->
+                                <span class="text-xs text-nowrap" v-if="reward.bits"><!-- @vue-ignore -->{{ $t("events.comments.twitch.redeemedBits", [$n(reward.bits, "decimal")], reward.bits) }}</span>
+                                <span class="text-xs text-nowrap" v-else><!-- @vue-ignore -->{{ $t("events.comments.twitch.redeemedChannelPoints", [$n(reward.cost, "decimal")], reward.cost) }}</span>
+                                <span class="text-base -my-[1.5px]">{{ reward.title }}</span>
+                                <span class="text-xs opacity-70">{{ reward.prompt || $t("events.comments.twitch.rewardPromptFallback") }}</span>
+                            </div>
+                        </div>
+
+                        <div v-if="redemption.user_input">
+                            <CommentRenderer v-for="renderer in comment.data.renderers" class="select-text" :renderer />
+                        </div>
+                    </div>
+
+                    <!-- Comment content. -->
+                    <div v-if="!redemption || !reward" class="mr-1 -mt-1">
                         <CommentRenderer v-for="renderer in comment.data.renderers" class="select-text" :renderer />
                     </div>
 
                     <div class="absolute -top-1 -right-1 flex flex-col align-end group">
-                        <div class="bg-accent-50 bg-accent-alpha-10 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 text-[11px] text-right flex flex-row group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
+                        <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 text-[11px] text-right flex flex-row group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
                             <span class="px-1.5 border-accent-300 shrink-0 opacity-50">{{ serviceName }}</span>
-                            <span class="pl-1.5 border-accent-300 shrink-0 opacity-50">{{ getTimeString(comment.data.timestamp) }}</span>
+                            <span class="px-1.5 border-accent-300 shrink-0 opacity-50">{{ getTimeString(comment.data.timestamp) }}</span>
                         </div>
                         <div class="-my-1.5 text-[13px] flex-row hidden group-hover:flex justify-end">
                             <div class="divide-x-1 shrink-0 backdrop-blur-lg leading-[1] rounded-full text-sm outline-none overflow-hidden">

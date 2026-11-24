@@ -1,10 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useTheme } from '../composables';
+import { ConfigStore } from '../stores/config';
+import TimerText from "./ui/widgets/TimerText.vue";
+
+interface StreamState {
+    id: string;
+    title?: string;
+    loggedInAs?: string;
+    liveSince?: Date;
+    viewerCount?: number;
+    followers?: number;
+    onAir: boolean;
+}
+
+const { data } = defineProps<{
+    data: StreamState
+}>();
+
+const service = computed(() => ConfigStore.data!.services.find(s => s.id === data.id)!);
 
 const { isLight } = useTheme();
 
-const textColor = computed(() => isLight.value ? "text-accent-700" : "text-accent-300");
+const textColor = computed(() => isLight.value
+    ? "text-accent-700"
+    : "text-accent-200");
 </script>
 
 <template>
@@ -13,28 +33,33 @@ const textColor = computed(() => isLight.value ? "text-accent-700" : "text-accen
     :class="isLight ? 'bg-white' : 'bg-accent-800'">
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 pl-5 gap-3">
             <!-- OnAir tag-->
-            <span class="w-4 h-4 bg-red-500 rounded-full"></span>
+            <span v-if="data.onAir" class="w-4 h-4 bg-red-500 rounded-full"></span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
-            <span :class="[textColor, 'grow']">Twitch</span>
+            <span :class="[textColor, 'grow']">{{ service.name }}</span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
-            <span :class="[textColor, 'grow']">【 和朋朋工作臺 】｜恐遊募資條集滿感(哭)謝(了)｜委託開放中！｜雙平台直播｜掛台請幫我開5% :3｜!歌單 !dc !運勢 !星座+你的星座</span>
+            <span :class="[textColor, 'grow']">{{ data.title || '-' }}</span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
-            <span :class="[textColor, 'grow']">宵野悠依</span>
+            <span :class="[textColor, 'grow']">{{ data.loggedInAs ?? "-" }}</span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
-            <span :class="[textColor, 'grow']">0:00:00</span>
+            <span v-if="data.liveSince" :class="[textColor, 'grow']">
+                <TimerText :since-time="data.liveSince" />
+            </span>
+            <span v-else :class="[textColor, 'grow']">-</span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
-            <span :class="[textColor, 'grow']">10</span>
+            <span :class="[textColor, 'grow']">{{ data.onAir ? data.viewerCount ?? '-' : '-' }}</span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
             <span :class="[textColor, 'grow']">-</span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
-            <span :class="[textColor, 'grow']">{{ $t("services.fields.followers") }} 1,000</span>
+            <span :class="[textColor, 'grow', 'flex', 'flex-col']">
+                <span v-if="data.followers">{{ $t("services.fields.followers") }} {{ $n(data.followers) }}</span>
+            </span>
         </div>
     </div>
 

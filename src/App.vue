@@ -26,13 +26,20 @@ import { EventStore, MofuComment, MofuEvent, useMofuAppEvents, useMofuServiceEve
 import { Utils } from "./utils.ts";
 import FallbackView from "./components/FallbackView.vue";
 import NamedPanel from "./components/ui/NamedPanel.vue";
+import { Commands } from "./commands.ts";
 
 useMofuServiceEvents();
 
 const { eventBus } = useMofuAppEvents();
 
 eventBus.on("commentCleared", data => { 
-    console.log(data);
+    EventStore.cleanupEvents();
+});
+
+eventBus.on("commentDeleted", data => { 
+    const index = EventStore.events.findIndex(c => c.event === "commentCreated" && c.data.data.id === data.id);
+    if (index < 0) return;
+    EventStore.events.splice(index, 1);
 });
 
 const { loaded } = useConfig();
@@ -46,7 +53,7 @@ const { loaded } = useConfig();
         return e
     };
 
-    EventStore.events.splice(0, 0, ...comments.map(c => createEvent({
+    EventStore.events.splice(0, EventStore.events.length, ...comments.map(c => createEvent({
         event: "commentCreated",
         data: c,
         key: c.data.id
@@ -56,7 +63,7 @@ const { loaded } = useConfig();
 const logger = Log.createLogger("App");
 
 function openSettings() {
-    invoke("open_settings_window");
+    Commands.openSettingsWindow();
 }
 
 async function openFolder() {
@@ -65,6 +72,8 @@ async function openFolder() {
 }
 
 function createNewService() {
+    // TODO: Leave this to backend?
+
     const services = ConfigStore.data?.services;
     if (services == null) return;
     services.unshift({
@@ -79,8 +88,7 @@ function createNewService() {
 }
 
 function clearComments() {
-    invoke("clear_comments");
-    EventStore.events.splice(0, EventStore.events.length);
+    Commands.clearComments();
 }
 
 const { defaultBackground } = useWindowStyling();
@@ -95,6 +103,15 @@ const accentStyle = computed(() => {
         "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
     }
 });
+
+const allEvents = computed(() => EventStore.events.toReversed());
+
+const giftEvents = computed(() => allEvents.value
+    .filter(e => e.event === "commentCreated" && e.data.data.hasGift));
+
+const redemptionsEvents = computed(() => allEvents.value
+    .filter(e => e.event === "commentCreated" && e.data.service === "twitch" && e.data.data.redemption));
+
 </script>
 
 <template>
@@ -196,12 +213,12 @@ const accentStyle = computed(() => {
 
                         <AppSplitter.Handle />
 
-                        <AppSplitter.Panel :default-size="40" :min-size="10">
+                        <AppSplitter.Panel :default-size="50" :min-size="10">
 
                             <AppSplitter.Root class="h-full" orientation="horizontal">
                                 <AppSplitter.Panel :default-size="50" :min-size="30">
                                     <NamedPanel :heading="$t('events.heading')">
-                                        <EventsView />
+                                        <EventsView :items="allEvents" />
                                     </NamedPanel>
                                 </AppSplitter.Panel>
                                 
@@ -210,18 +227,18 @@ const accentStyle = computed(() => {
                                 <AppSplitter.Panel :default-size="50" :min-size="30">
                                     <NamedPanel :heading="$t('services.gifts.heading')">
                                         <AppSplitter.Root class="h-full mr-2" orientation="horizontal">
-                                            <AppSplitter.Panel :default-size="30" :min-size="20">
+                                            <AppSplitter.Panel :default-size="50" :min-size="20">
                                                 <div class="flex flex-row min-w-0 max-h-full h-full">
                                                     <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
-                                                        <FallbackView />
+                                                        <EventsView :items="giftEvents" />
                                                     </div>
                                                 </div>
                                             </AppSplitter.Panel>
                                             <AppSplitter.Handle />
-                                            <AppSplitter.Panel :default-size="30" :min-size="20">
+                                            <AppSplitter.Panel :default-size="50" :min-size="20">
                                                 <div class="flex flex-row min-w-0 max-h-full h-full">
                                                     <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
-                                                        <FallbackView />
+                                                        <EventsView :items="redemptionsEvents" />
                                                     </div>
                                                 </div>
                                             </AppSplitter.Panel>
@@ -234,7 +251,7 @@ const accentStyle = computed(() => {
                         
                         <AppSplitter.Handle />
 
-                        <AppSplitter.Panel :default-size="33" :min-size="10">
+                        <AppSplitter.Panel :default-size="20" :min-size="10">
                             <div class="flex flex-col w-full h-full max-w-full max-h-full">
                                 <div class="hidden flex flex-row justify-between items-center shrink-0 rounded-t-lg bg-white backdrop-blur-xl z-1 border-b-1 border-b-[#0003]">
                                     <span class="text-accent-400 text-sm px-3 py-2">禮物/超級留言</span>

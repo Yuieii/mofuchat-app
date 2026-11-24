@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Virtualizer } from '@vuetify/v0';
 import EventRenderer from './events/EventRenderer.vue';
-import { EventStore } from '../stores/events/index.ts';
-import { FontAwesome } from './ui/icons/index.ts';
+import { EventStore, MofuEvent } from '../stores/events/index.ts';
 import FallbackView from './FallbackView.vue';
+
+const { items } = defineProps<{
+    items: (MofuEvent & { key: string })[]
+}>();
 </script>
 
 <style lang="scss" scoped>
@@ -23,7 +26,7 @@ import FallbackView from './FallbackView.vue';
 
 <template>
     <div class="w-full h-full overflow-hidden">
-        <Virtualizer.Root v-if="EventStore.events.length > 0" :style="{ height: '100%' }" :items="EventStore.events.toReversed()" v-slot="{ items }" direction="reverse">
+        <Virtualizer.Root v-if="EventStore.events.length > 0" :style="{ height: '100%' }" :items v-slot="{ items }" direction="reverse">
             <Virtualizer.Spacer />
             
             <!-- <TransitionGroup name="mofu-event"> -->

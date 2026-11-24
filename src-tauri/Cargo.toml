@@ -31,7 +31,7 @@ tokio = { version = "1.54.1", features = ["full"] }
 reqwest = "0.13.5"
 reqwest-websocket = "0.6.0"
 futures-util = "0.3"
-twitch_api = { version = "0.8.0", features = ["twitch_oauth2", "client", "helix", "hmac", "eventsub", "reqwest"] }
+twitch_api = { path = "deps/twitch_api", features = ["twitch_oauth2", "client", "helix", "hmac", "eventsub", "reqwest"] }
 keyring = "4.2.0"
 chrono = "0.4.45"
 tauri-plugin-os = "2"
@@ -39,6 +39,8 @@ cached = { version = "4.1.1", features = ["async"] }
 tauri-plugin-log = "2"
 log = "0.4.35"
 thiserror = "2.0.21"
+axum = { version = "0.8.9", features = ["ws"] }
+tower-http = { version = "0.7.1", features = ["fs"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["objc2-app-kit", "WKWebView"] }

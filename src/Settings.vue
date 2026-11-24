@@ -137,15 +137,20 @@ const accentProfile = ref({ hue: 340, saturation: 27 });
 
 function applyAccent(color: { hue: number, saturation: number }) {
     accentProfile.value = color;
-
-    const style = document.body.style;
-    style.setProperty("--mofu-accent-color-h", `${color.hue}deg`);
-    style.setProperty("--mofu-accent-color-s", `${color.saturation}%`);
-    style.setProperty("transition", `--mofu-accent-color-h 0.3s, --mofu-accent-color-s 0.3s`);
 }
 
 speechSynthesis.addEventListener("voiceschanged", _ => {
     voices.value = speechSynthesis.getVoices();
+});
+
+const accentStyle = computed(() => { 
+    const config = ConfigStore.data?.config.mofu;
+    if (!config) return {};
+
+    return {
+        "--mofu-accent-color-h": `${config.accentProfile.hue}deg`,
+        "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
+    }
 });
 
 function watchConfig<S>(watcher: WatchSource<S>, cb: (data: ConfigModel, value: S) => void): WatchHandle {
@@ -220,7 +225,8 @@ onMounted(async () => {
 
 <template>
     <div class="flex flex-col min-h-0 min-w-0 h-screen max-h-screen overscroll-none overflow-hidden" 
-        :class="isLight ? `${defaultBackground} scheme-only-light` : `${defaultBackground} scheme-only-dark`">
+        :class="isLight ? `${defaultBackground} scheme-only-light` : `${defaultBackground} scheme-only-dark`"
+        :style="accentStyle">
         <TitleBar>
             <template #left>
                 <div data-tauri-drag-region class="absolute left-0 top-0 w-screen h-full">
@@ -352,7 +358,8 @@ onMounted(async () => {
                             <SettingsItem :label="$t('settings.ui.accentColor')">
                                 <div class="flex flex-row gap-2">
                                     <div v-for="color in colors"
-                                        class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer"
+                                        class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
+                                        :class="color.hue == accentProfile.hue && color.saturation == accentProfile.saturation ? 'outline-4' : ''"
                                         :style="{ '--mofu-accent-color-h': `${color.hue}deg`, '--mofu-accent-color-s': `${color.saturation}%` }"
                                         @click="applyAccent(color)">
                                     </div>
@@ -363,7 +370,7 @@ onMounted(async () => {
                                 <AppSelect.Root v-model="visualStyle" :mandatory="true" :multiple="false">
                                     <AppSelect.Activator class="grow">
                                         <AppSelect.Value v-slot="{ selectedValue }">
-                                            {{ $t(`settings.ui.mofuWindowStyles.${selectedValue.id}`) }}
+                                            {{ $t(`settings.ui.mofuWindowStyles.${(selectedValue as VisualStyle).id}`) }}
                                         </AppSelect.Value>
                                         <AppSelect.Placeholder />
                                         <AppSelect.Cue />
@@ -388,7 +395,7 @@ onMounted(async () => {
                                 <AppSelect.Root v-model="languageConfig" :mandatory="true" :multiple="false">
                                     <AppSelect.Activator class="grow">
                                         <AppSelect.Value v-slot="{ selectedValue }">
-                                                {{ `${$te("language.name", selectedValue) ? $t("language.name", 0, { locale: selectedValue }) : selectedValue}` }}
+                                                {{ `${$te("language.name", selectedValue as string) ? $t("language.name", 0, { locale: selectedValue as string }) : selectedValue as string}` }}
                                         </AppSelect.Value>
                                         <AppSelect.Placeholder />
                                         <AppSelect.Cue />

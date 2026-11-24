@@ -159,7 +159,8 @@ function getGradient(slider: SliderSpecification): string {
             const stopsCount = 16;
             for (let i = 0; i <= stopsCount; i++) { 
                 const deg = i / stopsCount * 360;
-                stops.push(`hsl(${deg}deg 100% 50%)`);
+                const color = Utils.hsvToRgb(deg / 360, models.s.value[0] / 100, models.v.value[0] / 100);
+                stops.push(`rgb(${color[0]} ${color[1]} ${color[2]})`);
             }
 
             const joined = stops.join(", ");
@@ -186,20 +187,7 @@ function getGradient(slider: SliderSpecification): string {
 }
 
 function getThumbColor(slider: SliderSpecification): string { 
-    switch (slider.id) {
-        case "h":
-            return `hsl(${models.h.value[0]}deg 100% 50%)`;
-        case "s":
-        case "v":
-            // return `hsl(${models.h.value[0]}deg ${models.s.value[0]}%  ${models.v.value[0]}%)`;
-
-        case "r":
-        case "g":
-        case "b":
-            return `rgb(${models.r.value[0]} ${models.g.value[0]} ${models.b.value[0]})`;
-    }
-
-    return "#000";
+    return `rgb(${models.r.value[0]} ${models.g.value[0]} ${models.b.value[0]})`;
 }
 
 function getPreviewStyle() {

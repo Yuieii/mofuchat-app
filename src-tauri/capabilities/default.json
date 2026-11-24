@@ -33,7 +33,10 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         {
-          "url": "https://www.twitch.tv/activate*"
+          "url": "https://www.twitch.tv/*"
+        },
+        {
+          "url": "https://www.youtube.com/*"
         },
         {
           "url": "https://onecomme.com/*"

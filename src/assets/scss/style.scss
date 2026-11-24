@@ -190,6 +190,18 @@ $-property-map: (
     }
 }
 
+@each $key, $value in $-property-map {
+    @utility #{$key}-accent-alpha-* {
+        --mofu-#{$key}-accent-color-a: calc(--value(integer) * 1%);
+    }
+
+    @utility #{$key}-accent-* {
+        --mofu-#{$key}-accent-color-l: calc((1000 - --value(integer)) / 10 * 1%);
+        --mofu-#{$key}-accent-color-a: 1;
+        #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
+    }
+}
+
 @custom-variant dark {
     &:where(.scheme-only-dark *) {
         @slot;
@@ -202,18 +214,6 @@ $-property-map: (
 
 @utility font-bold {
     font-weight: var(--ue-font-weight-bold, 700);
-}
-
-@each $key, $value in $-property-map {
-    @utility #{$key}-accent-alpha-* {
-        --mofu-#{$key}-accent-color-a: calc(--value(integer) * 1%);
-    }
-
-    @utility #{$key}-accent-* {
-        --mofu-#{$key}-accent-color-l: calc((1000 - --value(integer)) / 10 * 1%);
-        --mofu-#{$key}-accent-color-a: 1;
-        #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
-    }
 }
 
 :root {
