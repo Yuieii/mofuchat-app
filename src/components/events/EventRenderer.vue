@@ -23,23 +23,27 @@ function assumeKnownKey<K extends string>(event: MofuEvent<K>): MofuEvent<keyof 
     return event;
 }
 
+function getServiceName(id: string): string {
+    return getService(id)?.name ?? t("events.unknownService");
+}
+
 function renderEvent<K extends string>(ev: MofuEvent<K>): VNode | null {
     const event = assumeKnownKey(ev);
     switch (event.event) {
         case "serviceConnected":
             return h(EventConnection, {
                 class: "bg-lime-200! text-lime-700! fill-lime-700!"
-            }, () => t("events.connected", [getService(event.data.id)?.name]));
+            }, () => t("events.connected", [getServiceName(event.data.id)]));
 
         case "serviceDisconnected":
             return h(EventConnection, {
                 class: "bg-rose-200! text-rose-700! fill-rose-700!"
-            }, () => t("events.disconnected", [getService(event.data.id)?.name]));
+            }, () => t("events.disconnected", [getServiceName(event.data.id)]));
 
         case "serviceDeactivated":
             return h(EventConnection, {
                 class: "bg-accent-200! text-accent-700! fill-accent-700!"
-            }, () => t("events.deactivated", [getService(event.data.id)?.name]));
+            }, () => t("events.deactivated", [getServiceName(event.data.id)]));
 
         case "commentCreated":
             return h(EventCommentCreated, {

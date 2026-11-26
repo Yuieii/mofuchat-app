@@ -16,8 +16,8 @@ const model = defineModel<boolean>({
 <template>
     <Switch.Root
       v-model="model"
-      class="inline-flex items-center border-none bg-transparent p-0 outline-none rounded-full cursor-pointer hover:scale-[1.05] transition"
-      :class="disabled ? 'opacity-40' : ''"
+      class="inline-flex items-center border-none bg-transparent p-0 outline-none rounded-full hover:scale-[1.05] transition"
+      :class="disabled ? 'opacity-40' : 'cursor-pointer'"
       :disabled
     >
       <Switch.Track

@@ -1,18 +1,21 @@
 use std::{collections::VecDeque};
 
 use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
+use tauri::{AppHandle, WebviewWindow};
 
 use thiserror::Error;
 
 use super::ServiceEvent;
 use crate::{comments::Comment, error::{FutureExt, ResultExt, TauriResult}, state::ManagerExt};
+use crate::prefs::{Prefs, Service};
 
 #[derive(Error, Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Error {
     #[error("Invalid service ID")]
     InvalidServiceId,
+    #[error("Invalid service config")]
+    InvalidServiceConfig,
     #[error("Unsupported URL")]
     UnsupportedURL,
     #[error("Unknown error")]
@@ -38,12 +41,16 @@ pub async fn clear_comments(app: AppHandle) -> TauriResult<()> {
 }
 
 #[tauri::command]
-pub fn check_supports_url(app: AppHandle, url: String) -> bool {
-    app.app_state()
+pub async fn check_supports_url(app: AppHandle, service: Service) -> bool {
+    let Some(adapter) = app.app_state()
         .registry
-        .resolve(&url)
-        .map(|_| true)
-        .unwrap_or(false)
+        .resolve(&service)
+        .await else
+    {
+        return false;
+    };
+
+    adapter.can_activate(&service).await
 }
 
 #[tauri::command]
@@ -54,39 +61,49 @@ pub async fn toggle_channel(app: AppHandle, service_id: String) -> TauriResult<(
     }
     drop(tasks);
 
-    let prefs = app.lock_prefs().await.clone();
+    let mut prefs = app.lock_prefs().await.clone();
     let Some(service) = prefs
         .services
-        .iter()
+        .iter_mut()
         .find(|service| service.id == service_id)
     else {
         return Err(Error::InvalidServiceId.into());
     };
 
-    let service = service.clone();
     let state = app.app_state();
 
     let adapter = state
         .registry
-        .resolve(&service.url)
+        .resolve(&service)
+        .await
         .ok_or_else(|| Error::UnsupportedURL)?;
 
     if !service.enabled {
         adapter
-            .dispose(service_id.clone(), app.clone())
+            .dispose(service_id.clone())
             .await
             .or_else(|_| Err(Error::Unknown))?;
         
         return Ok(());
     }
 
-    let cloned = app.clone();
+    if !adapter.can_activate(&service).await {
+        log::warn!("Cannot activate service {}", service_id);
+        service.enabled = false;
+        prefs.save(&app).tauri()?;
+        Prefs::invalidate_frontend(&app, None);
+        return Err(Error::InvalidServiceConfig.into());
+    }
+
+    log::info!("Activating service {}", service_id);
+
     let tx = app.service_tx().clone();
     let cid = service_id.clone();
 
+    let service = service.clone();
     let handle = tokio::spawn(async move {
         log::debug!("Running adapter for service: {service:?}");
-        if let Err(err) = adapter.run(cid.clone(), service.url.clone(), cloned).await {
+        if let Err(err) = adapter.run(cid.clone()).await {
             let _ = tx.send(ServiceEvent::ServiceDisconnected { id: cid });
             log::error!("Error! {:?}", err);
         }

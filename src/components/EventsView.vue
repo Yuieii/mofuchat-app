@@ -26,7 +26,7 @@ const { items } = defineProps<{
 
 <template>
     <div class="w-full h-full overflow-hidden">
-        <Virtualizer.Root v-if="EventStore.events.length > 0" :style="{ height: '100%' }" :items v-slot="{ items }" direction="reverse">
+        <Virtualizer.Root v-if="items.length > 0" :style="{ height: '100%' }" :items v-slot="{ items }" direction="reverse">
             <Virtualizer.Spacer />
             
             <!-- <TransitionGroup name="mofu-event"> -->

@@ -22,6 +22,7 @@ export interface Service {
     url: string;
     color: RGBColor;
     enabled: boolean;
+    speech: boolean;
 }
 
 export interface VersionMigrations { 
@@ -32,7 +33,8 @@ export interface InternalConfigModel {
     migrations: VersionMigrations;
 }
 
-export interface SpeechConfig { 
+export interface SpeechConfig {
+    voice: string;
     volume: number;
     rate: number;
     pitch: number;
@@ -86,8 +88,6 @@ export const ConfigStore = reactive({
         } finally {
             this.isLoading = false;
         }
-
-        console.log("lang:", this.data?.config.app.lang);
     },
 
     async saveConfig() {
@@ -111,9 +111,10 @@ export function useConfig() {
 
     const i18n = useI18n();
 
-    watch(() => ConfigStore.data, (oldValue, newValue) => { 
-        const lang = oldValue?.config.app.lang;
-        if (lang) {
+    watch(() => ConfigStore.data, (newValue, oldValue) => {
+        const lang = newValue?.config.app.lang;
+        const oldLang = i18n.locale.value;
+        if (lang && oldLang != lang) {
             console.log("Set lang:", lang);
             const value = fromBackendToJs(lang);
             document.body.lang = value;

@@ -136,7 +136,7 @@ html, body {
     user-select: none;
 }
 
-@include utilities.selector-for-all {
+html, body {
     font-family: var(--ue-font-family);
 
     &:where([lang^="ja"] *) {
@@ -222,4 +222,51 @@ $-property-map: (
     @each $grade in $-tailwind-color-grades {
         --color-accent-#{$grade}: #{color.change($-accent-color, $lightness: (1 - math.div($grade, 1000)) * 100%)};
     }
+}
+
+@theme {
+    @keyframes rainbow-eclipse {
+        from {
+            transform: translateX(-50%) translateY(-50%) rotate(0deg);
+        }
+
+        to {
+            transform: translateX(-50%) translateY(-50%) rotate(360deg);
+        }
+    }
+
+    --animate-rainbow-eclipse: rainbow-eclipse 5s infinite;
+
+    @keyframes simmer {
+        from {
+            transform: translateY(0.25em);
+        }
+
+        to {
+            transform: translateY(-0.25em);
+        }
+    }
+
+    --animate-simmer: simmer .175s cubic-bezier(0, 0, .37, 1) alternate-reverse infinite;
+
+    @keyframes emote-ue-shake {
+        $shake-steps: 10;
+        @for $i from 0 through $shake-steps {
+            // Experimented with scaling with emote size, but it seems like it would shake beyond the container
+            // when the emote size is large.
+            // $x-amount: calc((math.random() * 2 - 1) * var(--ue-emote-size) * 0.07);
+            // $y-amount: calc((math.random() * 2 - 1) * var(--ue-emote-size) * 0.07);
+            $x-amount: (math.random() * 2 - 1) * 0.07em;
+            $y-amount: (math.random() * 2 - 1) * 0.07em;
+            $rot-amount: (math.random() * 2 - 1) * 1deg;
+            #{$i * math.div(100%, $shake-steps)} {
+                transform: translate($x-amount, $y-amount) rotate($rot-amount);
+            }
+        }
+    }
+
+    --animate-emote-ue-shake: emote-ue-shake .5s cubic-bezier(0.445, 0.05, 0.55, 0.95) infinite;
+
+    --color-rainbow-eclipse: conic-gradient(#b23ff8, #3cc890, #38a7ca, #b23ff8);
+    --color-cosmic-abyss: conic-gradient(#b23ff8, #c83cc6, #bbb1ff, #b23ff8);
 }

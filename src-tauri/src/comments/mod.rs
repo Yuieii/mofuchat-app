@@ -1,8 +1,13 @@
+pub mod twitch;
+
 use serde::{Deserialize, Serialize};
 use twitch_api::{eventsub::channel::ChannelPointsCustomRewardRedemptionAddV1Payload, helix::points::CustomReward};
 use twitch_api::eventsub::channel::ChannelCustomPowerUpRedemptionAddV1Payload;
 use twitch_api::helix::bits::CustomPowerUp;
+use twitch_api::types::Image;
+use crate::comments::twitch::TwitchCommentData;
 use crate::prefs::{RgbColor, Service};
+use crate::services::twitch::hermes;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -149,7 +154,7 @@ impl Default for CommonCommentData {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[serde(untagged, rename_all = "camelCase")]
+#[serde(tag = "service", content = "data", rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum CommentData {
     Twitch(TwitchCommentData),
@@ -238,69 +243,61 @@ impl<L, R> Either<L, R> {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct TwitchCommentData {
-    #[serde(flatten)]
-    pub base: CommonCommentData,
-    /// Exists for compatibility with OneComme.
-    pub origin: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub bits: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reward: Option<Either<CustomReward, CustomPowerUp>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub redemption: Option<Either<
-        ChannelPointsCustomRewardRedemptionAddV1Payload,
-        ChannelCustomPowerUpRedemptionAddV1Payload
-    >>,
+#[serde(untagged, rename_all = "camelCase")]
+pub enum RewardUnion {
+    CustomReward(CustomReward),
+    CustomPowerUp(CustomPowerUp),
+    HermesReward(hermes::Reward),
 }
 
-impl TwitchCommentData {
-    pub fn generate_comment_from_renderer(&mut self) {
-        self.base.generate_comment_from_renderer();
+impl RewardUnion {
+    pub fn id(&self) -> String {
+        match self {
+            RewardUnion::CustomReward(reward) => reward.id.to_string(),
+            RewardUnion::CustomPowerUp(reward) => reward.id.to_string(),
+            RewardUnion::HermesReward(reward) => reward.id.to_string(),
+        }
+    }
 
-        let data = &mut self.base.comment;
-        
-        if let (Some(redemption), Some(reward)) = (self.redemption.clone(), self.reward.clone()) {
-            let image = reward.as_ref()
-                .map_left(|r| r.image.clone())
-                .map_right(|r| r.image.clone())
-                .select();
+    pub fn image(&self) -> &Option<Image> {
+        match self {
+            RewardUnion::CustomReward(reward) => &reward.image,
+            RewardUnion::CustomPowerUp(reward) => &reward.image,
+            RewardUnion::HermesReward(reward) => &reward.image,
+        }
+    }
 
-            let default_image = reward.as_ref()
-                .map_left(|r| r.default_image.clone())
-                .map_right(|r| r.default_image.clone())
-                .select();
+    pub fn default_image(&self) -> &Option<Image> {
+        match self {
+            RewardUnion::CustomReward(reward) => &reward.default_image,
+            RewardUnion::CustomPowerUp(reward) => &reward.default_image,
+            RewardUnion::HermesReward(reward) => &reward.default_image,
+        }
+    }
 
-            let title = reward.as_ref()
-                .map_left(|r| r.title.clone())
-                .map_right(|r| r.title.clone())
-                .select();
-
-            let user_input = redemption.as_ref()
-                .map_left(|r| r.user_input.clone())
-                .map_right(|r| r.user_input.clone())
-                .select();
-
-            if let Some(ref url) = image.or(default_image).map(|img| img.url_4x) {
-                data.push_str(&format!("<img src=\"{url}\" />"));
-            }
-            data.push_str(&title);
-            data.push_str("<br/>");
-            data.push_str(&user_input);
-        };
+    pub fn title(&self) -> &String {
+        match self {
+            RewardUnion::CustomReward(reward) => &reward.title,
+            RewardUnion::CustomPowerUp(reward) => &reward.title,
+            RewardUnion::HermesReward(reward) => &reward.title,
+        }
     }
 }
 
-impl Default for TwitchCommentData {
-    fn default() -> Self {
-        TwitchCommentData { 
-            origin: "".into(),
-            base: Default::default(), 
-            bits: None, 
-            reward: None,
-            redemption: None,
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged, rename_all = "camelCase")]
+pub enum RedemptionUnion {
+    CustomReward(ChannelPointsCustomRewardRedemptionAddV1Payload),
+    CustomPowerUp(ChannelCustomPowerUpRedemptionAddV1Payload),
+    HermesReward(hermes::Redemption),
+}
+
+impl RedemptionUnion {
+    pub fn user_input(&self) -> String {
+        match self {
+            RedemptionUnion::CustomReward(redemption) => redemption.user_input.clone(),
+            RedemptionUnion::CustomPowerUp(redemption) => redemption.user_input.clone(),
+            RedemptionUnion::HermesReward(redemption) => redemption.user_input.clone().unwrap_or_default(),
         }
     }
 }
@@ -341,6 +338,13 @@ impl CommentData {
             _ => self.common_data_mut().generate_comment_from_renderer(),
         }
     }
+
+    pub fn unwrap_twitch(self) -> TwitchCommentData {
+        match self {
+            CommentData::Twitch(data) => data,
+            _ => panic!("Called unwrap_twitch() on non CommentData::Twitch"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -348,7 +352,7 @@ impl CommentData {
 pub struct Comment {
     pub id: String,
     pub url: String,
-    pub service: CommentPlatform,
+    #[serde(flatten)]
     pub data: CommentData,
     pub color: RgbColor,
 }

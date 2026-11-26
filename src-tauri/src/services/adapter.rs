@@ -9,12 +9,14 @@ use crate::{
     services::twitch,
     state::ManagerExt,
 };
+use crate::prefs::Service;
 
 #[async_trait]
 pub trait ServiceAdapter: Send + Sync {
-    fn can_handle(&self, service_url: &str) -> bool;
-    async fn run(&self, service_id: String, url: String, app: AppHandle) -> Result<()>;
-    async fn dispose(&self, service_id: String, app: AppHandle) -> Result<()>;
+    async fn can_handle(&self, service: &Service) -> bool;
+    async fn can_activate(&self, service: &Service) -> bool;
+    async fn run(&self, service_id: String) -> Result<()>;
+    async fn dispose(&self, service_id: String) -> Result<()>;
     async fn terminate(&self);
 }
 
@@ -23,20 +25,23 @@ pub struct AdapterRegistry {
 }
 
 impl AdapterRegistry {
-    pub fn new() -> Self {
+    pub fn new(app: AppHandle) -> Self {
         Self {
             adapters: vec![
-                twitch::TwitchServiceAdapter::new_shared(),
+                twitch::TwitchServiceAdapter::new_shared(app.clone()),
                 // Arc::new(yo)
             ],
         }
     }
 
-    pub fn resolve(&self, url: &str) -> Option<Arc<dyn ServiceAdapter>> {
-        self.adapters
-            .iter()
-            .find(|adapter| adapter.can_handle(url))
-            .cloned()
+    pub async fn resolve(&self, service: &Service) -> Option<Arc<dyn ServiceAdapter>> {
+        for adapter in &self.adapters {
+            if adapter.can_handle(service).await {
+                return Some(adapter.clone());
+            }
+        }
+
+        None
     }
 
     pub async fn terminate(&self, app: &AppHandle) {

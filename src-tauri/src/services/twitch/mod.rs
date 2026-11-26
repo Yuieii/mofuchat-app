@@ -1,16 +1,19 @@
+pub mod hermes;
+
 use std::sync::Weak;
 use std::{collections::HashMap, sync::Arc, time::Duration};
-use std::collections::HashSet;
+use std::pin::Pin;
+use std::task::{Context, Poll};
 use async_trait::async_trait;
 use chrono::{DateTime, Local, TimeDelta};
-use futures_util::{SinkExt, TryStreamExt};
+use futures_util::{SinkExt, StreamExt, TryStreamExt};
 use keyring::Entry;
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri::async_runtime::JoinHandle;
-use tokio::sync::{Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use tokio::sync::{Mutex, MutexGuard, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use twitch_api::eventsub::channel::chat::message::Reply;
+use twitch_api::eventsub::channel::chat::message::{MessageType, Reply};
 use twitch_api::eventsub::channel::custom_power_up_redemption::{ChannelCustomPowerUpRedemptionAddV1, ChannelCustomPowerUpRedemptionAddV1Payload};
 use twitch_api::helix::points::{CustomReward, GetCustomRewardRedemptionRequest};
 use twitch_api::{HelixClient, eventsub, helix, twitch_oauth2, types};
@@ -33,12 +36,15 @@ use twitch_api::{
     types::Nickname,
 };
 
-use eyre::Result;
+use eyre::{OptionExt, Result};
 use reqwest_websocket::Upgrade;
 use thiserror::Error;
+use tokio::time::Instant;
 use twitch_api::helix::channels::ChannelInformation;
+use twitch_api::helix::eventsub::CreateEventSubSubscription;
 use twitch_api::helix::users::GetUsersRequest;
-use crate::comments::{CommentPlatform, CommonCommentData, Either, TwitchCommentData, UserBadge};
+use twitch_api::twitch_oauth2::url::quirks::origin;
+use crate::comments::{CommentPlatform, CommonCommentData, Either, RedemptionUnion, RewardUnion, twitch::TwitchCommentData, UserBadge};
 use crate::prefs::Service;
 use crate::services::AppEvent;
 use crate::{
@@ -46,8 +52,29 @@ use crate::{
     services::{ServiceEvent, adapter::ServiceAdapter},
     state::ManagerExt,
 };
+use crate::comments::twitch::MessageEffect;
+use crate::services::twitch::hermes::{DropGuard, FlowInFrame, HermesClient, HermesServiceHandler};
 
 const CLIENT_ID: &str = env!("TWITCH_CLIENT_ID");
+
+struct ForceSendFuture<F: Future>(F);
+
+impl<F: Future> ForceSendFuture<F> {
+    fn new(f: F) -> Self {
+        Self(f)
+    }
+}
+
+impl<F: Future> Future for ForceSendFuture<F> {
+    type Output = F::Output;
+
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        let inner = unsafe { self.map_unchecked_mut(|s| &mut s.0) };
+        inner.poll(cx)
+    }
+}
+
+unsafe impl<F: Future> Send for ForceSendFuture<F> {}
 
 #[derive(Error, Clone, Debug)]
 enum TwitchError {
@@ -111,31 +138,6 @@ impl UserTokenModel {
     }
 }
 
-pub struct TwitchServiceAdapter {
-    client: HelixClient<'static, reqwest::Client>,
-    authenticate_lock: Mutex<Option<UserToken>>,
-    websocket_active: Mutex<()>,
-    websocket_session: Arc<RwLock<Option<String>>>,
-
-    subscribe_entry: Mutex<()>,
-    subscriptions: Arc<RwLock<HashMap<String, Vec<EventSubId>>>>,
-
-    global_badges: Mutex<Option<(Vec<BadgeSet>, DateTime<Local>)>>,
-
-    last_reward_comment: Mutex<Option<Comment>>,
-
-    pending_auth: Mutex<Option<DeviceCodeResponse>>,
-    loop_handle: Mutex<Option<JoinHandle<()>>>,
-    
-    /// Broadcaster User ID -> Service ID lookup
-    id_service_lookup: Arc<RwLock<HashMap<String, String>>>,
-
-    /// Service ID -> Broadcaster User ID lookup
-    service_id_lookup: Arc<RwLock<HashMap<String, String>>>,
-
-    weak_self: Weak<Self>
-}
-
 fn build_renderers<'a>(message: &'a Message, reply: impl Into<Option<&'a Reply>>) -> Vec<CommentRenderer> {
     let reply = reply.into();
     message.fragments
@@ -180,7 +182,7 @@ fn build_renderers<'a>(message: &'a Message, reply: impl Into<Option<&'a Reply>>
         .collect()
 }
 
-async fn get_badges_from_recent_comments(service_id: &str, user_id: &UserId, app: &AppHandle) -> Vec<UserBadge> {
+async fn get_badges_from_recent_comments(app: &AppHandle, service_id: &str, user_id: &UserId) -> Vec<UserBadge> {
     let comments = app.lock_comments().await;
     comments.iter()
         .rev()
@@ -191,90 +193,382 @@ async fn get_badges_from_recent_comments(service_id: &str, user_id: &UserId, app
         .unwrap_or_default()
 }
 
-impl TwitchServiceAdapter {
-    pub fn new_shared() -> Arc<Self> {
-        Arc::new_cyclic(|weak| Self {
-            client: HelixClient::default(),
-            authenticate_lock: Mutex::new(None),
-            websocket_active: Mutex::new(()),
-            websocket_session: Arc::new(RwLock::new(None)),
+fn extract_login(url: &str) -> Option<String> {
+    url.trim()
+        .trim_end_matches('/')
+        .split("twitch.tv/")
+        .nth(1)?
+        .split(&['/', '?'][..])
+        .next()
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_lowercase())
+}
+
+type SplitSink = futures_util::stream::SplitSink<reqwest_websocket::WebSocket, reqwest_websocket::Message>;
+type SplitStream = futures_util::stream::SplitStream<reqwest_websocket::WebSocket>;
+
+pub struct TwitchServiceHandler {
+    app: AppHandle,
+    service_id: String,
+    user_id: String,
+    subscribe_entry: Mutex<()>,
+    subscriptions: Mutex<Vec<EventSubId>>,
+    failed_subscriptions: Mutex<Vec<String>>,
+    last_reward_comment: Mutex<Option<Comment>>,
+    weak_adapter: Weak<TwitchServiceAdapter>,
+    weak_self: Weak<Self>,
+}
+
+impl TwitchServiceHandler {
+    pub async fn new_shared(app: AppHandle, id: String, user_id: String, weak_adapter: &Weak<TwitchServiceAdapter>) -> Arc<Self> {
+        Arc::new_cyclic(move |weak| Self {
+            app,
+            service_id: id,
+            user_id,
             subscribe_entry: Mutex::new(()),
-            subscriptions: Arc::new(RwLock::new(HashMap::new())),
-            global_badges: Mutex::new(None),
-
+            subscriptions: Mutex::new(vec![]),
+            failed_subscriptions: Mutex::new(vec![]),
             last_reward_comment: Mutex::new(None),
-
-            pending_auth: Mutex::new(None),
-            loop_handle: Mutex::new(None),
-
-            id_service_lookup: Arc::new(RwLock::new(HashMap::new())),
-            service_id_lookup: Arc::new(RwLock::new(HashMap::new())),
-
-            weak_self: weak.clone()
+            weak_adapter: weak_adapter.clone(),
+            weak_self: Weak::clone(weak),
         })
     }
 
-    fn shared(&self) -> Arc<Self> {
+    pub fn shared(&self) -> Arc<Self> {
         self.weak_self.upgrade().expect("Should be able to upgrade from weak self")
     }
 
-    async fn lock_read_websocket_session(&self) -> RwLockReadGuard<'_, Option<String>> {
-        self.websocket_session.read().await
+    pub fn adapter(&self) -> Arc<TwitchServiceAdapter> {
+        self.weak_adapter.upgrade().expect("Should be able to upgrade adapter")
     }
 
-    async fn lock_write_websocket_session(&self) -> RwLockWriteGuard<'_, Option<String>> {
-        self.websocket_session.write().await
+    async fn lock_write_subscriptions(&self) -> MutexGuard<'_, Vec<EventSubId>> {
+        self.subscriptions.lock().await
     }
 
-    async fn lock_write_subscriptions(&self) -> RwLockWriteGuard<'_, HashMap<String, Vec<EventSubId>>> {
-        self.subscriptions.write().await
+    async fn lock_write_failed_subscriptions(&self) -> MutexGuard<'_, Vec<String>> {
+        self.failed_subscriptions.lock().await
     }
 
-    fn extract_login(url: &str) -> Option<String> {
-        url.trim()
-            .trim_end_matches('/')
-            .split("twitch.tv/")
-            .nth(1)?
-            .split(&['/', '?'][..])
-            .next()
-            .filter(|s| !s.is_empty())
-            .map(|s| s.to_lowercase())
+    pub async fn accepts_subscription(&self, id: EventSubId) -> bool {
+        self.subscriptions.lock().await.contains(&id)
     }
 
-    /// Get Twitch global badges via Helix.
-    async fn get_global_badges(&self, token: &UserToken) -> Result<Vec<BadgeSet>> {
-        let mut lock = self.global_badges.lock().await;
+    async fn wait_get_renderers_from_last_redemption(
+        &self,
+        user_id: String,
+        reward_id: String
+    ) -> Vec<CommentRenderer> {
+        loop {
+            let reward_comment = self.last_reward_comment.lock().await;
 
-        if let Some((badges, time)) = &*lock {
-            if Local::now() - time <= TimeDelta::minutes(30) {
-                return Ok(badges.clone());
+            let renderers = reward_comment
+                .iter()
+                .map(|c| c.data.clone().unwrap_twitch())
+                .filter(|data| {
+                    data.clone().base.user_id == user_id.clone()
+                        && data.clone().partial_reward_id.map(|r| r == reward_id.clone()).unwrap_or(false)
+                })
+                .map(|c| c.base.renderers.clone())
+                .last();
+
+            drop(reward_comment);
+
+            if let Some(renderers) = renderers {
+                return renderers;
+            }
+
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+
+    async fn get_renderers_from_last_redemption(&self, user_id: String, reward_id: String) -> Vec<CommentRenderer> {
+        let mut reward_comment = self.last_reward_comment.lock().await;
+
+        if let Some(comment) = reward_comment.as_ref() {
+            let data = comment.data.clone().unwrap_twitch();
+
+            if &data.base.user_id == &user_id
+                && data.partial_reward_id.clone().map(|r| r == reward_id).unwrap_or(false)
+            {
+                return data.base.renderers;
             }
         }
 
-        let badges = self
-            .client
-            .req_get(GetGlobalChatBadgesRequest::new(), token)
-            .await?
-            .data;
-
-        *lock = Some((badges.clone(), Local::now()));
-        Ok(badges)
+        vec![]
     }
 
-    async fn process_comment(
+    async fn process_payload(&self, event: Event) -> Result<()> {
+        match event {
+            Event::ChannelChatMessageV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_comment(payload).await?;
+                }
+                _ => {}
+            }
+
+            Event::StreamOnlineV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(..) => {
+                    self.adapter().update_stream_info().await?;
+                }
+                _ => {}
+            }
+
+            Event::StreamOfflineV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_stream_offline(payload,).await?;
+                }
+                _ => {}
+            }
+
+            Event::ChannelPointsCustomRewardRedemptionAddV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_redemption(payload).await?;
+                }
+                _ => {}
+            }
+
+            Event::ChannelCustomPowerUpRedemptionAddV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_power_up(payload).await?;
+                }
+                _ => {}
+            }
+
+            _ => {
+                log::debug!("Event not handled: {event:?}")
+            }
+        }
+        Ok(())
+    }
+
+    pub async fn resubscribe(&self) -> Result<()> {
+        log::debug!("Resubscribing for service {}", self.service_id);
+
+        let mut subs = self.subscriptions.lock().await;
+        subs.clear();
+        drop(subs);
+
+        self.subscribe().await
+    }
+
+    pub async fn subscribe(&self) -> Result<()> {
+        let client = self.adapter();
+        client.ensure_websocket().await?;
+
+        let _lock = self.subscribe_entry.lock().await;
+        let id = self.service_id.clone();
+
+        let subs = self.subscriptions.lock().await;
+        if !subs.is_empty() {
+            log::debug!("Not creating EventSub subscriptions for service {id:?} because we already have them");
+            return Ok(())
+        }
+        drop(subs);
+
+        log::debug!("Creating EventSub subscriptions for service {id:?}");
+
+        let token = match self.adapter().authenticate().await {
+            Ok(token) => token,
+            Err(err) => return Err(err.into()),
+        };
+
+        log::trace!("User ID: {:?}", self.user_id);
+
+        log::trace!("Waiting for WebSocket session ID to be available...");
+        loop {
+            let adapter = self.adapter();
+            let session = adapter.lock_read_websocket_session().await;
+            let is_none = session.is_none();
+            drop(session);
+
+            if !is_none {
+                break;
+            }
+
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+
+        log::trace!("Sending requests for creating subscriptions...");
+
+        self.create_subscription(
+            ChannelChatMessageV1::new(self.user_id.clone(), token.user_id.clone()),
+            &token).await;
+
+        self.create_subscription(
+            StreamOnlineV1::broadcaster_user_id(self.user_id.clone()),
+            &token).await;
+
+        self.create_subscription(
+            StreamOfflineV1::broadcaster_user_id(self.user_id.clone()),
+            &token).await;
+
+        self.create_subscription(
+            ChannelUpdateV2::broadcaster_user_id(self.user_id.clone()),
+            &token).await;
+
+        let success = self.create_subscription(
+            ChannelPointsCustomRewardRedemptionAddV1::broadcaster_user_id(self.user_id.clone()),
+            &token).await;
+
+        self.create_subscription(
+            ChannelCustomPowerUpRedemptionAddV1::broadcaster_user_id(self.user_id.clone()),
+            &token).await;
+
+        if !success {
+            log::debug!("Failed to create redemption subscriptions, user_id={:?}", self.user_id);
+            log::debug!("Use fallback Hermes client...");
+
+            self.adapter().start_hermes_gateway(id.clone()).await?;
+        } else {
+            log::debug!("Successfully created redemption subscriptions, user_id={:?}", self.user_id);
+        }
+
+        self.app.service_tx()
+            .send(ServiceEvent::ServiceConnected {
+                id: self.service_id.clone(),
+            })?;
+
+        let shared = self.shared();
+        tauri::async_runtime::spawn(async move {
+            let _ = shared.adapter().update_stream_info().await;
+        });
+
+        Ok(())
+    }
+
+    pub async fn unsubscribe(&self) -> Result<()> {
+        let mut subs = self.subscriptions.lock().await;
+        let token = self.adapter().authenticate().await?;
+
+        for sub_id in &*subs {
+            self.adapter()
+                .client
+                .delete_eventsub_subscription(sub_id, &token)
+                .await?;
+        }
+
+        let _ = self.app.service_tx().send(ServiceEvent::ServiceDeactivated {
+            id: self.service_id.clone(),
+        });
+
+        subs.clear();
+        Ok(())
+    }
+
+    async fn create_subscription<E: EventSubscription + Send>(&self, subscription: E, token: &UserToken) -> bool {
+        let mut subs = self.lock_write_subscriptions().await;
+        let mut failed_subs = self.lock_write_failed_subscriptions().await;
+
+        if let Ok(sub) = self.adapter()
+            .create_subscription_inner(subscription, token)
+            .await
+        {
+            let sub_id = sub.id.clone();
+            subs.push(sub_id.clone());
+            true
+        } else {
+            let event_type = E::EVENT_TYPE.to_string();
+            failed_subs.push(event_type);
+            false
+        }
+    }
+
+    fn build_fake_irc(&self, payload: ChannelChatMessageV1Payload) -> String {
+        // @badge-info=subscriber/30;badges=broadcaster/1,subscriber/3000,ditto/1;client-nonce=93f3a69797af4fe9a99beb27ac191086;color=#FF69B4;display-name=宵野悠依;emote-only=1;emotes=emotesv2_ad65b41241374ae9b1aff02978062b7f:0-14/emotesv2_0a10a776e05749c78374b0faa075c4d2:16-29;first-msg=0;flags=;id=dbe3c8e9-0cd6-4560-bf84-f563ece2e827;mod=0;returning-chatter=0;room-id=1034516996;subscriber=1;tmi-sent-ts=1795637598014;turbo=0;user-id=1034516996;user-type= :yuieii_!yuieii_@yuieii_.tmi.twitch.tv PRIVMSG #yuieii_ :yuieiiDinoDance yuieiiWaveHand
+        let mut emote_map: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
+        let mut index = 0usize;
+
+        for fragment in &payload.message.fragments {
+            match fragment {
+                Fragment::Emote { emote, .. } => {
+                    let emote_id = emote.id.to_string();
+                    emote_map.entry(emote_id)
+                        .and_modify(|e| e.push((index, index + fragment.text().chars().count())))
+                        .or_insert(vec![(index, index + fragment.text().chars().count())]);
+                },
+                _ => { }
+            }
+
+            index += fragment.text().chars().count();
+        }
+
+        let mut irc = "@mofu-fake-irc=1;".to_string();
+        irc.push_str("emotes=");
+
+        let mut add_slash = false;
+        for (emote, positions) in &emote_map {
+            if add_slash {
+                irc.push('/');
+            }
+            add_slash = true;
+
+            irc.push_str(&emote);
+            irc.push(':');
+
+            let mut add_comma = false;
+            for (from, to) in positions {
+                if add_comma {
+                    irc.push(',');
+                }
+                add_comma = true;
+
+                irc.push_str(&format!("{}-{}", from, to));
+            }
+        }
+
+        irc.push(';');
+
+        // If this is a reply, add related information
+        if let Some(reply) = &payload.reply {
+            irc.push_str(&format!("reply-parent-msg-id={};", reply.parent_message_id.to_string()));
+        }
+
+        match payload.message_type {
+            MessageType::PowerUpsGigantifiedEmote => {
+                irc.push_str(&format!("msg-id={};", "gigantified-emote".to_string()));
+            }
+
+            MessageType::PowerUpsMessageEffect => {
+                irc.push_str(&format!("msg-id={};", "animated-message".to_string()));
+            },
+
+            _ => {}
+        }
+
+        if let Some(animation) = &payload.channel_points_animation_id {
+            irc.push_str(&format!("animation-id={};", animation));
+        }
+
+        irc.push_str(&format!("id={};", payload.message_id.to_string()));
+        irc.push_str(&format!("user-id={}", payload.chatter_user_id.to_string()));
+
+        // This is the separator indicating the end of the tags
+        irc.push_str(" :");
+
+        let user_name = payload.chatter_user_login.to_string();
+        irc.push_str(&format!("{}!{}@{}.tmi.twitch.tv", &user_name, &user_name, &user_name));
+        irc.push_str(&format!(" PRIVMSG #{} :", payload.broadcaster_user_login.to_string()));
+        irc.push_str(&payload.message.text.clone());
+
+        irc
+    }
+
+    pub async fn process_comment(
         &self,
         payload: ChannelChatMessageV1Payload,
-        app: &AppHandle,
     ) -> Result<()> {
+        let app = &self.app;
+
         log::trace!("--- Start processing comment ---- first");
-        let id = self.query_service_by_user_id(payload.broadcaster_user_id.as_str()).await.expect("Service lookup failed");
+        let id = self.service_id.clone();
 
         log::trace!("--- Start processing comment");
-        let token = self.authenticate(app).await?;
+        let token = self.adapter().authenticate().await?;
 
         log::trace!("--- Getting chatter info: needs avatar");
 
-        let chatter = self
+        let chatter = self.adapter()
             .client
             .get_user_from_id(&payload.chatter_user_id, &token)
             .await?
@@ -289,12 +583,12 @@ impl TwitchServiceAdapter {
 
         log::trace!("--- Getting badges: needs icon URL");
 
-        let global_badges = self.get_global_badges(&token).await?;
+        let global_badges = self.adapter().get_global_badges(&token).await?;
 
-        let channel_badges = self
+        let channel_badges = self.adapter()
             .client
             .req_get(
-                GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id),
+                GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id.clone()),
                 &token,
             )
             .await?
@@ -323,10 +617,29 @@ impl TwitchServiceAdapter {
 
         let renderers = build_renderers(&payload.message, &payload.reply);
 
+        let irc = self.build_fake_irc(payload.clone());
+
+        let effect = match payload.message_type {
+            MessageType::PowerUpsGigantifiedEmote => Some(MessageEffect::Gigantified),
+            MessageType::PowerUpsMessageEffect => {
+                if let Some(animation) = payload.channel_points_animation_id {
+                    if let Ok(animation) = serde_json::from_value(serde_json::Value::String(animation)) {
+                        Some(animation)
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }
+            _ => None
+        };
+
+        let bits = payload.cheer.map(|c| c.bits);
+
         let comment = Comment {
             id: service.id.clone(),
             url: service.url.clone(),
-            service: CommentPlatform::Twitch,
             color: service.color.clone(),
             data: CommentData::Twitch(TwitchCommentData {
                 base: CommonCommentData {
@@ -340,22 +653,26 @@ impl TwitchServiceAdapter {
                     reply_comment_id: payload.reply.map(|r| format!("tw-{}", r.parent_message_id.to_string())),
                     badges,
                     renderers,
+                    has_gift: bits.is_some(),
                     ..Default::default()
                 },
-                bits: payload.cheer.map(|c| c.bits),
+                origin: irc,
+                bits,
+                effect,
+                partial_reward_id: payload.channel_points_custom_reward_id.clone().map(|r| r.to_string()),
                 ..Default::default()
             }),
         };
 
         match payload.channel_points_custom_reward_id {
             Some(_) => {
-                log::trace!("--- Storing reward comment...");
+                log::debug!("--- Storing reward comment...");
                 let mut lock = self.last_reward_comment.lock().await;
                 lock.replace(comment);
             }
 
             None => {
-                log::trace!("--- Pushing comment event...");
+                log::debug!("--- Pushing comment event...");
                 app.push_comment(comment).await?;
             }
         }
@@ -363,12 +680,294 @@ impl TwitchServiceAdapter {
         Ok(())
     }
 
-    async fn update_stream_info(&self, app: &AppHandle) -> Result<()> {
-        let lookup = self.id_service_lookup.read().await;
-        let keys: Vec<_> = lookup.keys().map(|c| c.clone()).collect();
-        drop(lookup);
+    async fn process_stream_offline(&self, payload: StreamOfflineV1Payload) -> Result<()> {
+        self.app.event_tx().send(AppEvent::StreamInfoInvalidate {
+            service: self.service_id.clone(),
+        })?;
 
-        let token = self.authenticate(app).await?;
+        Ok(())
+    }
+
+    async fn process_redemption(&self, payload: ChannelPointsCustomRewardRedemptionAddV1Payload) -> Result<()> {
+        log::trace!("--- Start processing redemption");
+        let token = self.adapter().authenticate().await?;
+
+        let payload_clone = payload.clone();
+
+        log::trace!("--- Getting chatter info: needs avatar");
+
+        let chatter = self.adapter()
+            .client
+            .get_user_from_id(&payload.user_id, &token)
+            .await?
+            .unwrap();
+
+        let service = self.app
+            .lock_prefs()
+            .await
+            .get_service_by_id(&self.service_id)
+            .unwrap()
+            .clone();
+
+        log::trace!("--- Getting badge from previous comments");
+
+        let comments = self.app.lock_comments().await;
+        let badges = comments
+            .iter()
+            .rev()
+            .filter(|c| c.id == self.service_id.clone())
+            .map(|c| c.data.common_data())
+            .find(|c| c.user_id == format!("tw-{}", payload.user_id.clone()))
+            .map(|c| c.badges.clone())
+            .unwrap_or_default();
+        drop(comments);
+
+        let renderers = self.get_renderers_from_last_redemption(
+            format!("tw-{}", payload.user_id.to_string()),
+            payload.reward.id.to_string(),
+        ).await;
+
+        log::trace!("--- Getting reward detail");
+
+        let reward = self.adapter().client.get_custom_rewards(
+            payload.broadcaster_user_id,
+            false,
+            &[payload.reward.id.as_str()][..].into(),
+            &token
+        ).await?.first().expect("Custom reward should exist").clone();
+
+        log::trace!("--- Pushing redemption as comment event...");
+
+        self.app.push_comment(Comment {
+            id: service.id.clone(),
+            url: service.url.clone(),
+            color: service.color.clone(),
+            data: CommentData::Twitch(TwitchCommentData {
+                base: CommonCommentData {
+                    id: format!("tw-{}", payload.id.as_str()),
+                    user_id: format!("tw-{}", payload.user_id.as_str()),
+                    timestamp: Local::now().to_utc().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    name: payload.user_login.into(),
+                    display_name: payload.user_name.into(),
+                    profile_image: chatter.profile_image_url,
+                    badges,
+                    renderers,
+                    ..Default::default()
+                },
+                origin: serde_json::to_string(&payload_clone)?,
+                reward: Some(RewardUnion::CustomReward(reward)),
+                redemption: Some(RedemptionUnion::CustomReward(payload_clone)),
+                ..Default::default()
+            }),
+        }).await?;
+
+        // app.service_tx().send(ServiceEvent::TwitchRedemptionCreated {
+        //     service: id,
+        //     redemption: payload
+        // })?;
+        Ok(())
+    }
+
+
+    async fn process_power_up(&self, payload: ChannelCustomPowerUpRedemptionAddV1Payload) -> Result<()> {
+        log::trace!("--- Start processing power up");
+        let token = self.adapter().authenticate().await?;
+
+        let payload_clone = payload.clone();
+
+        log::trace!("--- Getting chatter info: needs avatar");
+
+        let chatter = self.adapter()
+            .client
+            .get_user_from_id(&payload.user_id, &token)
+            .await?
+            .unwrap();
+
+        let service = self.app
+            .lock_prefs()
+            .await
+            .get_service_by_id(&self.service_id)
+            .unwrap()
+            .clone();
+
+        log::trace!("--- Getting badge from previous comments");
+
+        let badges = get_badges_from_recent_comments(
+            &self.app, &self.service_id, &payload.user_id
+        ).await;
+
+        let renderers = self.get_renderers_from_last_redemption(
+            format!("tw-{}", payload.user_id.to_string()),
+            payload.custom_power_up.id.to_string(),
+        ).await;
+
+        log::trace!("--- Getting reward detail");
+
+        let reward = self.adapter().client.get_custom_power_ups(
+            payload.broadcaster_user_id,
+            &[payload.custom_power_up.id.as_str()][..].into(),
+            &token
+        ).await?.first().expect("Custom reward should exist").clone();
+
+        log::trace!("--- Pushing redemption as comment event...");
+
+        self.app.push_comment(Comment {
+            id: service.id.clone(),
+            url: service.url.clone(),
+            color: service.color.clone(),
+            data: CommentData::Twitch(TwitchCommentData {
+                base: CommonCommentData {
+                    id: format!("tw-{}", payload.id.as_str()),
+                    user_id: format!("tw-{}", payload.user_id.as_str()),
+                    timestamp: Local::now().to_utc().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    name: payload.user_login.into(),
+                    display_name: payload.user_name.into(),
+                    has_gift: true,
+                    profile_image: chatter.profile_image_url,
+                    badges,
+                    renderers,
+                    ..Default::default()
+                },
+                origin: serde_json::to_string(&payload_clone)?,
+                bits: Some(payload.custom_power_up.bits as usize),
+                reward: Some(RewardUnion::CustomPowerUp(reward)),
+                redemption: Some(RedemptionUnion::CustomPowerUp(payload_clone)),
+                ..Default::default()
+            }),
+        }).await?;
+
+        // app.service_tx().send(ServiceEvent::TwitchRedemptionCreated {
+        //     service: id,
+        //     redemption: payload
+        // })?;
+        Ok(())
+    }
+}
+
+fn assert_send<T: Send>(t: T) -> T { t }
+
+pub struct TwitchServiceAdapter {
+    app: AppHandle,
+    client: HelixClient<'static, reqwest::Client>,
+    http: reqwest::Client,
+    handlers: RwLock<Vec<Arc<TwitchServiceHandler>>>,
+    authenticate_lock: Mutex<Option<UserToken>>,
+    websocket_lock: Mutex<()>,
+    websocket_session: Arc<RwLock<Option<String>>>,
+    websocket_tx: RwLock<Option<Arc<Mutex<SplitSink>>>>,
+    global_badges: Mutex<Option<(Vec<BadgeSet>, DateTime<Local>)>>,
+    pending_auth: Mutex<Option<DeviceCodeResponse>>,
+    loop_handle: Mutex<Option<JoinHandle<()>>>,
+    hermes_handle: Mutex<Option<Arc<HermesClient>>>,
+    weak_self: Weak<Self>
+}
+
+impl TwitchServiceAdapter {
+    pub fn new_shared(app: AppHandle) -> Arc<Self> {
+        Arc::new_cyclic(move |weak| Self {
+            app,
+            client: HelixClient::default(),
+
+            http: reqwest::Client::builder()
+                .http1_only()
+                .build()
+                .expect("Failed to create HTTP client"),
+
+            handlers: RwLock::new(vec![]),
+
+            authenticate_lock: Mutex::new(None),
+            websocket_lock: Mutex::new(()),
+            websocket_session: Arc::new(RwLock::new(None)),
+            websocket_tx: RwLock::new(None),
+            global_badges: Mutex::new(None),
+
+            pending_auth: Mutex::new(None),
+
+            loop_handle: Mutex::new(None),
+            hermes_handle: Mutex::new(None),
+
+            weak_self: weak.clone()
+        })
+    }
+
+    fn shared(&self) -> Arc<Self> {
+        self.weak_self.upgrade().expect("Should be able to upgrade from weak self")
+    }
+
+    async fn lock_read_websocket_session(&self) -> RwLockReadGuard<'_, Option<String>> {
+        self.websocket_session.read().await
+    }
+
+    async fn lock_write_websocket_session(&self) -> RwLockWriteGuard<'_, Option<String>> {
+        self.websocket_session.write().await
+    }
+
+    /// Get Twitch global badges via Helix.
+    async fn get_global_badges(&self, token: &UserToken) -> Result<Vec<BadgeSet>> {
+        let mut lock = self.global_badges.lock().await;
+
+        if let Some((badges, time)) = &*lock {
+            if Local::now() - time <= TimeDelta::minutes(30) {
+                return Ok(badges.clone());
+            }
+        }
+
+        let badges = self
+            .client
+            .req_get(GetGlobalChatBadgesRequest::new(), token)
+            .await?
+            .data;
+
+        *lock = Some((badges.clone(), Local::now()));
+        Ok(badges)
+    }
+
+    async fn get_handler(&self, service_id: String) -> Option<Arc<TwitchServiceHandler>> {
+        let handlers = self.handlers.read().await;
+        handlers.iter()
+            .find(|h| h.service_id == service_id)
+            .map(|h| h.clone())
+    }
+
+    async fn ensure_handler(&self, service_id: String) -> Result<Arc<TwitchServiceHandler>> {
+        if let Some(handler) = self.get_handler(service_id.clone()).await {
+            return Ok(handler);
+        }
+
+        let mut handlers = self.handlers.write().await;
+
+        let prefs = self.app.lock_prefs().await;
+        let service = prefs.get_service_by_id(&service_id).unwrap().clone();
+        drop(prefs);
+
+        let token = self.authenticate().await?;
+        let login = extract_login(&service.url).unwrap();
+
+        let user = self
+            .client
+            .get_user_from_login(&Nickname::new(login), &token)
+            .await?
+            .unwrap();
+
+        let handler = TwitchServiceHandler::new_shared(
+            self.app.clone(),
+            service_id.clone(),
+            user.id.to_string(),
+            &self.weak_self,
+        ).await;
+
+        handlers.push(handler.clone());
+        Ok(handler)
+    }
+
+    async fn update_stream_info(&self) -> Result<()> {
+        let handlers = self.handlers.read().await;
+        let keys: Vec<_> = handlers.iter()
+            .map(|h| h.user_id.clone())
+            .collect();
+        drop(handlers);
+
+        let token = self.authenticate().await?;
 
         let stream_ids = keys.clone();
         let streams: Vec<Stream> = self.client
@@ -396,7 +995,7 @@ impl TwitchServiceAdapter {
                 .get_total_channel_followers(user_id, &token)
                 .await?;
 
-            app.event_tx().send(AppEvent::StreamInfoUpdate {
+            self.app.event_tx().send(AppEvent::StreamInfoUpdate {
                 service: id,
                 title: channel.title.clone(),
                 logged_in_as: Some(user.display_name.to_string()),
@@ -410,251 +1009,34 @@ impl TwitchServiceAdapter {
         Ok(())
     }
 
-    async fn process_stream_offline(&self, payload: StreamOfflineV1Payload, app: &AppHandle) -> Result<()> {
-        let id = self.query_service_by_user_id(payload.broadcaster_user_id.as_str()).await.expect("Service lookup failed");
-        app.event_tx().send(AppEvent::StreamInfoInvalidate { service: id })?;
-        Ok(())
-    }
-
-    async fn process_power_up(&self, payload: ChannelCustomPowerUpRedemptionAddV1Payload, app: &AppHandle) -> Result<()> {
-        log::trace!("--- Start processing power up ---- first");
-        let id = self.query_service_by_user_id(payload.broadcaster_user_id.as_str()).await.expect("Service lookup failed");
-
-        log::trace!("--- Start processing power up");
-        let token = self.authenticate(app).await?;
-
-        let payload_clone = payload.clone();
-
-        log::trace!("--- Getting chatter info: needs avatar");
-
-        let chatter = self
-            .client
-            .get_user_from_id(&payload.user_id, &token)
-            .await?
-            .unwrap();
-
-        let service = app
-            .lock_prefs()
-            .await
-            .get_service_by_id(&id)
-            .unwrap()
-            .clone();
-
-        log::trace!("--- Getting badge from previous comments");
-
-        let badges = get_badges_from_recent_comments(
-            &id, &payload.user_id, app
-        ).await;
-
-        // TODO: This heavily rely on the behavior that EventSub sends chat event then redemption event.
-        // The order of event matters!
-        let mut reward_comment = self.last_reward_comment.lock().await;
-        let renderers = reward_comment
-            .take()
-            .map(|c| c.data.into_common_data().renderers)
-            .unwrap_or_default();
-        drop(reward_comment);
-
-        log::trace!("--- Getting reward detail");
-
-        let reward = self.client.get_custom_power_ups(
-            payload.broadcaster_user_id, 
-            &[payload.custom_power_up.id.as_str()][..].into(), 
-            &token
-        ).await?.first().expect("Custom reward should exist").clone();
-
-        log::trace!("--- Pushing redemption as comment event...");
-
-        app.push_comment(Comment {
-            id: service.id.clone(),
-            url: service.url.clone(),
-            service: CommentPlatform::Twitch,
-            color: service.color.clone(),
-            data: CommentData::Twitch(TwitchCommentData {
-                base: CommonCommentData {
-                    id: format!("tw-{}", payload.id.as_str()),
-                    user_id: format!("tw-{}", payload.user_id.as_str()),
-                    timestamp: Local::now().to_utc().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                    name: payload.user_login.into(),
-                    display_name: payload.user_name.into(),
-                    has_gift: true,
-                    profile_image: chatter.profile_image_url,
-                    badges,
-                    renderers,
-                    ..Default::default()
-                },
-                origin: serde_json::to_string(&payload_clone)?,
-                bits: Some(payload.custom_power_up.bits as usize),
-                reward: Some(Either::Right(reward)),
-                redemption: Some(Either::Right(payload_clone)),
-                ..Default::default()
-            }),
-        }).await?;
-
-        // app.service_tx().send(ServiceEvent::TwitchRedemptionCreated { 
-        //     service: id, 
-        //     redemption: payload 
-        // })?;
-        Ok(())
-    }
-
-    async fn process_redemption(&self, payload: ChannelPointsCustomRewardRedemptionAddV1Payload, app: &AppHandle) -> Result<()> {
-        log::trace!("--- Start processing redemption ---- first");
-        let id = self.query_service_by_user_id(payload.broadcaster_user_id.as_str()).await.expect("Service lookup failed");
-
-        log::trace!("--- Start processing redemption");
-        let token = self.authenticate(app).await?;
-
-        let payload_clone = payload.clone();
-
-        log::trace!("--- Getting chatter info: needs avatar");
-
-        let chatter = self
-            .client
-            .get_user_from_id(&payload.user_id, &token)
-            .await?
-            .unwrap();
-
-        let service = app
-            .lock_prefs()
-            .await
-            .get_service_by_id(&id)
-            .unwrap()
-            .clone();
-
-        log::trace!("--- Getting badge from previous comments");
-
-        let comments = app.lock_comments().await;
-        let badges = comments
+    async fn query_service_by_user_id(&self, user_id: &str) -> Result<String> {
+        let handlers = self.handlers.read().await;
+        handlers
             .iter()
-            .rev()
-            .filter(|c| c.id == id)
-            .map(|c| c.data.common_data())
-            .find(|c| c.user_id == format!("tw-{}", payload.user_id.clone()))
-            .map(|c| c.badges.clone())
-            .unwrap_or_default();
-        drop(comments);
-
-        // TODO: This heavily rely on the behavior that EventSub sends chat event then redemption event.
-        // The order of event matters!
-        let mut reward_comment = self.last_reward_comment.lock().await;
-        let renderers = reward_comment
-            .take()
-            .map(|c| c.data.into_common_data().renderers)
-            .unwrap_or_default();
-        drop(reward_comment);
-
-        log::trace!("--- Getting reward detail");
-
-        let reward = self.client.get_custom_rewards(
-            payload.broadcaster_user_id, 
-            false, 
-            &[payload.reward.id.as_str()][..].into(), 
-            &token
-        ).await?.first().expect("Custom reward should exist").clone();
-
-        log::trace!("--- Pushing redemption as comment event...");
-
-        app.push_comment(Comment {
-            id: service.id.clone(),
-            url: service.url.clone(),
-            service: CommentPlatform::Twitch,
-            color: service.color.clone(),
-            data: CommentData::Twitch(TwitchCommentData {
-                base: CommonCommentData {
-                    id: format!("tw-{}", payload.id.as_str()),
-                    user_id: format!("tw-{}", payload.user_id.as_str()),
-                    timestamp: Local::now().to_utc().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                    name: payload.user_login.into(),
-                    display_name: payload.user_name.into(),
-                    profile_image: chatter.profile_image_url,
-                    badges,
-                    renderers,
-                    ..Default::default()
-                },
-                origin: serde_json::to_string(&payload_clone)?,
-                reward: Some(Either::Left(reward)),
-                redemption: Some(Either::Left(payload_clone)),
-                ..Default::default()
-            }),
-        }).await?;
-
-        // app.service_tx().send(ServiceEvent::TwitchRedemptionCreated { 
-        //     service: id, 
-        //     redemption: payload 
-        // })?;
-        Ok(())
+            .find(|h| h.user_id.as_str() == user_id)
+            .map(|h| h.service_id.clone())
+            .ok_or_eyre(format!("Service with user ID {user_id} not found"))
     }
 
-    async fn query_service_by_user_id(&self, id: &str) -> Result<String> {
-        let service_lookup = self.id_service_lookup.read().await;
-        let id = service_lookup.get(id).map(|s| s.clone())
-            .ok_or(TwitchError::InternalError("".into()))?;
-        drop(service_lookup);
-
-        Ok(id)
-    }
-
-    async fn process_payload(&self, event: Event, app: &AppHandle) -> Result<()> {
-        match event {
-            Event::ChannelChatMessageV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_comment(payload, app).await?;
-                }
-                _ => {}
-            }
-
-            Event::StreamOnlineV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(..) => {
-                    self.update_stream_info(app).await?;
-                }
-                _ => {}
-            }
-
-            Event::StreamOfflineV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_stream_offline(payload, app).await?;
-                }
-                _ => {}
-            }
-
-            Event::ChannelPointsCustomRewardRedemptionAddV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_redemption(payload, app).await?;
-                }
-                _ => {}
-            }
-
-            Event::ChannelCustomPowerUpRedemptionAddV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_power_up(payload, app).await?;
-                }
-                _ => {}
-            }
-
-            _ => {
-                log::debug!("Event not handled: {event:?}")
+    async fn dispatch_payload(&self, event: Event) -> Result<()> {
+        let sub_id = event.subscription()?.id.clone();
+        let handlers = self.handlers.read().await;
+        for handler in &*handlers {
+            if handler.accepts_subscription(sub_id.clone()).await {
+                handler.process_payload(event).await?;
+                return Ok(());
             }
         }
+
         Ok(())
     }
 
-    async fn process_ws_event(&self, frame: &str, app: &AppHandle) -> Result<()> {
+    async fn process_ws_event(&self, frame: &str) -> Result<()> {
         match Event::parse_websocket(frame)? {
             EventsubWebsocketData::Welcome { payload, .. } => {
                 let mut session_id = self.lock_write_websocket_session().await;
                 session_id.replace(payload.session.id.into_owned());
                 drop(session_id);
-
-                let prefs = app.lock_prefs().await;
-                let ids: Vec<_> = prefs.services.iter()
-                    .filter(|s| s.enabled && self.can_handle(&s.url))
-                    .map(|s| s.id.clone()).collect();
-                drop(prefs);
-
-                for id in ids {
-                    self.subscribe_eventsub(id, app).await?;
-                }
             }
             EventsubWebsocketData::Reconnect { .. } => {
                 let mut session_id = self.lock_write_websocket_session().await;
@@ -663,7 +1045,7 @@ impl TwitchServiceAdapter {
                 drop(session_id);
             }
             EventsubWebsocketData::Notification { payload, .. } => {
-                self.process_payload(payload, app).await?;
+                self.dispatch_payload(payload).await?;
             }
             _ => {}
         }
@@ -671,16 +1053,17 @@ impl TwitchServiceAdapter {
         Ok(())
     }
 
-    async fn process_ws_message(&self, ws: &mut reqwest_websocket::WebSocket, message: reqwest_websocket::Message, app: &AppHandle) -> Result<()> {
-        log::trace!("process_ws_message: {message:?}");
+    async fn process_ws_message(&self, message: reqwest_websocket::Message) -> Result<()> {
         match message {
             reqwest_websocket::Message::Text(text) => {
-                self.process_ws_event(&text, &app).await?;
+                self.process_ws_event(&text).await?;
             }
 
             reqwest_websocket::Message::Ping(bytes) => {
-                ws.send(reqwest_websocket::Message::Pong(bytes)).await?;
-                let _ = self.update_stream_info(&app).await;
+                let tx = self.ensure_websocket().await?;
+                let mut tx = tx.lock().await;
+                tx.send(reqwest_websocket::Message::Pong(bytes)).await?;
+                let _ = self.update_stream_info().await;
             }
 
             reqwest_websocket::Message::Close { code, reason } => {
@@ -693,48 +1076,73 @@ impl TwitchServiceAdapter {
         Ok(())
     }
 
-    async fn gateway_once(&self, app: &AppHandle) -> Result<()> {
-        let prefs = app.lock_prefs().await;
-        let ids: Vec<_> = prefs.services.iter()
-            .filter(|s| s.enabled && self.can_handle(&s.url))
-            .map(|s| s.id.clone()).collect();
-        drop(prefs);
+    async fn resubscribe_all(&self) {
+        let handlers = self.handlers.read().await;
+        let cloned = handlers.clone();
+        drop(handlers);
 
-        if ids.is_empty() {
-            return Ok(());
+        for handler in cloned {
+            let _ = handler.resubscribe().await;
         }
+    }
 
-        let token = self.user_token().await?;
+    pub async fn ensure_websocket(&self) -> Result<Arc<Mutex<SplitSink>>> {
+        let _lock = self.websocket_lock.lock().await;
 
-        let _token = match token {
-            Some(token) => token,
-            None => self.authenticate(app).await?
-        };
+        let websocket_tx = self.websocket_tx.read().await;
+        if websocket_tx.is_some() {
+            return Ok(websocket_tx.as_ref().unwrap().clone());
+        }
+        drop(websocket_tx);
 
-        log::trace!("Starting WebSocket gateway");
-        let client = reqwest::Client::builder()
-            .http1_only()
-            .build()?;
-
-        let mut ws = client.get("wss://eventsub.wss.twitch.tv/ws")
+        let ws = self.http.get("wss://eventsub.wss.twitch.tv/ws")
             .upgrade()
             .send()
             .await?
             .into_websocket().await?;
 
-        log::debug!("Starting WebSocket gateway loop");
-        loop {
-            log::trace!("Waiting for next WebSocket message...");
+        let (tx, rx) = ws.split();
 
+        let mut websocket_tx = self.websocket_tx.write().await;
+        *websocket_tx = Some(Arc::new(Mutex::new(tx)));
+        drop(websocket_tx);
+
+        let shared = self.shared();
+        tauri::async_runtime::spawn(ForceSendFuture::new(async move {
+            let _ = shared.run_recv_loop(rx).await;
+        }));
+
+        let websocket_tx = self.websocket_tx.read().await;
+        Ok(websocket_tx.as_ref().unwrap().clone())
+    }
+
+    async fn run_recv_loop(&self, mut rx: SplitStream) -> Result<()> {
+        let shared = self.shared();
+        let _guard = DropGuard::new(move || {
+            tauri::async_runtime::spawn(async move {
+                let mut websocket_tx = shared.websocket_tx.write().await;
+                *websocket_tx = None;
+                tokio::time::sleep(Duration::from_secs(5)).await;
+            });
+        });
+
+        let shared = self.shared();
+        let mut instant = Instant::now();
+
+        loop {
             tokio::select! {
-                _ = tokio::time::sleep(Duration::from_secs(10)) => {
-                    self.update_stream_info(&app).await?;
+                _ = tokio::time::sleep_until(instant + Duration::from_secs(10)) => {
+                    instant = Instant::now();
+                    let _ = shared.update_stream_info().await;
                 }
 
-                message = ws.try_next() => {
-                    match message {
+                message = rx.try_next() => {
+                     match message {
                         Ok(message) => match message {
-                            Some(message) => self.process_ws_message(&mut ws, message, app).await?,
+                            Some(message) => {
+                                let _ = shared.process_ws_message(message).await;
+                            }
+
                             None => {
                                 log::warn!("No message?");
                                 break;
@@ -750,148 +1158,26 @@ impl TwitchServiceAdapter {
             }
         }
 
-        Ok(())
-    }
-
-    async fn gateway_loop(&self, app: AppHandle) {
-        log::trace!("Checking gateway loop...");
-        let Ok(_lock) = self.websocket_active.try_lock() else {
-            log::trace!("Already has active WebSocket loop. Exiting for this one");
-            return
-        };
-    
-        log::trace!("Running gateway loop...");
-
-        loop {
-            if let Err(err) = self.gateway_once(&app).await {
-                log::warn!("An error occurred while running gateway loop: {err:?}");
-            } else {
-                log::warn!("The gateway loop ended. Restarting loop...");
-            }
-
-            let _ = app.service_tx().send(ServiceEvent::PlatformDisconnected {
-                platform: CommentPlatform::Twitch
-            });
-
-            // Clean up any current subscriptions because they are now invalid.
-
-            let mut subs = self.lock_write_subscriptions().await;
-            subs.clear();
-
-            self.id_service_lookup.write().await.clear();
-            self.service_id_lookup.write().await.clear();
-
-            log::warn!("Not receiving WebSocket because ended");
-            let _ = self.lock_write_websocket_session().await.take();
-
-            tokio::time::sleep(Duration::from_secs(5)).await;
-        }
-    }
-
-    async fn start_gateway(&self, id: String, app: &AppHandle) -> Result<()> {
-        let session = self.lock_read_websocket_session().await;
-        if session.is_some() {
-            self.subscribe_eventsub(id, app).await?;
-            return Ok(());
-        }
-        drop(session);
-
-        let app = app.clone();
         let shared = self.shared();
+        tauri::async_runtime::spawn(ForceSendFuture::new(async move {
+            shared.resubscribe_all().await;
+        }));
 
-        let prefs = app.lock_prefs().await;
-        let service = prefs.get_service_by_id(&id).unwrap().clone();
-        let sid = service.id.clone();
-        drop(prefs);
-
-        let id_clone = id.clone();
-        let app_clone = app.clone();
-        let app = app.clone();
-        let mut loop_handle = self.loop_handle.lock().await;
-        let handle = tauri::async_runtime::spawn(async move {
-            shared.gateway_loop(app).await;
+        let _ = self.app.service_tx().send(ServiceEvent::PlatformDisconnected {
+            platform: CommentPlatform::Twitch
         });
-        *loop_handle = Some(handle);
-
-        self.subscribe_eventsub(id_clone, &app_clone).await?;
-        Ok(())
-    }
-
-    async fn unsubscribe_eventsub(&self, id: String, app: &AppHandle) -> Result<()> {
-        let token = self.authenticate(app).await?;
-
-        let mut subs = self.lock_write_subscriptions().await;
-        if let Some(subs) = subs.get(&id) {
-            for sub_id in subs {
-                self.client
-                    .delete_eventsub_subscription(sub_id, &token)
-                    .await?;
-            }
-            
-            app.service_tx().send(ServiceEvent::ServiceDeactivated {
-                id: id.clone(),
-            })?;
-
-            app.event_tx().send(AppEvent::StreamInfoInvalidate { service: id.clone() })?;
-
-            let mut id_lookup = self.service_id_lookup.write().await;
-            let mut service_lookup = self.id_service_lookup.write().await;
-            let user_id = id_lookup.get(&id).expect(&format!("Failed to lookup user ID by service ID: {id:?}")).clone();
-            id_lookup.remove(&id);
-            service_lookup.remove(&user_id);
-        }
-
-        subs.remove(&id);
 
         Ok(())
     }
 
-    async fn create_subscription<E: EventSubscription + Send>(&self, subscription: E, service: &Service, token: &UserToken) -> Result<()> {
-        let mut subs = self.lock_write_subscriptions().await;
-
-        if let Ok(sub) = self
-            .client
-            .create_eventsub_subscription(
-                subscription,
-                Transport::websocket(self.lock_read_websocket_session().await.as_ref().unwrap()),
-                token,
-            )
-            .await
-        {
-            let sub_id = sub.id.clone();
-            subs.entry(service.id.clone())
-                .and_modify(|e| e.push(sub_id.clone()))
-                .or_insert_with(|| vec![sub_id.clone()]);
-        }
-
-        Ok(())
-    }
-
-    /// Creates a subscription to EventSub.
-    /// 
-    /// Called when a service is enabled.
-    async fn subscribe_eventsub(&self, id: String, app: &AppHandle) -> Result<()> {
-        let _lock = self.subscribe_entry.lock().await;
-
-        let id_lookup = self.service_id_lookup.read().await;
-        if id_lookup.get(&id).is_some() {
-            log::debug!("Not creating EventSub subscriptions for service {id:?} because we already have them");
-            return Ok(())
-        }
-        drop(id_lookup);
-
-        log::debug!("Creating EventSub subscriptions for service {id:?}");
-
-        let token = match self.authenticate(app).await {
-            Ok(token) => token,
-            Err(err) => return Err(err.into()),
-        };
-
-        let prefs = app.lock_prefs().await;
+    async fn start_hermes_gateway(&self, id: String) -> Result<()> {
+        let prefs = self.app.lock_prefs().await;
         let service = prefs.get_service_by_id(&id).unwrap().clone();
         drop(prefs);
 
-        let login = Self::extract_login(&service.url).unwrap();
+        let token = self.authenticate().await?;
+
+        let login = extract_login(&service.url).unwrap();
         log::trace!("Login name: {:?}", login);
 
         let user = self
@@ -900,80 +1186,77 @@ impl TwitchServiceAdapter {
             .await?
             .unwrap();
 
-        log::trace!("User ID: {:?}", user.id.clone());
-
-        log::trace!("Waiting for WebSocket session ID to be available...");
-        loop {
-            let session = self.lock_read_websocket_session().await;
-            let is_none = session.is_none();
-            drop(session);
-
-            if !is_none {
-                break;
-            }
-            
-            tokio::time::sleep(Duration::from_millis(100)).await;
+        let mut hermes = self.hermes_handle.lock().await;
+        if let Some(hermes) = &*hermes {
+            hermes.subscribe(id.clone(), user.id.to_string()).await?;
+            return Ok(());
         }
 
-        log::trace!("Sending requests for creating subscriptions...");
+        let client = HermesClient::new_shared(self.shared(), self.app.clone());
+        client.subscribe(id.clone(), user.id.to_string()).await?;
+        *hermes = Some(client);
+        Ok(())
+    }
 
-        self.create_subscription(
-            ChannelChatMessageV1::new(user.id.clone(), token.user_id.clone()), 
-            &service, &token).await?;
-
-        self.create_subscription(
-            StreamOnlineV1::broadcaster_user_id(user.id.clone()), 
-            &service, &token).await?;
-        
-        self.create_subscription(
-            StreamOfflineV1::broadcaster_user_id(user.id.clone()), 
-            &service, &token).await?;
-
-        self.create_subscription(
-            ChannelUpdateV2::broadcaster_user_id(user.id.clone()),
-            &service, &token).await?;
-
-        self.create_subscription(
-            ChannelPointsCustomRewardRedemptionAddV1::broadcaster_user_id(user.id.clone()), 
-            &service, &token).await?;
-
-        self.create_subscription(
-            ChannelCustomPowerUpRedemptionAddV1::broadcaster_user_id(user.id.clone()), 
-            &service, &token).await?;
-
-        app.service_tx()
-            .send(ServiceEvent::ServiceConnected {
-                id: service.id.clone(),
-            })?;
-
-        let shared = self.shared();
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let _ = shared.update_stream_info(&app).await;
-        });
-
-        let mut service_lookup = self.id_service_lookup.write().await;
-        let mut id_lookup = self.service_id_lookup.write().await;
-        service_lookup.insert(user.id.as_str().into(), service.id.clone());
-        id_lookup.insert(service.id.clone(), user.id.as_str().into());
+    async fn unsubscribe_hermes(&self, id: String) -> Result<()> {
+        let mut hermes = self.hermes_handle.lock().await;
+        if let Some(hermes) = &*hermes {
+            hermes.unsubscribe(id.clone()).await?;
+            return Ok(());
+        }
 
         Ok(())
     }
 
-    async fn user_token(&self) -> Result<Option<UserToken>> {
-        let lock = self.authenticate_lock.lock().await;
+    async fn unsubscribe_eventsub(&self, id: String) -> Result<()> {
+        if let Some(handler) = self.get_handler(id.clone()).await {
+            let _ = handler.unsubscribe().await;
+        }
 
-        if let Some(token) = &*lock {
-            return Ok(Some(token.clone()));
+        let mut handlers = self.handlers.write().await;
+        handlers.retain(|h| h.service_id != id);
+
+        Ok(())
+    }
+
+    async fn create_subscription_inner<E: EventSubscription + Send>(&self, subscription: E, token: &UserToken) -> Result<CreateEventSubSubscription<E>> {
+        let sub = self
+            .client
+            .create_eventsub_subscription(
+                subscription,
+                Transport::websocket(self.lock_read_websocket_session().await.as_ref().unwrap()),
+                token,
+            )
+            .await?;
+
+        Ok(sub)
+    }
+
+    /// Creates a subscription to EventSub.
+    /// 
+    /// Called when a service is enabled.
+    async fn subscribe_eventsub(&self, id: String) -> Result<()> {
+        let handler = self.ensure_handler(id.clone()).await?;
+        handler.subscribe().await?;
+        Ok(())
+    }
+
+    async fn user_token(&self) -> Result<Option<UserToken>> {
+        let lock = self.authenticate_lock.try_lock();
+
+        if let Ok(lock) = lock {
+            if let Some(token) = &*lock {
+                return Ok(Some(token.clone()));
+            }
         }
 
         Ok(None)
     }
 
-    async fn authenticate(&self, app: &AppHandle) -> Result<UserToken> {
+    async fn authenticate(&self) -> Result<UserToken> {
         let pending = self.pending_auth.lock().await;
         if let Some(info) = &*pending {
-            app.service_tx()
+            self.app.service_tx()
                 .send(ServiceEvent::RequiresSignIn {
                     platform: CommentPlatform::Twitch,
                     code: Some(info.user_code.clone()),
@@ -987,8 +1270,6 @@ impl TwitchServiceAdapter {
         let mut lock = self.authenticate_lock.lock().await;
 
         if let Some(token) = &mut *lock {
-            log::warn!("Validating token...");
-
             if !token.is_elapsed() {
                 return Ok(token.clone());
             }
@@ -1004,6 +1285,7 @@ impl TwitchServiceAdapter {
             }
         }
 
+
         log::warn!("No locally stored valid credential, attempt to start authenticate");
 
         let scopes = vec![
@@ -1015,30 +1297,46 @@ impl TwitchServiceAdapter {
 
         let entry = Entry::new("com.yuieii.mofuchat", "token")?;
 
-        'a: {
+        let shared = self.shared();
+        let scopes_clone = scopes.clone();
+        drop(lock);
+        let result = tauri::async_runtime::spawn(async move {
+            let mut lock = shared.authenticate_lock.lock().await;
+            if let Some(token) = &*lock {
+                return Ok(token.clone());
+            }
+
+            let entry = Entry::new("com.yuieii.mofuchat", "token")?;
             let password = entry.get_password()
                 .map_err(|err| TwitchError::General(format!("Failed to get credential from secure storage: {err:?}")))?;
 
             let m = serde_json::from_str::<UserTokenModel>(&password)
                 .map_err(|err| TwitchError::General(format!("Failed to deserialize info from secure storage: {err:?}")))?;
 
-            let res = m.try_into_token(&self.client).await
+            let res = m.try_into_token(&shared.client).await
                 .map_err(|err| TwitchError::General(format!("Failed to authenticate: {err:?}")))?;
 
             let local_scopes = res.scopes();
-            for scope in &scopes {
+            for scope in &scopes_clone {
                 if !local_scopes.contains(scope) {
                     log::warn!("Scopes mismatch!");
                     log::warn!("The scopes we have: {:?}", res.scopes());
-                    log::warn!("The scopes we need: {:?}", scopes);
+                    log::warn!("The scopes we need: {:?}", scopes_clone);
 
-                    break 'a Result::<()>::Ok(());
+                    Err(TwitchError::General("Scopes mismatch".into()))?;
                 }
             }
 
             *lock = Some(res.clone());
-            return Ok(res)
-        }?;
+            return Result::<UserToken>::Ok(res);
+        }).await?;
+
+        match result {
+            Err(err) => {
+                log::error!("{:?}", err);
+            },
+            _ => {}
+        }
 
         // {
         //     match password {
@@ -1072,6 +1370,11 @@ impl TwitchServiceAdapter {
         //     }
         // };
 
+        let mut lock = self.authenticate_lock.lock().await;
+        if let Some(token) = &*lock {
+            return Ok(token.clone());
+        }
+
         let mut builder = DeviceUserTokenBuilder::new(CLIENT_ID, scopes);
 
         let info = builder.start(&self.client).await?;
@@ -1081,7 +1384,7 @@ impl TwitchServiceAdapter {
         *pending = Some(info.clone());
         drop(pending);
 
-        app.service_tx()
+        self.app.service_tx()
             .send(ServiceEvent::RequiresSignIn {
                 platform: CommentPlatform::Twitch,
                 code: Some(info.user_code.clone()),
@@ -1104,6 +1407,9 @@ impl TwitchServiceAdapter {
         let save = UserTokenModel::new(&result);
         entry.set_password(&serde_json::to_string(&save)?)?;
 
+        *lock = Some(result.clone());
+        drop(lock);
+
         log::debug!("Saved credential to secure storage");
         Ok(result)
     }
@@ -1111,17 +1417,51 @@ impl TwitchServiceAdapter {
 
 #[async_trait]
 impl ServiceAdapter for TwitchServiceAdapter {
-    fn can_handle(&self, service_url: &str) -> bool {
-        Self::extract_login(&service_url).is_some()
+    async fn can_handle(&self, service: &Service) -> bool {
+        extract_login(&service.url).is_some()
     }
 
-    async fn run(&self, channel_id: String, url: String, app: AppHandle) -> Result<()> {
-        self.start_gateway(channel_id.clone(), &app).await?;
+    async fn can_activate(&self, service: &Service) -> bool {
+        let Some(login) = extract_login(&service.url) else {
+            return false;
+        };
+
+        let Ok(token) = self.authenticate().await else {
+            return false;
+        };
+
+        if let Ok(Some(user)) = self.client
+            .get_user_from_login(&Nickname::new(login), &token)
+            .await
+        {
+            if self.get_handler(service.id.to_string()).await.is_some() {
+                return true;
+            }
+
+            let handlers = self.handlers.read().await;
+            for handler in &*handlers {
+                if handler.user_id == user.id.as_str() {
+                    return false;
+                }
+            }
+
+            true
+        }
+        else
+        {
+            false
+        }
+    }
+
+    async fn run(&self, service_id: String) -> Result<()> {
+        self.subscribe_eventsub(service_id.clone()).await?;
         Ok(())
     }
 
-    async fn dispose(&self, service_id: String, app: AppHandle) -> Result<()> {
-        self.unsubscribe_eventsub(service_id, &app).await?;
+    /// Called when the user deactivetes the service.
+    async fn dispose(&self, service_id: String) -> Result<()> {
+        self.unsubscribe_eventsub(service_id.clone()).await?;
+        self.unsubscribe_hermes(service_id).await?;
         Ok(())
     }
 

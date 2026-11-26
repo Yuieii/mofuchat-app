@@ -64,7 +64,6 @@ eventBus.on("streamInfoUpdate", event => {
         console.log(`State for service ${event.service} not found!`);
         return;
     }
-    console.log(event);
 
     state.title = event.title;
     state.loggedInAs = event.loggedInAs;

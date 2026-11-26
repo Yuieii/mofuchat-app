@@ -1,7 +1,17 @@
-import { createApp } from "vue";
 import App from "./App.vue";
-import plugins from "./plugins/index.ts";
+import Settings from "./Settings.vue";
+import { bootstrap } from "./bootstrap.ts";
+import Logs from "./Logs.vue";
 
-createApp(App)
-    .use(plugins)
-    .mount("#app");   
+const component = (() => {
+    switch (location.pathname) {
+        case "/settings.html":
+            return Settings;
+        case "/logs.html":
+            return Logs;
+        default:
+            return App;
+    }
+})();
+
+await bootstrap(component);

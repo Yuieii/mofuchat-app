@@ -1,4 +1,4 @@
-import { customRef, toRef, watch } from "vue";
+import {customRef, ref, toRef, watch} from "vue";
 import { ConfigStore, MofuWindowStyles } from "../stores/config";
 
 function getDarkMode() {
@@ -49,6 +49,24 @@ export function useDebouncedComputed<T>(value: { get(): T, set(value: T): void }
     }));
 }
 
+export function useDebouncedRefNoTemp<T>(value: T, delay: number = 1000) {
+    let timeout: number | undefined;
+
+    return customRef((track, trigger) => ({
+        get() {
+            track();
+            return value;
+        },
+        set(newValue: T) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                value = newValue;
+                trigger();
+            }, delay);
+        }
+    }));
+}
+
 export function useDebouncedRef<T>(value: T, delay: number = 1000) {
     let timeout: number | undefined;
     let temp: T | null = null;
@@ -79,9 +97,21 @@ export function useDebouncedRef<T>(value: T, delay: number = 1000) {
 export function useWindowStyling() {
     const { isDark } = useTheme();
     
-    const currentStyling = toRef(() => { 
-        // console.log("Query: mofu:", ConfigStore.data );
-        return ConfigStore.data?.config.mofu.windowStyle ?? "normal";
+    // const currentStyling = toRef(() => {
+    //     // console.log("Query: mofu:", ConfigStore.data );
+    //     return ConfigStore.data?.config.mofu.windowStyle ?? "normal";
+    // });
+
+    const currentStyling = ref<MofuWindowStyles>("normal");
+
+    watch(() => ConfigStore, value => {
+        const data = value.data;
+        if (!data) return;
+
+        currentStyling.value = data.config.mofu.windowStyle;
+    }, {
+        deep: true,
+        immediate: true,
     });
     
     const isNormalStyling = toRef(() => {

@@ -40,7 +40,7 @@ pub fn setup(app: &mut App) -> Result<()> {
         event_tx,
         prefs: Mutex::new(prefs),
         active_tasks: Mutex::new(HashMap::new()),
-        registry: AdapterRegistry::new(),
+        registry: AdapterRegistry::new(handle.clone()),
         comments: Mutex::new(VecDeque::with_capacity(1000)),
     };
 

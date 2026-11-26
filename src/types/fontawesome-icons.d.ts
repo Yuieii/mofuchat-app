@@ -2,20 +2,40 @@
 // Do not edit manually.
 
 export interface FontAwesomeComponentDefinitions {
+    /** FontAwesome SVG icon: `address-book-*.svg` */
     AddressBook: "solid";
+    /** FontAwesome SVG icon: `ban-*.svg` */
     Ban: "solid";
+    /** FontAwesome SVG icon: `chevron-down-*.svg` */
     ChevronDown: "solid";
+    /** FontAwesome SVG icon: `chevron-right-*.svg` */
     ChevronRight: "solid";
+    /** FontAwesome SVG icon: `circle-question-*.svg` */
     CircleQuestion: "solid";
+    /** FontAwesome SVG icon: `circle-stop-*.svg` */
     CircleStop: "solid";
+    /** FontAwesome SVG icon: `comments-*.svg` */
     Comments: "solid";
+    /** FontAwesome SVG icon: `copy-*.svg` */
     Copy: "solid";
+    /** FontAwesome SVG icon: `ellipsis-*.svg` */
     Ellipsis: "solid";
+    /** FontAwesome SVG icon: `ghost-*.svg` */
     Ghost: "solid";
+    /** FontAwesome SVG icon: `grip-vertical-*.svg` */
     GripVertical: "solid";
+    /** FontAwesome SVG icon: `magnifying-glass-*.svg` */
+    MagnifyingGlass: "solid";
+    /** FontAwesome SVG icon: `plus-*.svg` */
+    Plus: "solid";
+    /** FontAwesome SVG icon: `poo-*.svg` */
     Poo: "solid";
+    /** FontAwesome SVG icon: `reply-*.svg` */
     Reply: "solid";
+    /** FontAwesome SVG icon: `trash-*.svg` */
     Trash: "solid";
+    /** FontAwesome SVG icon: `volume-*.svg` */
     Volume: "solid";
+    /** FontAwesome SVG icon: `xmark-*.svg` */
     Xmark: "solid";
-};
+}

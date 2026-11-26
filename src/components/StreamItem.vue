@@ -39,7 +39,7 @@ const textColor = computed(() => isLight.value
             <span :class="[textColor, 'grow']">{{ service.name }}</span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
-            <span :class="[textColor, 'grow']">{{ data.title || '-' }}</span>
+            <span :class="[textColor, 'grow', 'select-text']">{{ data.title || '-' }}</span>
         </div>
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
             <span :class="[textColor, 'grow']">{{ data.loggedInAs ?? "-" }}</span>

@@ -1,6 +1,6 @@
 mod comments;
 mod prefs;
-mod services;
+pub mod services;
 mod state;
 mod error;
 mod server;
@@ -10,43 +10,23 @@ use tauri::RunEvent;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
-use tauri_plugin_log::TargetKind;
+use tauri_plugin_log::{FileOpenStrategy, RotationStrategy, TargetKind};
 use crate::error::{ResultExt, TauriResult};
 use crate::server::onecomme;
 use crate::{services::commands::toggle_channel, state::ManagerExt};
 
-#[tauri::command]
-async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
-    /*
-       fullscreen: false,
-       resizable: true,
-       width: 800,
-       minWidth: 800,
-       height: 600,
-       minHeight: 600,
-       titleBarStyle: "overlay",
-       hiddenTitle: true,
-       center: true,
-       focusable: true,
-       focus: true,
-       decorations: currentPlatform === "macos",
-       transparent: true,
-    */
+type WindowBuilder<'a> = tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
-    if let Some(window) = app.get_webview_window("settings") {
+
+async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup: impl for<'a> FnOnce(WindowBuilder<'a>) -> WindowBuilder<'a>) -> TauriResult<()> {
+    if let Some(window) = app.get_webview_window(label) {
         window.show()?;
         window.set_focus()?;
         return Ok(());
     }
 
-    let prefs = app.lock_prefs().await;
-    let dark_mode = prefs.config.app.dark_mode;
-    drop(prefs);
-
     let window = tauri::WebviewWindowBuilder::new(
-        &app,
-        "settings",
-        tauri::WebviewUrl::App("/settings.html".into()),
+        &app, label, url,
     )
     .fullscreen(false)
     .resizable(true)
@@ -63,11 +43,46 @@ async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
             .hidden_title(true)
     };
 
+    let window = setup(window);
+
+    let prefs = app.lock_prefs().await;
+    let dark_mode = prefs.config.app.dark_mode;
+    drop(prefs);
+
     let window = window.build()?;
     apply_window_effects(&app, &window, dark_mode).tauri()?;
     window.show()?;
 
     Ok(())
+}
+
+#[tauri::command]
+async fn open_logs_window(app: AppHandle) -> TauriResult<()> {
+    open_window(
+        app, "logs",
+        tauri::WebviewUrl::App("/logs.html".into()),
+        |window| {
+            window.inner_size(400.0, 600.0)
+                .min_inner_size(400.0, 600.0)
+        }
+    ).await
+}
+
+#[tauri::command]
+async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
+    open_window(
+        app, "settings",
+        tauri::WebviewUrl::App("/settings.html".into()),
+        |w| w
+    ).await
+}
+
+#[tauri::command]
+async fn read_logs(app: AppHandle) -> TauriResult<String> {
+    let mut path = app.path().app_log_dir()?;
+    path.push("mofuchat-app.log");
+    let log = tokio::fs::read_to_string(&path).await?;
+    Ok(log)
 }
 
 fn apply_window_effects(
@@ -194,7 +209,9 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let h = handle.clone();
     tauri::async_runtime::spawn(async move {
         let server = onecomme::Server::new_shared(h);
-        let _ = server.run().await;
+        if let Err(err) = server.run().await {
+            log::error!("Error occurred while running the server: {err:?}");
+        }
     });
 
     Ok(())
@@ -205,7 +222,16 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(
             tauri_plugin_log::Builder::new()
-                .level(log::LevelFilter::Debug)
+                .filter(|metadata| {
+                    if metadata.target().starts_with("mofuchat_app_lib") {
+                        metadata.level() <= log::Level::Debug
+                    } else {
+                        metadata.level() <= log::Level::Info
+                    }
+                })
+                .max_file_size(256 * 1024)
+                .file_open_strategy(FileOpenStrategy::Rotate)
+                .rotation_strategy(RotationStrategy::KeepSome(5))
                 .target(tauri_plugin_log::Target::new(TargetKind::Webview))
                 .build(),
         )
@@ -224,6 +250,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_settings_window,
+            open_logs_window,
+            read_logs,
             prefs::commands::get_prefs,
             prefs::commands::set_prefs,
             services::commands::fetch_comments_from_memory,

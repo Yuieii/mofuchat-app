@@ -2,21 +2,16 @@
 import { computed, onMounted, ref, toRef, TransitionGroup, watch, WatchCallback, WatchHandle, WatchSource } from "vue";
 import "./assets/scss/style.scss";
 
-import Button from "./components/Button.vue";
-import ContainerDebug from "./components/ContainerDebug.vue";
 import TitleBar from "./components/TitleBar.vue";
-import { createPermissionsPlugin, Select } from "@vuetify/v0";
 import { AppSelect } from "./components/ui/select/index.ts";
 import Slider from "./components/ui/widgets/Slider.vue";
 import SettingsGroup from "./components/ui/settings/SettingsGroup.vue";
 import SettingsItem from "./components/ui/settings/SettingsItem.vue";
-import { FontAwesome } from "./components/ui/icons/index.ts";
 import Switch from "./components/ui/widgets/Switch.vue";
-import NumberInput from "./components/ui/widgets/NumberInput.vue";
 import { platform, version } from "@tauri-apps/plugin-os";
 import { ConfigModel, ConfigStore, MofuConfig, useConfig } from "./stores/config.ts";
 import SettingsPage from "./components/ui/settings/SettingsPage.vue";
-import { useDebouncedRef, useTheme, useWindowStyling } from "./composables/index.ts";
+import {useDebouncedComputed, useDebouncedRef, useTheme, useWindowStyling} from "./composables/index.ts";
 import { fromBackendToJs, fromJsToBackend } from "./i18n/index.ts";
 import { useI18n } from "vue-i18n";
 
@@ -26,11 +21,11 @@ const i18n = useI18n();
 
 const tabs = [
     { icon: "", translationKey: "speech" },
-    { icon: "", translationKey: "comments" },
-    { icon: "", translationKey: "site" },
+    // { icon: "", translationKey: "comments" },
+    // { icon: "", translationKey: "site" },
     { icon: "", translationKey: "ui" },
-    { icon: "", translationKey: "notification" },
-    { icon: "", translationKey: "api" },
+    // { icon: "", translationKey: "notification" },
+    // { icon: "", translationKey: "api" },
     { icon: "", translationKey: "others" },
 ];
 
@@ -76,13 +71,84 @@ const visualStyles: VisualStyle[] = [
 
 const tabIndex = ref(0);
 
+const tabKey = computed(() => tabs[tabIndex.value].translationKey);
+
 // - MARK: Config value refs
 
 // MARK: Category: Speech
-const voices = ref<SpeechSynthesisVoice[]>(speechSynthesis.getVoices());
-const speechVolume = useDebouncedRef(1);
-const speechRate = useDebouncedRef(1);
-const speechPitch = useDebouncedRef(1);
+const voices = ref(speechSynthesis.getVoices());
+
+const speechVoice = computed({
+    get: () => {
+        const def = voices.value.find(c => c.default);
+
+        const config = ConfigStore.data?.config.speech;
+        if (!config) return def;
+
+        return voices.value.find(c => c.name === config.voice) ?? def;
+    },
+    set: value => {
+        if (!value) {
+            return;
+        }
+
+        const config = ConfigStore.data?.config.speech;
+        if (!config) return;
+
+        const oldValue = config.voice;
+        config.voice = value.name;
+
+        if (oldValue !== value.name) {
+            ConfigStore.saveConfig();
+        }
+    }
+});
+
+// const speechVoice = ref(voices.value.filter(c => c.default)[0] ?? voices.value[0]);
+const speechVolume = useDebouncedComputed({
+    get() {
+        return ConfigStore.data?.config.speech.volume ?? 1;
+    },
+    set(value) {
+        const data = ConfigStore.data;
+        if (!data) return;
+
+        const oldValue = data.config.speech.volume;
+        data.config.speech.volume = value;
+        if (oldValue !== value) {
+            ConfigStore.saveConfig();
+        }
+    }
+});
+const speechRate = useDebouncedComputed({
+    get() {
+        return ConfigStore.data?.config.speech.rate ?? 1;
+    },
+    set(value) {
+        const data = ConfigStore.data;
+        if (!data) return;
+        const oldValue = data.config.speech.volume;
+        data.config.speech.rate = value;
+        if (oldValue !== value) {
+            ConfigStore.saveConfig();
+        }
+    }
+});
+const speechPitch = useDebouncedComputed({
+    get() {
+        return ConfigStore.data?.config.speech.pitch ?? 1;
+    },
+    set(value) {
+        const data = ConfigStore.data;
+        if (!data) return;
+
+        const oldValue = data.config.speech.pitch;
+        data.config.speech.pitch = value;
+        if (oldValue !== value) {
+            ConfigStore.saveConfig();
+        }
+    }
+});
 const commentCharacterLimit = ref(false);
 const usernameCharacterLimit = ref(false);
 
@@ -141,6 +207,13 @@ function applyAccent(color: { hue: number, saturation: number }) {
 
 speechSynthesis.addEventListener("voiceschanged", _ => {
     voices.value = speechSynthesis.getVoices();
+
+    const def = voices.value.find(c => c.default)!;
+
+    const config = ConfigStore.data?.config.speech;
+    if (!config) return;
+
+    speechVoice.value = voices.value.find(c => c.name === config.voice) ?? def;
 });
 
 const accentStyle = computed(() => { 
@@ -190,6 +263,13 @@ onMounted(async () => {
     // @ts-ignore
     visualStyle.value = visualStyles.find(c => c.id == config.mofu.windowStyle);
     accentProfile.value = config.mofu.accentProfile;
+
+    // if (config.speech.voice.trim() === "") {
+    //     speechVoice.value = voices.value.filter(c => c.default)[0];
+    // } else {
+    //     speechVoice.value = voices.value.find(c => c.name === config.speech.voice) ?? voices.value.filter(c => c.default)[0];
+    // }
+
     speechPitch.value = config.speech.pitch;
     speechRate.value = config.speech.rate;
     speechVolume.value = config.speech.volume;
@@ -270,13 +350,13 @@ onMounted(async () => {
             <div class="grow relative flex flex-col h-full items-stretch max-h-full overflow-x-hidden overflow-y-auto scrollbar-gutter-stable">
                 <TransitionGroup name="tab-content">
                     <!-- MARK: Tab: Speech -->
-                    <SettingsPage v-if="tabIndex == 0" :key="0">
+                    <SettingsPage v-if="tabKey === 'speech'" key="speech">
                         <SettingsGroup>
                             <SettingsItem :label="$t('settings.speech.voice')">
-                                <AppSelect.Root v-model="voices[0]" :mandatory="true" :multiple="false">
+                                <AppSelect.Root v-model="speechVoice" :mandatory="true" :multiple="false">
                                     <AppSelect.Activator class="grow">
                                         <AppSelect.Value v-slot="{ selectedValue }">
-                                            {{ `${(selectedValue as SpeechSynthesisVoice).name} (${(selectedValue as SpeechSynthesisVoice).lang})` }}
+                                            {{ `(${(selectedValue as SpeechSynthesisVoice)?.lang}) ${(selectedValue as SpeechSynthesisVoice)?.name}` }}
                                         </AppSelect.Value>
                                         <AppSelect.Placeholder />
                                         <AppSelect.Cue />
@@ -284,7 +364,7 @@ onMounted(async () => {
 
                                     <AppSelect.Content>
                                         <AppSelect.Item v-for="voice in voices" :key="voice.voiceURI" :value="voice">
-                                            {{ `${voice.name} (${voice.lang})` }}
+                                            {{ `(${voice.lang}) ${voice.name}` }}
                                         </AppSelect.Item>
                                     </AppSelect.Content>
                                 </AppSelect.Root>
@@ -303,7 +383,7 @@ onMounted(async () => {
                             </SettingsItem>
                         </SettingsGroup>
 
-                        <SettingsGroup>
+                        <!-- <SettingsGroup>
                             <SettingsItem :label="$t('settings.speech.commentCharacterLimit')">
                                 <Switch v-model="commentCharacterLimit" />
                             </SettingsItem>
@@ -319,10 +399,10 @@ onMounted(async () => {
                             <SettingsItem v-if="usernameCharacterLimit">
                                 <input type="number" :min="0" :max="50" :value="50" />
                             </SettingsItem>
-                        </SettingsGroup>
+                        </SettingsGroup> -->
                     </SettingsPage>
                     
-                    <SettingsPage v-if="tabIndex == 1" :key="1">
+                    <SettingsPage v-if="tabKey === 'comments'" key="comments">
                         <SettingsGroup>
                             <SettingsItem label="記錄時使用暱稱">
                                 <Switch />
@@ -343,13 +423,7 @@ onMounted(async () => {
                     </SettingsPage>
                     
                     <!-- MARK: Tab: UI -->
-                    <SettingsPage v-if="tabIndex == 3" :key="3">
-                        <SettingsGroup>
-                            <SettingsItem label="記錄時使用暱稱">
-                                <Switch />
-                            </SettingsItem>
-                        </SettingsGroup>
-
+                    <SettingsPage v-if="tabKey === 'ui'" key="ui">
                         <SettingsGroup :label="$t('settings.ui.settingGroups.theme.heading')" :footer="$t('settings.ui.settingGroups.theme.footer')">
                             <SettingsItem :label="$t('settings.ui.darkMode')">
                                 <Switch v-model="darkMode" />
@@ -389,7 +463,7 @@ onMounted(async () => {
                     </SettingsPage>
 
                     <!-- MARK: Tab: Others -->
-                    <SettingsPage v-if="tabIndex === 6" :key="6">
+                    <SettingsPage v-if="tabKey === 'others'" key="others">
                         <SettingsGroup>
                             <SettingsItem :label="$t('settings.others.language')">
                                 <AppSelect.Root v-model="languageConfig" :mandatory="true" :multiple="false">

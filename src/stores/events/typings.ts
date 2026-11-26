@@ -50,6 +50,7 @@ export interface MofuCommentData {
     id: string;
     profileImage: string;
     name: string;
+    comment: string;
     displayName: string;
     nickname: string;
     hasGift: boolean;
@@ -163,6 +164,9 @@ export interface MofuTwitchCommentData<R extends RewardType = RewardType> extend
     bits?: number;
     reward?: R extends "channelPoint" ? Twitch.Reward : Twitch.CustomPowerUp;
     redemption?: R extends "channelPoint" ? Twitch.Redemption : Twitch.PowerUpRedemption;
+    /** @deprecated */
+    origin: string;
+    effect?: "gigantified" | "simmer" | "rainbow-eclipse" | "cosmic-abyss";
 }
 
 export interface MofuComment<
@@ -184,6 +188,7 @@ export interface MofuCommentEmoteRenderer {
     type: "emote";
     name: string;
     url: string;
+    gigantified?: boolean;
 }
 
 export interface MofuCommentMentionRenderer { 

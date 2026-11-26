@@ -66,6 +66,10 @@ function openSettings() {
     Commands.openSettingsWindow();
 }
 
+function openDebugLogs() {
+    Commands.openLogsWindow();
+}
+
 async function openFolder() {
     const dir = await path.appDataDir();
     await openPath(dir);
@@ -82,6 +86,7 @@ function createNewService() {
         url: "https://",
         color: { r: 0, g: 0, b: 0 },
         enabled: false,
+        speech: false,
     });
 
     logger.log("Created new service");
@@ -125,12 +130,26 @@ const redemptionsEvents = computed(() => allEvents.value
             </template>
 
             <template #left>
-                <Button @click="createNewService()">{{ $t("general.actions.add") }}</Button>
+                <div class="divide-x-1 shrink-0 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none overflow-hidden">
+                    <AppTooltip.Root class="border-accent-400" position-area="bottom">
+                        <AppTooltip.Activator>
+                            <button
+                                class="px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                                @click="createNewService()">
+                                <FontAwesome.Plus class="h-4" />
+                            </button>
+                        </AppTooltip.Activator>
+                          <AppTooltip.Content>
+                              <span>{{ $t("general.actions.add") }}</span>
+                          </AppTooltip.Content>
+                    </AppTooltip.Root>
+                </div>
+                <!-- <Button @click="createNewService()">{{ $t("general.actions.add") }}</Button> -->
             </template>
 
             <template #right>
                 <div class="divide-x-1 shrink-0 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none overflow-hidden">
-                    <AppTooltip.Root class="border-accent-400" position-area="bottom">
+                    <!-- <AppTooltip.Root class="border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
                             <button class="px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
                                 <FontAwesome.AddressBook class="h-4" />
@@ -149,7 +168,7 @@ const redemptionsEvents = computed(() => allEvents.value
                         <AppTooltip.Content>
                             <span>{{ $t("actions.stopSpeech") }}</span>
                         </AppTooltip.Content>
-                    </AppTooltip.Root>
+                    </AppTooltip.Root> -->
                     <AppTooltip.Root class="border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
                             <button 
@@ -190,13 +209,14 @@ const redemptionsEvents = computed(() => allEvents.value
                         <!-- <AppMenu.Item>{{ $t("menu.main.notice") }}</AppMenu.Item>
                         <AppMenu.Item>{{ $t("menu.main.support") }}</AppMenu.Item> -->
 
-                        <!-- <AppMenu.Sub>
+                        <AppMenu.Sub>
                             <AppMenu.SubActivator>{{ $t("general.others") }}</AppMenu.SubActivator>
 
-                            <AppMenu.SubContent>
-                                <AppMenu.Item>關於</AppMenu.Item>
+                            <AppMenu.SubContent position-area="left">
+                                <AppMenu.Item>{{ $t("menu.main.others.about") }}</AppMenu.Item>
+                                <AppMenu.Item @click="openDebugLogs()">{{ $t("menu.main.others.debugLogs") }}</AppMenu.Item>
                             </AppMenu.SubContent>
-                        </AppMenu.Sub> -->
+                        </AppMenu.Sub>
                     </AppMenu.Content>
                 </AppMenu.Root>
             </template>

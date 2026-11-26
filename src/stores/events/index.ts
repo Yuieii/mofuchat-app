@@ -4,6 +4,7 @@ import { onUnmounted, reactive } from "vue";
 import { MofuAppEvent, MofuAppEventTypeLookup, MofuComment, type MofuEvent } from "./typings";
 import { Utils } from "../../utils";
 import { invoke } from "@tauri-apps/api/core";
+import {ConfigStore} from "../config.ts";
 export * from "./typings";
 
 export const EventStore = reactive({
@@ -72,6 +73,30 @@ export function useMofuAppEvents() {
 
 // const requireSignInPlatforms = new Set<string>();
 
+let voices = speechSynthesis.getVoices();
+
+speechSynthesis.addEventListener("voiceschanged", () => {
+    voices = speechSynthesis.getVoices();
+})
+
+function speechComment(comment: MofuComment) {
+    const config = ConfigStore.data?.config.speech;
+    if (!config) return;
+
+    const service = ConfigStore.data?.services.find(s => s.id === comment.id);
+    if (!service) return;
+    if (!service.speech) return;
+
+    const utterance = new SpeechSynthesisUtterance(comment.data.comment);
+
+    utterance.voice = voices.find(c => c.name === config.voice) ?? null;
+    utterance.rate = config.rate;
+    utterance.pitch = config.pitch;
+    utterance.volume = config.volume;
+
+    speechSynthesis.speak(utterance);
+}
+
 export function useMofuServiceEvents() {
     const promise = listen<MofuEvent>("mofu://services/event", event => {
         const payload = event.payload;
@@ -83,6 +108,10 @@ export function useMofuServiceEvents() {
             if (EventStore.events.find(c => c.event === "requiresSignIn" && c.data.platform === platform && c.data.code === code)) return;
 
             // requireSignInPlatforms.add(platform);
+        }
+
+        if (payload.event === "commentCreated") {
+            speechComment(payload.data);
         }
 
         EventStore.events.push({

@@ -1,8 +1,8 @@
-use std::fs;
+use std::{fs, mem};
 
 use eyre::Result;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use window_vibrancy::*;
 
 pub mod commands;
@@ -10,6 +10,7 @@ pub mod commands;
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct SpeechConfig {
+    voice: String,
     volume: f32,
     rate: f32,
     pitch: f32,
@@ -17,16 +18,15 @@ pub struct SpeechConfig {
 
 impl SpeechConfig {
     pub fn replace(&mut self, other: Self, _app: &AppHandle) {
-        self.volume = other.volume;
-        self.rate = other.rate;
-        self.pitch = other.pitch;
+        let _ = mem::replace(self, other);
     }
 }
 
 impl Default for SpeechConfig {
     fn default() -> Self {
         SpeechConfig {
-            volume: 0.5,
+            voice: String::default(),
+            volume: 1.0,
             rate: 1.0,
             pitch: 1.0,
         }
@@ -174,11 +174,8 @@ impl MofuConfig {
     }
 
     pub fn replace(&mut self, other: Self, app: &AppHandle) {
-        let original = self.window_style.clone();
-        self.window_style = other.window_style;
-        self.accent_profile = other.accent_profile;
-
-        self.clear_window_style(original, app);
+        let original= mem::replace(self, other);
+        self.clear_window_style(original.window_style, app);
     }
 }
 
@@ -210,8 +207,7 @@ pub enum Language {
 
 impl AppConfig {
     pub fn replace(&mut self, other: Self, _app: &AppHandle) {
-        self.dark_mode = other.dark_mode;
-        self.lang = other.lang;
+        let _ = mem::replace(self, other);
     }
 }
 
@@ -261,6 +257,7 @@ pub struct Service {
     pub url: String,
     pub color: RgbColor,
     pub enabled: bool,
+    pub speech: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -296,7 +293,7 @@ impl Prefs {
         Ok(prefs)
     }
 
-    fn save(&self, app: &AppHandle) -> Result<()> {
+    pub fn save(&self, app: &AppHandle) -> Result<()> {
         let str = serde_json::to_string_pretty(self)?;
         let mut path = app.path().app_data_dir()?;
 
@@ -314,6 +311,10 @@ impl Prefs {
         self.config.replace(value.config, app);
         self.services = value.services;
         self.save(app)
+    }
+
+    pub fn invalidate_frontend(app: &AppHandle, label: Option<String>) {
+        let _ = app.emit("mofu://settings/invalidated", label.unwrap_or("mofu://internal-backend".into()));
     }
 
     pub fn get_service_by_id(&self, id: &str) -> Option<&Service> {

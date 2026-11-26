@@ -4,8 +4,9 @@ import { platform } from "@tauri-apps/plugin-os";
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { PRODUCT_NAME } from '../constants.ts';
 
-const { title } = defineProps<{
-    title?: string
+const { title, height } = defineProps<{
+    title?: string,
+    height?: number,
 }>();
 
 const currentPlatform = platform();
@@ -42,14 +43,14 @@ const titleBarHeight = (() => {
                     <div class="w-[55px] h-full bg-red-500"></div>
                 </div>
 
-                <div class="flex flex-row gap-2">
+                <div data-tauri-drag-region class="flex flex-row gap-2">
                     <slot name="left" />
                 </div>
             </div>
 
             <div data-tauri-drag-region class="flex flex-row h-full self-stretch items-center">
                 <!-- Title bar right side -->
-                <div class="flex flex-row gap-2 px-3 py-0">
+                <div data-tauri-drag-region class="flex flex-row gap-2 px-3 py-0">
                     <slot name="right" />
                 </div>
 

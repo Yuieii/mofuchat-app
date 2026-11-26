@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { definePlugin } from "./common";
-import { inject, InjectionKey } from "vue";
+import {inject, InjectionKey, Ref, ref} from "vue";
 import { Log } from "../log";
 
 
@@ -21,16 +21,15 @@ import { Log } from "../log";
 
 */
 
-enum LogLevel {
-    Unknown,
-    Trace,
+export enum LogLevel {
+    Trace = 1,
     Debug,
     Info,
     Warn,
     Error,
 }
 
-interface LogEntry {
+export interface LogEntry {
     timestamp: Date,
     target: string,
     level: LogLevel,
@@ -42,48 +41,65 @@ interface TauriLogPayload {
     message: string,
 }
 
-const loggingContext: InjectionKey<{ entries: LogEntry[] }> = Symbol("mofu.splitter.orientation");
+const loggingContext: InjectionKey<{ entries: Ref<LogEntry[]> }> = Symbol("mofu.logging");
 
-export function useLogging() { 
+export function useLogging() {
     return inject(loggingContext) ?? (() => {
         throw new Error("Logging context is not provided");
     })();
 }
 
+export function parseEntry(line: string): LogEntry | undefined {
+    const matches = line.match(/\[(.*?)\]\[(.*?)\]\[(.*?)\]\[(.*?)\]\s(.*)/);
+    if (!matches) return undefined;
+
+    const date = matches[1];
+    const time = matches[2];
+    const target = matches[3];
+    const levelTag = matches[4];
+    const message = matches[5];
+
+    const levels = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"];
+    const level = levels.indexOf(levelTag) ?? LogLevel.Trace;
+
+    const entry: LogEntry = {
+        timestamp: new Date(`${date} ${time} UTC`),
+        target,
+        level,
+        message
+    };
+
+    return entry;
+}
+
 export function createLogging() {
     return definePlugin({
         async install(app, ...options) {
-            const logEntries: LogEntry[] = [];
-
-            const unlisten = await listen<TauriLogPayload>("log://log", event => {
-                const { payload } = event;
-                const matches = payload.message.match(/\[(.*?)\]\[(.*?)\]\[(.*?)\]\[(?:.*?)\]\s(.*)/);
-                if (!matches) return;
-
-                const date = matches[1];
-                const time = matches[2];
-                const target = matches[3];
-                const message = matches[4];
-
-                const entry: LogEntry = {
-                    timestamp: new Date(`${date} ${time} UTC`),
-                    target,
-                    level: payload.level,
-                    message
-                };
-
-                logEntries.push(entry);
-
-                const logger = Log.createLogger(`Backend/${target}`);
-                logger.log(message);
-            });
+            const logEntries = ref<LogEntry[]>([]);
 
             app.provide(loggingContext, {
                 entries: logEntries
             });
 
-            app.onUnmount(() => {
-                unlisten();
+            const unlisten = listen<TauriLogPayload>("log://log", event => {
+                const { payload } = event;
+
+                const entry = parseEntry(payload.message);
+                if (!entry) return;
+
+                logEntries.value.push(entry);
+
+                const threshold = 1000;
+                if (logEntries.value.length > threshold) {
+                    logEntries.value.splice(0, logEntries.value.length - threshold);
+                }
+
+                const logger = Log.createLogger(`Backend/${entry.target}`);
+                logger.log(entry.message);
+            });
+
+            app.onUnmount(async () => {
+                (await unlisten)();
             });
         },
     });

@@ -5,9 +5,12 @@ use std::{collections::VecDeque, net::{Ipv4Addr, SocketAddr, SocketAddrV4}, sync
 use axum::{Router, extract::{State, ws::{
     Message, Utf8Bytes, WebSocket, WebSocketUpgrade
 }}, response::IntoResponse, routing, Json};
+use axum::extract::ConnectInfo;
+use axum::handler::HandlerWithoutStateExt;
 use eyre::Result;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
+use tauri::ipc::RuntimeCapability;
 use tokio::fs;
 use tower_http::services::ServeDir;
 use crate::{comments::Comment, services::{AppEvent, ServiceEvent}, state::ManagerExt};
@@ -63,7 +66,7 @@ impl Server {
     pub async fn run(&self) -> Result<()> {
         let mut templates_dir = self.app.path().app_data_dir().unwrap();
         templates_dir.push("templates");
-        fs::create_dir(templates_dir.clone()).await?;
+        fs::create_dir_all(templates_dir.clone()).await?;
 
         let router = Router::new()
             .route("/sub", routing::any(ws_handler))
@@ -82,9 +85,9 @@ impl Server {
             break listener;
         };
 
-        log::info!("MofuChat server is running on {listener:?}");
+        log::info!("OneComme-compatible server is running on {listener:?}");
 
-        axum::serve(listener, router).await?;
+        axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>()).await?;
 
         // Basically unreachable
         Ok(())
@@ -100,9 +103,10 @@ async fn get_comments(
 async fn ws_handler(
     State(server): State<Arc<Server>>,
     ws: WebSocketUpgrade,
+    connect_info: ConnectInfo<SocketAddr>,
 ) -> impl IntoResponse {
     ws.on_upgrade(async move |socket| {
-        let _ = handle_socket(server, socket).await;
+        let _ = handle_socket(server, socket, connect_info).await;
     })
 }
 
@@ -136,11 +140,11 @@ async fn handle_service_event(server: Arc<Server>, socket: &mut WebSocket, event
     Ok(())
 }
 
-async fn handle_socket(server: Arc<Server>, mut socket: WebSocket) -> Result<()> {
+async fn handle_socket(server: Arc<Server>, mut socket: WebSocket, connect_info: ConnectInfo<SocketAddr>) -> Result<()> {
     let mut event_rx = server.app.event_tx().subscribe();
     let mut service_rx = server.app.service_tx().subscribe();
 
-    log::debug!("Sending connected payload");
+    log::debug!("Sending connected payload to {:?}", connect_info.0);
 
     let connected = serde_json::to_string(&SubMessage::Connected(SubMessageConnectedPayload { 
         comments: server.app.lock_comments().await.clone()
@@ -149,6 +153,12 @@ async fn handle_socket(server: Arc<Server>, mut socket: WebSocket) -> Result<()>
 
     loop {
         tokio::select! {
+            message = socket.recv() => {
+                if message.is_none() {
+                    log::debug!("Received close message from {:?}", connect_info.0);
+                    return Ok(());
+                }
+            }
             event = event_rx.recv() => {
                 let event = event?;
                 handle_event(server.clone(), &mut socket, event).await?;

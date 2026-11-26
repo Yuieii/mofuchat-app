@@ -57,7 +57,10 @@
             "openFolder": "Open folder",
             "notice": "Notice",
             "support": "Support",
-            "others": "Others"
+            "others": {
+                "about": "About",
+                "debugLogs": "Debug Logs"
+            }
         },
         "services": {
             "openInBrowser": "Open in web browser"
@@ -101,6 +104,7 @@
         },
         "connected": "Connected: {0}",
         "disconnected": "Connection lost: {0}",
-        "deactivated": "Disconnected: {0}"
+        "deactivated": "Disconnected: {0}",
+        "unknownService": "Unknown Service"
     }
 }

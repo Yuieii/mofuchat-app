@@ -56,7 +56,19 @@ function openInBrowser() {
     openUrl(item.url);
 }
 
-function deleteService() {
+const toBeDeleted = ref(false);
+
+async function deleteService() {
+    // First we disable the service
+    toBeDeleted.value = true;
+    item.enabled = false;
+    await ConfigStore.saveConfig();
+
+    if (urlSupported.value) {
+        await Commands.toggleChannel(item.id);
+    }
+
+    // Then we delete the service
     const config = ConfigStore.data;
     if (config == null) return;
 
@@ -86,19 +98,45 @@ const serviceUrl = useDebouncedComputed({
 
 const urlSupported = ref(true);
 
-watch(() => item.url, async url => { 
-    const supported = await Commands.checkSupportsUrl(url);
+const urlSupportedChecking = ref(false);
+
+async function checkURLSupport() {
+    urlSupportedChecking.value = true;
+    const supported = await Commands.checkSupportsUrl(item);
     urlSupported.value = supported;
+    urlSupportedChecking.value = false;
+}
+
+watch(() => item.url, async () => {
+    await checkURLSupport();
 }, {
     immediate: true
 });
 
 watch(() => item.enabled, async (newValue, oldValue) => {
-    if (oldValue != newValue) {
+    if (oldValue != newValue && !toBeDeleted.value) {
+        if (newValue) {
+            await checkURLSupport();
+
+            if (!urlSupported.value) {
+                item.enabled = false;
+                return;
+            }
+        }
+
         await ConfigStore.saveConfig();
         await Commands.toggleChannel(item.id);
     }
 });
+
+const serviceSpeech = useDebouncedComputed({
+    get() {
+        return item.speech;
+    },
+    set(value) {
+        item.speech = value;
+    }
+}, 500);
 
 const serviceEnabled = useDebouncedComputed({
     get() {
@@ -126,7 +164,7 @@ onBeforeUnmount(() => ticket.unregister());
 </script>
 
 <template>
-    <div :class="getClasses()">
+    <div v-if="!toBeDeleted" :class="getClasses()">
         <div class="border-[#0002] flex flex-row items-center px-3 pl-5 gap-3">
             <span ref="el" class="px-1"><FontAwesome.GripVertical class="fill-accent-300 h-4" /></span>
             <AppPopover.Root>
@@ -140,32 +178,32 @@ onBeforeUnmount(() => ticket.unregister());
             </AppPopover.Root>
 
             <!-- Service name. -->
-            <input :class="[textColor, 'grow']" v-model="serviceName" />
+            <input :class="[textColor, 'grow', 'outline-none']" v-model="serviceName" />
         </div>
         <div class="border-[#0002] flex flex-row justify-stretch items-stretch">
             <!-- Service URL. -->
             <input class="disabled:opacity-50 disabled:cursor-not-allowed grow px-3 transition" 
-                :class="urlSupported ? textColor : 'text-red-500 outline outline-red-500'"
+                :class="urlSupported ? textColor + ' outline-none' : 'text-red-500 outline outline-red-500'"
                 v-model="serviceUrl" 
                 :disabled="item.enabled" />
         </div>
         <div class="border-[#0002] grid grid-cols-subgrid col-span-5">
             <div class="flex flex-row justify-center items-center px-3">
+                <Switch v-model="serviceSpeech" />
+            </div>
+            <!-- <div class="flex flex-row justify-center items-center px-3">
                 <Switch />
             </div>
             <div class="flex flex-row justify-center items-center px-3">
                 <Switch />
-            </div>
+            </div> -->
             <div class="flex flex-row justify-center items-center px-3">
-                <Switch />
-            </div>
-            <div class="flex flex-row justify-center items-center px-3">
-                <Switch v-model="serviceEnabled" />
+                <Switch :disabled="!urlSupported || urlSupportedChecking || (serviceUrl != item.url)" v-model="serviceEnabled" />
             </div>
             <div class="flex flex-row justify-center items-center gap-3 px-3">
-                <Button disabled>
+                <!-- <Button disabled>
                   <FontAwesome.Comments class="h-4 fill-white" />
-                </Button>
+                </Button> -->
                 
                 <AppMenu.Root>
                     <AppMenu.Activator>

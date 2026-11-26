@@ -82,7 +82,11 @@
             "plugins": "擴充功能",
             "openFolder": "開啟資料夾",
             "notice": "通知",
-            "support": "支援"
+            "support": "支援",
+            "others": {
+                "about": "關於",
+                "debugLogs": "除錯記錄"
+            }
         },
         "services": {
             "openInBrowser": "在瀏覽器中開啟"
@@ -133,6 +137,7 @@
         },
         "connected": "已連線：{0}",
         "disconnected": "已中斷連線：{0}",
-        "deactivated": "已離線：{0}"
+        "deactivated": "已離線：{0}",
+        "unknownService": "未知服務"
     }
 }

@@ -77,7 +77,11 @@
             "plugins": "プラグイン",
             "openFolder": "フォルダを開く",
             "notice": "お知らせ",
-            "support": "サポート"
+            "support": "サポート",
+            "others": {
+                "about": "情報",
+                "debugLogs": "デバッグログ"
+            }
         },
         "services": {
             "openInBrowser": "ブラウザで開く"
@@ -128,6 +132,7 @@
         },
         "connected": "接続しました：{0}",
         "disconnected": "切断されました：{0}",
-        "deactivated": "切断しました：{0}"
+        "deactivated": "切断しました：{0}",
+        "unknownService": "未知のサービス"
     }
 }

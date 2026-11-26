@@ -13,5 +13,5 @@ pub async fn set_prefs(value: Prefs, window: WebviewWindow, app: AppHandle) {
     let mut prefs = app.lock_prefs().await;
     let _ = prefs.set(value, &app);
 
-    let _ = app.emit("mofu://settings/invalidated", window.label());
+    Prefs::invalidate_frontend(&app, Some(window.label().into()));
 }

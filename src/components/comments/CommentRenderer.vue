@@ -22,7 +22,7 @@ function render(): VNode | null {
 
         case "emote":
             return h("img", {
-                class: [commonClasses, "w-6 h-6 inline"].join(" ").trim(),
+                class: [commonClasses, "w-6 h-6 inline rounded-sm", ...(renderer.gigantified ? ["last:flex last:mt-1 last:w-15 last:h-15"] : [])].join(" ").trim(),
                 src: renderer.url
             });
 
