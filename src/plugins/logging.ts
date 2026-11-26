@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { definePlugin } from "./common";
-import {inject, InjectionKey, Ref, ref} from "vue";
+import { inject, InjectionKey, Ref, ref } from "vue";
 import { Log } from "../log";
 
 
@@ -63,7 +63,7 @@ export function parseEntry(line: string): LogEntry | undefined {
     const level = levels.indexOf(levelTag) ?? LogLevel.Trace;
 
     const entry: LogEntry = {
-        timestamp: new Date(`${date} ${time} UTC`),
+        timestamp: new Date(`${date}T${time}Z`),
         target,
         level,
         message
