@@ -7,8 +7,10 @@ import { invoke } from "@tauri-apps/api/core";
 import {ConfigStore} from "../config.ts";
 export * from "./typings";
 
+type MofuKeyedEvent = MofuEvent & { key: string };
+
 export const EventStore = reactive({
-    events: <(MofuEvent & { key: string })[]>[
+    events: <MofuKeyedEvent[]>[
         // {
         //     event: "requiresSignIn",
         //     data: {
@@ -74,20 +76,41 @@ export function useMofuAppEvents() {
 // const requireSignInPlatforms = new Set<string>();
 
 let voices = speechSynthesis.getVoices();
-
 speechSynthesis.addEventListener("voiceschanged", () => {
     voices = speechSynthesis.getVoices();
 })
 
 function speechComment(comment: MofuComment) {
-    const config = ConfigStore.data?.config.speech;
+    const config = ConfigStore.config(c => c.config.speech);
     if (!config) return;
 
-    const service = ConfigStore.data?.services.find(s => s.id === comment.id);
+    const service = ConfigStore.config(c => c.services.find(s => s.id === comment.id));
     if (!service) return;
     if (!service.speech) return;
 
-    const utterance = new SpeechSynthesisUtterance(comment.data.comment);
+    let content = comment.data.renderers
+        .map(r => r.type === "emote" ? r.name : r.content)
+        .join(" ");
+    
+    const dict = ConfigStore.dict(d => d.dictionary) ?? [];
+    for (const rule of dict) {
+        const target = rule[0].startsWith("/") && rule[0].lastIndexOf("/") != 0 ? (() => {
+                try {
+                    return new RegExp(rule[0].substring(1, rule[0].lastIndexOf("/")), rule[0].substring(rule[0].lastIndexOf("/") + 1));
+                } catch {
+                    return rule[0];
+                }
+            })() :
+            rule[0];
+        
+        if (typeof target === "string") {
+            content = content.replaceAll(target, rule[1]);
+        } else {
+            content = content.replace(target, rule[1]);
+        }
+    }
+
+    const utterance = new SpeechSynthesisUtterance(content);
 
     utterance.voice = voices.find(c => c.name === config.voice) ?? null;
     utterance.rate = config.rate;
@@ -99,29 +122,39 @@ function speechComment(comment: MofuComment) {
 
 export function useMofuServiceEvents() {
     const promise = listen<MofuEvent>("mofu://services/event", event => {
-        const payload = event.payload;
+        try {
+            const payload = event.payload;
 
-        if (payload.event === "requiresSignIn") {
-            const platform = payload.data.platform;
-            const code = payload.data.code;
+            if (payload.event === "requiresSignIn") {
+                const platform = payload.data.platform;
+                const code = payload.data.code;
+                if (EventStore.events.find(c => c.event === "requiresSignIn" && c.data.platform === platform && c.data.code === code)) return;
 
-            if (EventStore.events.find(c => c.event === "requiresSignIn" && c.data.platform === platform && c.data.code === code)) return;
+                // requireSignInPlatforms.add(platform);
+            }
 
-            // requireSignInPlatforms.add(platform);
-        }
+            if (payload.event === "serviceConnected") {
+                const service = ConfigStore.config(c => c.services)!.find(s => s.id === payload.data.id)!;
+                const url = service.url;
+                service.url = url + "?";
+                service.url = url;
+            }
 
-        if (payload.event === "commentCreated") {
-            speechComment(payload.data);
-        }
+            if (payload.event === "commentCreated") {
+                speechComment(payload.data);
+            }
 
-        EventStore.events.push({
-            ...payload,
-            key: Utils.createUuid()
-        });
+            EventStore.events.push({
+                ...payload,
+                key: Utils.createUuid()
+            });
 
-        const threshold = 1000;
-        if (EventStore.events.length > threshold) {
-            EventStore.cleanupEvents(threshold);
+            const threshold = 1000;
+            if (EventStore.events.length > threshold) {
+                EventStore.cleanupEvents(threshold);
+            }
+        } catch (ex) {
+            console.error(ex);
         }
     });
 

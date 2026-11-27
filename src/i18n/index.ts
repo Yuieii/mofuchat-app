@@ -44,7 +44,7 @@ export const eventBus = new EventBus<EventTypes>();
 export function useAppI18n() {
     const i18n = createI18n({
         legacy: false,
-        locale: fromBackendToJs(ConfigStore.data!.config.app.lang),
+        locale: fromBackendToJs(ConfigStore.config(c => c.config.app.lang)!),
         fallbackLocale: "zh-Hant",
         messages,
         numberFormats: {

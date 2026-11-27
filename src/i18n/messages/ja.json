@@ -14,6 +14,9 @@
             "remove": "削除",
             "cancel": "いいえ"
         },
+        "badges": {
+            "beta": "Beta"
+        },
         "emptyFallback": "ここには何もありません…",
         "others": "その他"
     },
@@ -33,7 +36,13 @@
             "rate": "読み上げ速度",
             "pitch": "読み上げピッチ",
             "commentCharacterLimit": "コメント読み上げ文字数制限",
-            "usernameCharacterLimit": "名前読み上げ文字数制限"
+            "usernameCharacterLimit": "名前読み上げ文字数制限",
+            "excludeEmoji": "Exclude Emoji",
+            "youtubeNoReadCustomStamps": "YouTube No Read Custom Stamps",
+            "noReadGifts": "No Read Gifts",
+            "emojiOrImageLimit": "Emoji or Image Limit",
+            "readSystemMessages": "Read System Messages",
+            "speechReplacement": "読み上げ変換"
         },
         "comments": {},
         "site": {},
@@ -91,6 +100,10 @@
         "serviceRemove": {
             "title": "サービス削除",
             "description": "{0}を削除してもよろしいですか？"
+        },
+        "speechReplacementRemove": {
+            "title": "読み上げ変換を削除",
+            "description": "削除してもよろしいですか？"
         }
     },
     "services": {

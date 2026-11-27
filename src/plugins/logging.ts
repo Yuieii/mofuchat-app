@@ -59,7 +59,7 @@ export function parseEntry(line: string): LogEntry | undefined {
     const levelTag = matches[4];
     const message = matches[5];
 
-    const levels = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"];
+    const levels = ["-", "TRACE", "DEBUG", "INFO", "WARN", "ERROR"];
     const level = levels.indexOf(levelTag) ?? LogLevel.Trace;
 
     const entry: LogEntry = {

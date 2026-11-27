@@ -27,7 +27,7 @@ function getDateString(timestamp: number) {
     });
 }
 
-const service = ConfigStore.data?.services.find(s => s.id == comment.id);
+const service = ConfigStore.config(c => c.services.find(s => s.id == comment.id));
 
 function getServiceName() {
     return service?.name ?? t("events.unknownService");

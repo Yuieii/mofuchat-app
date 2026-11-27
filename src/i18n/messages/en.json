@@ -8,6 +8,9 @@
             "add": "Add",
             "remove": "Remove"
         },
+        "badges": {
+            "beta": "Beta"
+        },
         "emptyFallback": "Nothing here...",
         "others": "Others"
     },

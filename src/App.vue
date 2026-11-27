@@ -20,7 +20,7 @@ import { AppMenu } from "./components/ui/menu/index.ts";
 import { FontAwesome } from "./components/ui/icons/index.ts";
 import { AppTooltip } from "./components/ui/tooltip/index.ts";
 import { invoke } from "@tauri-apps/api/core";
-import { useTheme, useWindowStyling } from "./composables/index.ts";
+import { useAccentStyle, useTheme, useWindowStyling } from "./composables/index.ts";
 import { PRODUCT_NAME, PRODUCT_VERSION } from "./constants.ts";
 import { EventStore, MofuComment, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "./stores/events/index.ts";
 import { Utils } from "./utils.ts";
@@ -53,11 +53,11 @@ const { loaded } = useConfig();
         return e
     };
 
-    EventStore.events.splice(0, EventStore.events.length, ...comments.map(c => createEvent({
+    EventStore.events.splice(0, 0, ...comments.map(c => createEvent({
         event: "commentCreated",
         data: c,
         key: c.data.id
-    })))
+    })));
 })();
 
 const logger = Log.createLogger("App");
@@ -78,7 +78,7 @@ async function openFolder() {
 function createNewService() {
     // TODO: Leave this to backend?
 
-    const services = ConfigStore.data?.services;
+    const services = ConfigStore.config(c => c.services);
     if (services == null) return;
     services.unshift({
         id: Utils.createUuid(),
@@ -97,17 +97,8 @@ function clearComments() {
 }
 
 const { defaultBackground } = useWindowStyling();
-const { isLight } = useTheme();
-
-const accentStyle = computed(() => { 
-    const config = ConfigStore.data?.config.mofu;
-    if (!config) return {};
-
-    return {
-        "--mofu-accent-color-h": `${config.accentProfile.hue}deg`,
-        "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
-    }
-});
+const { theme } = useTheme();
+const { accentStyle } = useAccentStyle();
 
 const allEvents = computed(() => EventStore.events.toReversed());
 
@@ -121,7 +112,7 @@ const redemptionsEvents = computed(() => allEvents.value
 
 <template>
     <div class="flex flex-col min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" 
-        :class="isLight ? `${defaultBackground} scheme-only-light` : `${defaultBackground} scheme-only-dark`"
+        :class="defaultBackground"
         :style="accentStyle">
         <TitleBar :title="`${PRODUCT_NAME} ${PRODUCT_VERSION}`">
             <template #title>
@@ -228,7 +219,7 @@ const redemptionsEvents = computed(() => allEvents.value
 
                     <AppSplitter.Root class="p-1" orientation="vertical">
                         <AppSplitter.Panel :default-size="28" :min-size="10">
-                            <ServiceList :services="ConfigStore.data?.services ?? []" />
+                            <ServiceList :services="ConfigStore.config(c => c.services) ?? []" />
                         </AppSplitter.Panel>
 
                         <AppSplitter.Handle />

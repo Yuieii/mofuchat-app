@@ -12,8 +12,6 @@ import { AppTooltip } from './ui/tooltip/index.ts';
 type Item = Service;
 type Kinds = { type: "item", value: Item };
 
-const { isLight } = useTheme();
-
 const { services } = defineProps<{
     services: Service[]
 }>();
@@ -50,18 +48,30 @@ const indicatorStyle = toRef(() => {
     if (isNull(ind) || isNull(element)) return undefined;
 
     const rect = element.getBoundingClientRect();
-    const y = ind.edge === "before" ? ind.rect.top : ind.rect.bottom;
+    const y = ind.edge === "before" ? (ind.rect.top - rect.top) : (ind.rect.bottom - rect.top);
 
     return {
         top: `${y}px`,
-        left: `${ind.rect.left}px`,
+        left: `${0}px`,
         width: `${ind.rect.width}px`,
     };
 });
 
-const textColor = computed(() => isLight.value
-    ? "text-accent-600 fill-accent-600"
-    : "text-white fill-white");
+const { isLight, theme, isAccentTheme } = useTheme();
+
+const textColor = computed(() => {
+    const defaultValue = isLight.value ? "text-accent-600 fill-accent-600" : "text-white fill-white";
+    if (isAccentTheme.value) {
+        return defaultValue;
+    }
+
+    switch (theme.value) {
+        case "leonida":
+            return "text-accent-600 fill-accent-600";
+        default:
+            return defaultValue;
+    }
+});
 
 onBeforeUnmount(() => zone.unregister());
 </script>
@@ -89,8 +99,8 @@ onBeforeUnmount(() => zone.unregister());
 
 <template>
     <div class="flex flex-col max-h-full min-h-0 overflow-y-auto">
-        <div ref="wrap" class="grid grid-cols-[1fr_3fr_repeat(5,auto)]">
-            <div class="divide-x-1 grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003]" :class="isLight ? 'bg-[#fff3]' : 'bg-accent-600 bg-accent-alpha-60'">
+        <div ref="wrap" class="relative grid grid-cols-[1fr_3fr_repeat(5,auto)]">
+            <div class="divide-x-1 grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-[#fff3] dark:bg-accent-600 dark:bg-accent-alpha-60">
                 <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.name") }}</div>
                 <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 cursor-pointer" :class="textColor" @click="openUrlHelp()">
                     <span>{{ $t("services.fields.url") }}</span>
@@ -105,7 +115,7 @@ onBeforeUnmount(() => zone.unregister());
 
             <div
                 ref="el"
-                class="grid grid-cols-subgrid col-span-7 divide-y-1 gap-y-1 p-1 rounded-b-xl" :class="isLight ? 'bg-[#fff8]' : 'bg-accent-900 bg-accent-alpha-30'">
+                class="grid grid-cols-subgrid col-span-7 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-900 dark:bg-accent-alpha-30">
                 <TransitionGroup type="transition" name="flip-list">
                     <ServiceItem v-for="i in (services ?? [])" :key="i.id" :dnd :item="i" />
                 </TransitionGroup>

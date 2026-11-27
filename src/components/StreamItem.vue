@@ -18,19 +18,28 @@ const { data } = defineProps<{
     data: StreamState
 }>();
 
-const service = computed(() => ConfigStore.data!.services.find(s => s.id === data.id)!);
+const service = computed(() => ConfigStore.config(c => c.services.find(s => s.id === data.id))!);
 
-const { isLight } = useTheme();
+const { isLight, theme, isAccentTheme } = useTheme();
 
-const textColor = computed(() => isLight.value
-    ? "text-accent-700"
-    : "text-accent-200");
+const textColor = computed(() => {
+    const defaultValue = isLight.value ? "text-accent-700" : "text-accent-200";
+    if (isAccentTheme.value) {
+        return defaultValue;
+    }
+
+    switch (theme.value) {
+        case "leonida":
+            return "text-accent-700";
+        default:
+            return defaultValue;
+    }
+});
 </script>
 
 <template>
 
-    <div class="divide-x-1 border-[#0002] grid grid-cols-subgrid col-span-8 rounded-lg text-xs"
-    :class="isLight ? 'bg-white' : 'bg-accent-800'">
+    <div class="divide-x-1 border-[#0002] grid grid-cols-subgrid col-span-8 rounded-lg text-xs bg-white dark:bg-accent-800">
         <div class="border-[#0002] flex flex-row items-center px-3 py-1 pl-5 gap-3">
             <!-- OnAir tag-->
             <span v-if="data.onAir" class="w-4 h-4 bg-red-500 rounded-full"></span>

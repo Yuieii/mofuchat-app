@@ -1,5 +1,4 @@
 import { h, type Component } from "vue";
-import { Concat, Join, PascalCase, Replace, Split } from "../../../types";
 import { FontAwesomeComponentDefinitions } from "../../../types/fontawesome-icons";
 
 export type IconVariant = "solid" | "regular";
@@ -8,15 +7,21 @@ type Definition = {
     [P in IconVariant]: Component
 };
 
-function wrapComponent(definition: Partial<Definition> & Required<Pick<Definition, "solid">>): Component<{
+function wrapComponent(definition: Partial<Definition>): Component<{
     variant?: IconVariant
 }> {
+    const variants = Object.keys(definition);
+    const defaultVariant = variants.includes("solid") ? "solid" : Object.keys(definition)[0] as IconVariant;
+    if (!defaultVariant) {
+        throw new Error("No variant available?");
+    }
+
     return {
         props: {
-            variant: "solid"
+            variant: defaultVariant
         },
         setup(props) {
-            const variant = props.variant ?? "solid";
+            const variant = props.variant ?? defaultVariant;
             return () => h(definition[variant]!);
         }
     }
@@ -63,40 +68,3 @@ function makeExport(): FontAwesome {
 }
 
 export const FontAwesome = makeExport();
-
-/*
-export const FontAwesome = {
-    Ellipsis: wrapComponent({
-        solid: Ellipsis as Component,
-    }),
-
-    Comments: wrapComponent({
-        solid: Comments as Component,
-    }),
-
-    ChevronRight: wrapComponent({
-        solid: ChevronRight as Component,
-    }),
-
-    GripVertical: wrapComponent({
-        solid: GripVertical as Component,
-    }),
-
-    XMark: wrapComponent({
-        solid: XMark as Component,
-    }),
-
-    Trash: wrapComponent({
-        solid: Trash as Component,
-    }),
-
-    CircleStop: wrapComponent({
-        solid: CircleStop as Component,
-    }),
-
-    AddressBook: wrapComponent({
-        solid: AddressBook as Component,
-    }),
-
-};
-*/

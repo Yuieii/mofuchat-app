@@ -17,8 +17,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 type Item = Service;
 type Kinds = { type: "item", value: Item };
 
-const { isLight } = useTheme();
-
 const { dnd , item } = defineProps<{
     dnd: DragDropContext<Kinds>,
     item: Item,
@@ -69,13 +67,14 @@ async function deleteService() {
     }
 
     // Then we delete the service
-    const config = ConfigStore.data;
+    const config = ConfigStore.config(c => c);
     if (config == null) return;
 
     const index = config.services.findIndex(c => c.id === item.id);
     if (index == -1) return;
 
     config.services.splice(index, 1);
+    ConfigStore.saveConfig();
 }
 
 const serviceName = useDebouncedComputed({
@@ -84,6 +83,7 @@ const serviceName = useDebouncedComputed({
     },
     set(value) {
         item.name = value;
+        ConfigStore.saveConfig();
     }
 });
 
@@ -93,6 +93,7 @@ const serviceUrl = useDebouncedComputed({
     },
     set(value) {
         item.url = value;
+        ConfigStore.saveConfig();
     }
 });
 
@@ -114,6 +115,7 @@ watch(() => item.url, async () => {
 });
 
 watch(() => item.enabled, async (newValue, oldValue) => {
+    console.log("item.enabled", oldValue, newValue);
     if (oldValue != newValue && !toBeDeleted.value) {
         if (newValue) {
             await checkURLSupport();
@@ -135,6 +137,7 @@ const serviceSpeech = useDebouncedComputed({
     },
     set(value) {
         item.speech = value;
+        ConfigStore.saveConfig();
     }
 }, 500);
 
@@ -144,6 +147,7 @@ const serviceEnabled = useDebouncedComputed({
     },
     set(value) {
         item.enabled = value;
+        ConfigStore.saveConfig();
     }
 }, 500);
 
@@ -153,12 +157,25 @@ const serviceColor = useDebouncedComputed({
     },
     set(value) {
         item.color = value;
+        ConfigStore.saveConfig();
     }
 }, 500);
 
-const textColor = computed(() => isLight.value
-    ? "text-accent-700"
-    : "text-accent-200");
+const { isLight, theme, isAccentTheme } = useTheme();
+
+const textColor = computed(() => {
+    const defaultValue = isLight.value ? "text-accent-700" : "text-accent-200";
+    if (isAccentTheme.value) {
+        return defaultValue;
+    }
+
+    switch (theme.value) {
+        case "leonida":
+            return "text-accent-700";
+        default:
+            return defaultValue;
+    }
+});
 
 onBeforeUnmount(() => ticket.unregister());
 </script>
@@ -213,7 +230,7 @@ onBeforeUnmount(() => ticket.unregister());
                     </AppMenu.Activator>
 
                     <AppMenu.Content>
-                        <AppMenu.Item>{{ $t("general.settings") }}</AppMenu.Item>
+                        <!-- <AppMenu.Item>{{ $t("general.settings") }}</AppMenu.Item> -->
                         <AppMenu.Item @click="openInBrowser()">{{ $t("menu.services.openInBrowser") }}</AppMenu.Item>
                         <AppMenu.Separator />
                         <AppMenu.Item item-style="destructive" @click="deleteConfirmShown = true">{{ $t("general.actions.remove") }}</AppMenu.Item>

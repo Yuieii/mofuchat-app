@@ -1,0 +1,133 @@
+﻿<script setup lang="ts">
+import { computed, onBeforeUnmount, toRef, useTemplateRef } from "vue";
+import { isNull, useDragDrop } from "@vuetify/v0";
+import { ConfigStore } from "../stores/config.ts";
+import ServiceItem from "./ServiceItem.vue";
+import { FontAwesome } from "./ui/icons";
+import { useTheme } from "../composables/index.ts";
+import SpeechDictionaryEntry from "./SpeechDictionaryEntry.vue";
+import Button from "./ui/widgets/Button.vue";
+
+const { entries } = defineProps<{
+    entries: (Item["value"])[]
+}>();
+
+type Item = { value: [from: string, to: string], index: number };
+type Kinds = { type: "item", value: Item };
+
+const wrap = useTemplateRef<HTMLElement>("wrap");
+const el = useTemplateRef<HTMLElement>("el");
+const dnd = useDragDrop<Kinds>();
+const zone = dnd.zones.register({
+    el,
+    accept: ["item"],
+    orientation: "vertical",
+
+    async onDrop(drag, position) {
+        const list = entries ?? [];
+        const fromIndex = drag.value.index;
+        if (typeof fromIndex === "undefined" || fromIndex === -1) return;
+
+        const toIndex = position.index ?? 0;
+        const item = list[fromIndex];
+
+        list.splice(fromIndex, 1);
+        list.splice(toIndex + (fromIndex < toIndex ? -1 : 0), 0, item);
+        await ConfigStore.saveConfig();
+    }
+});
+
+const indicatorStyle = toRef(() => { 
+    const ind = zone.indicator.value;
+    const element = wrap.value;
+    if (isNull(ind) || isNull(element)) return undefined;
+
+    const rect = element.getBoundingClientRect();
+    const y = ind.edge === "before" ? (ind.rect.top - rect.top) : (ind.rect.bottom - rect.top);
+
+    return {
+        top: `${y}px`,
+        left: `${0}px`,
+        width: `${rect.width}px`,
+    };
+});
+
+function insertEntry() {
+    const dict = ConfigStore.dict(d => d.dictionary) ?? [];
+    dict.splice(0, 0, ["", ""]);
+    ConfigStore.saveConfig();
+}
+
+const { isLight, theme, isAccentTheme } = useTheme();
+
+const textColor = computed(() => {
+    const defaultValue = isLight.value ? "text-accent-600 fill-accent-600" : "text-white fill-white";
+    if (isAccentTheme.value) {
+        return defaultValue;
+    }
+
+    switch (theme.value) {
+        case "leonida":
+            return "text-accent-600 fill-accent-600";
+        default:
+            return defaultValue;
+    }
+});
+
+onBeforeUnmount(() => zone.unregister());
+</script>
+
+<style lang="scss" scoped>
+.flip-list-move {
+    transition: transform 0.2s ease;
+}
+
+.flip-list-enter-from, .flip-list-leave-to {
+    opacity: 0;
+    height: 0;
+    transform: translateX(-6px);
+}
+
+.flip-list-enter-to, .flip-list-leave-from {
+    height: fit-content;
+}
+
+.flip-list-enter-active, .flip-list-leave-active {
+    overflow: hidden;
+    transition: all 0.2s ease;
+}
+</style>
+
+<template>
+    <div class="shrink-0 flex flex-col rounded-xl overflow-clip">
+        <div ref="wrap" class="relative grid grid-cols-[auto_repeat(2,1fr)_auto]">
+            <div class="divide-x-1 grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-[#fff3] dark:bg-accent-600 dark:bg-accent-alpha-60">
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">
+                    <span>From</span>
+                </div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">
+                    <span>To</span>
+                </div>
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></div>
+
+                <div class="border-[#0001] border-t-1 grid grid-cols-subgrid col-span-7">
+                    <div class="flex flex-row justify-center items-center py-1.5">
+                        <Button @click="insertEntry()">
+                            <FontAwesome.Plus class="h-4 fill-white" />
+                        </Button>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                ref="el"
+                class="grid grid-cols-subgrid col-span-7 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-900 dark:bg-accent-alpha-30">
+                
+                <SpeechDictionaryEntry v-for="(item, i) in (entries ?? [])" :dnd :item="item" :index="i" />
+            </div>
+
+            <div v-if="zone.indicator.value" class="absolute z-10 h-1 transition-[top] rounded-full bg-accent-500" :style="indicatorStyle"></div>
+        </div>
+    </div>
+</template>

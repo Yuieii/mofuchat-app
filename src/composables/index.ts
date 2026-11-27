@@ -1,9 +1,9 @@
-import {customRef, ref, toRef, watch} from "vue";
+import {computed, customRef, ref, toRef, watch} from "vue";
 import { ConfigStore, MofuWindowStyles } from "../stores/config";
 
 function getDarkMode() {
     // console.log("Query: dark mode:", ConfigStore.data );
-    return ConfigStore.data?.config.app.darkMode ?? false;
+    return ConfigStore.config(c => c.config.app.darkMode) ?? false;
 }
 
 export function useTheme() {
@@ -15,11 +15,19 @@ export function useTheme() {
         return !getDarkMode();
     });
 
+    const isLeonida = isLight;
+    // const isLeonida = false;
+
     const theme = toRef(() => {
-        return isDark.value ? "dark" : "light";
+        if (isLeonida.value) return "leonida";
+        return getDarkMode() ? "dark" : "light";
     });
 
-    return { isDark, isLight, theme };
+    const isAccentTheme = toRef(() => {
+        return !isLeonida.value;
+    })
+
+    return { isDark, isLight, theme, isAccentTheme };
 }
 
 export function useDebouncedComputed<T>(value: { get(): T, set(value: T): void }, delay: number = 1000) {
@@ -95,7 +103,7 @@ export function useDebouncedRef<T>(value: T, delay: number = 1000) {
 }
 
 export function useWindowStyling() {
-    const { isDark } = useTheme();
+    const { theme } = useTheme();
     
     // const currentStyling = toRef(() => {
     //     // console.log("Query: mofu:", ConfigStore.data );
@@ -108,7 +116,7 @@ export function useWindowStyling() {
         const data = value.data;
         if (!data) return;
 
-        currentStyling.value = data.config.mofu.windowStyle;
+        currentStyling.value = ConfigStore.config(c => c.config.mofu.windowStyle)!;
     }, {
         deep: true,
         immediate: true,
@@ -132,7 +140,7 @@ export function useWindowStyling() {
             glass: "bg-[#fff5]"
         };
 
-        return table[currentStyling.value] ?? table.normal;
+        return [table[currentStyling.value] ?? table.normal, "scheme-only-light"];
     });
 
     const darkBackground = toRef(() => {
@@ -144,12 +152,57 @@ export function useWindowStyling() {
             glass: "bg-accent-800 bg-accent-alpha-20"
         };
 
-        return table[currentStyling.value] ?? table.normal;
+        return [table[currentStyling.value] ?? table.normal, "scheme-only-dark"];
+    });
+
+    const leonida = "bg-linear-leonida bg-linear-leonida-alpha-20 ";
+    const leonidaBackground = toRef(() => {
+        const table: Partial<Record<MofuWindowStyles, string>> = {
+            normal: leonida + "bg-[#fffe]",
+            mica: leonida + "",
+            acrylic: leonida + "bg-[#fff8]",
+            vibrancy: leonida + "bg-[#fff5]",
+            glass: leonida + "bg-[#fff5]"
+        };
+
+        return [table[currentStyling.value] ?? table.normal];
     });
 
     const defaultBackground = toRef(() => { 
-        return isDark.value ? darkBackground.value : lightBackground.value;
+        switch (theme.value) {
+            case "light":
+                return lightBackground.value;
+            case "dark":
+                return darkBackground.value;
+            case "leonida":
+                return leonidaBackground.value;
+            default:
+                return lightBackground.value;
+        }
     });
 
     return { currentStyling, isNormalStyling, isMica, isAcrylic, defaultBackground };
+}
+
+export function useAccentStyle() {
+    const { theme } = useTheme();
+
+    const accentStyle = computed(() => { 
+        const config = ConfigStore.config(c => c.config.mofu);
+        if (!config) return {};
+
+        if (theme.value == "leonida") {
+            return {
+                "--mofu-accent-color-h": `340deg`,
+                "--mofu-accent-color-s": `27%`,
+            }    
+        }
+
+        return {
+            "--mofu-accent-color-h": `${config.accentProfile.hue}deg`,
+            "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
+        }
+    });
+
+    return { accentStyle }
 }

@@ -1,6 +1,7 @@
 use futures_util::{FutureExt as ExternalFutureExt};
 use serde::Serialize;
 
+#[derive(Debug)]
 pub struct CommandError(pub eyre::Report);
 
 impl<T> From<T> for CommandError 

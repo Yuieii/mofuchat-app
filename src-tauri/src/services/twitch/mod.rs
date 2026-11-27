@@ -5,7 +5,7 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 use std::pin::Pin;
 use std::task::{Context, Poll};
 use async_trait::async_trait;
-use chrono::{DateTime, Local, TimeDelta};
+use chrono::{DateTime, Local, TimeDelta, Utc};
 use futures_util::{SinkExt, StreamExt, TryStreamExt};
 use keyring::Entry;
 use serde::{Deserialize, Serialize};
@@ -37,6 +37,7 @@ use twitch_api::{
 };
 
 use eyre::{OptionExt, Result};
+use futures_util::future::join_all;
 use reqwest_websocket::Upgrade;
 use thiserror::Error;
 use tokio::time::Instant;
@@ -210,7 +211,7 @@ type SplitStream = futures_util::stream::SplitStream<reqwest_websocket::WebSocke
 pub struct TwitchServiceHandler {
     app: AppHandle,
     service_id: String,
-    user_id: String,
+    user_id: RwLock<String>,
     subscribe_entry: Mutex<()>,
     subscriptions: Mutex<Vec<EventSubId>>,
     failed_subscriptions: Mutex<Vec<String>>,
@@ -220,11 +221,11 @@ pub struct TwitchServiceHandler {
 }
 
 impl TwitchServiceHandler {
-    pub async fn new_shared(app: AppHandle, id: String, user_id: String, weak_adapter: &Weak<TwitchServiceAdapter>) -> Arc<Self> {
+    pub async fn new_shared(app: AppHandle, id: String, weak_adapter: &Weak<TwitchServiceAdapter>) -> Arc<Self> {
         Arc::new_cyclic(move |weak| Self {
             app,
             service_id: id,
-            user_id,
+            user_id: RwLock::new("".into()),
             subscribe_entry: Mutex::new(()),
             subscriptions: Mutex::new(vec![]),
             failed_subscriptions: Mutex::new(vec![]),
@@ -232,6 +233,16 @@ impl TwitchServiceHandler {
             weak_adapter: weak_adapter.clone(),
             weak_self: Weak::clone(weak),
         })
+    }
+
+    pub async fn set_user_id(&self, user_id: String) {
+        let mut lock = self.user_id.write().await;
+        *lock = user_id;
+    }
+
+    pub async fn user_id(&self) -> String {
+        let lock = self.user_id.read().await;
+        lock.clone()
     }
 
     pub fn shared(&self) -> Arc<Self> {
@@ -391,37 +402,39 @@ impl TwitchServiceHandler {
 
         log::trace!("Sending requests for creating subscriptions...");
 
+        let user_id = self.user_id().await;
+
         self.create_subscription(
-            ChannelChatMessageV1::new(self.user_id.clone(), token.user_id.clone()),
+            ChannelChatMessageV1::new(user_id.clone(), token.user_id.clone()),
             &token).await;
 
         self.create_subscription(
-            StreamOnlineV1::broadcaster_user_id(self.user_id.clone()),
+            StreamOnlineV1::broadcaster_user_id(user_id.clone()),
             &token).await;
 
         self.create_subscription(
-            StreamOfflineV1::broadcaster_user_id(self.user_id.clone()),
+            StreamOfflineV1::broadcaster_user_id(user_id.clone()),
             &token).await;
 
         self.create_subscription(
-            ChannelUpdateV2::broadcaster_user_id(self.user_id.clone()),
+            ChannelUpdateV2::broadcaster_user_id(user_id.clone()),
             &token).await;
 
         let success = self.create_subscription(
-            ChannelPointsCustomRewardRedemptionAddV1::broadcaster_user_id(self.user_id.clone()),
+            ChannelPointsCustomRewardRedemptionAddV1::broadcaster_user_id(user_id.clone()),
             &token).await;
 
         self.create_subscription(
-            ChannelCustomPowerUpRedemptionAddV1::broadcaster_user_id(self.user_id.clone()),
+            ChannelCustomPowerUpRedemptionAddV1::broadcaster_user_id(user_id.clone()),
             &token).await;
 
         if !success {
-            log::debug!("Failed to create redemption subscriptions, user_id={:?}", self.user_id);
+            log::debug!("Failed to create redemption subscriptions, user_id={:?}", user_id);
             log::debug!("Use fallback Hermes client...");
 
             self.adapter().start_hermes_gateway(id.clone()).await?;
         } else {
-            log::debug!("Successfully created redemption subscriptions, user_id={:?}", self.user_id);
+            log::debug!("Successfully created redemption subscriptions, user_id={:?}", user_id);
         }
 
         self.app.service_tx()
@@ -645,7 +658,7 @@ impl TwitchServiceHandler {
                 base: CommonCommentData {
                     id: format!("tw-{}", payload.message_id.as_str()),
                     user_id: format!("tw-{}", payload.chatter_user_id.as_str()),
-                    timestamp: Local::now().to_utc().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    timestamp: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
                     name: payload.chatter_user_login.into(),
                     display_name: payload.chatter_user_name.into(),
                     nickname: None,
@@ -746,7 +759,7 @@ impl TwitchServiceHandler {
                 base: CommonCommentData {
                     id: format!("tw-{}", payload.id.as_str()),
                     user_id: format!("tw-{}", payload.user_id.as_str()),
-                    timestamp: Local::now().to_utc().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    timestamp: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
                     name: payload.user_login.into(),
                     display_name: payload.user_name.into(),
                     profile_image: chatter.profile_image_url,
@@ -819,7 +832,7 @@ impl TwitchServiceHandler {
                 base: CommonCommentData {
                     id: format!("tw-{}", payload.id.as_str()),
                     user_id: format!("tw-{}", payload.user_id.as_str()),
-                    timestamp: Local::now().to_utc().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    timestamp: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
                     name: payload.user_login.into(),
                     display_name: payload.user_name.into(),
                     has_gift: true,
@@ -855,7 +868,7 @@ pub struct TwitchServiceAdapter {
     websocket_lock: Mutex<()>,
     websocket_session: Arc<RwLock<Option<String>>>,
     websocket_tx: RwLock<Option<Arc<Mutex<SplitSink>>>>,
-    global_badges: Mutex<Option<(Vec<BadgeSet>, DateTime<Local>)>>,
+    global_badges: Mutex<Option<(Vec<BadgeSet>, DateTime<Utc>)>>,
     pending_auth: Mutex<Option<DeviceCodeResponse>>,
     loop_handle: Mutex<Option<JoinHandle<()>>>,
     hermes_handle: Mutex<Option<Arc<HermesClient>>>,
@@ -907,7 +920,7 @@ impl TwitchServiceAdapter {
         let mut lock = self.global_badges.lock().await;
 
         if let Some((badges, time)) = &*lock {
-            if Local::now() - time <= TimeDelta::minutes(30) {
+            if Utc::now() - time <= TimeDelta::minutes(30) {
                 return Ok(badges.clone());
             }
         }
@@ -918,7 +931,7 @@ impl TwitchServiceAdapter {
             .await?
             .data;
 
-        *lock = Some((badges.clone(), Local::now()));
+        *lock = Some((badges.clone(), Utc::now()));
         Ok(badges)
     }
 
@@ -936,11 +949,27 @@ impl TwitchServiceAdapter {
 
         let mut handlers = self.handlers.write().await;
 
+        let handler = TwitchServiceHandler::new_shared(
+            self.app.clone(),
+            service_id.clone(),
+            &self.weak_self,
+        ).await;
+
+        handlers.push(handler.clone());
+        drop(handlers);
+
+        let token = self.authenticate().await?;
+
+        // At this point we should check if we can create this handler again
+
         let prefs = self.app.lock_prefs().await;
         let service = prefs.get_service_by_id(&service_id).unwrap().clone();
         drop(prefs);
 
-        let token = self.authenticate().await?;
+        if !service.enabled {
+            return Err(TwitchError::InternalError("Service is not enabled".into()).into());
+        }
+
         let login = extract_login(&service.url).unwrap();
 
         let user = self
@@ -949,22 +978,16 @@ impl TwitchServiceAdapter {
             .await?
             .unwrap();
 
-        let handler = TwitchServiceHandler::new_shared(
-            self.app.clone(),
-            service_id.clone(),
-            user.id.to_string(),
-            &self.weak_self,
-        ).await;
-
-        handlers.push(handler.clone());
+        handler.set_user_id(user.id.to_string()).await;
         Ok(handler)
     }
 
     async fn update_stream_info(&self) -> Result<()> {
         let handlers = self.handlers.read().await;
         let keys: Vec<_> = handlers.iter()
-            .map(|h| h.user_id.clone())
+            .map(|h| h.user_id())
             .collect();
+        let keys = join_all(keys).await;
         drop(handlers);
 
         let token = self.authenticate().await?;
@@ -1011,11 +1034,14 @@ impl TwitchServiceAdapter {
 
     async fn query_service_by_user_id(&self, user_id: &str) -> Result<String> {
         let handlers = self.handlers.read().await;
-        handlers
-            .iter()
-            .find(|h| h.user_id.as_str() == user_id)
-            .map(|h| h.service_id.clone())
-            .ok_or_eyre(format!("Service with user ID {user_id} not found"))
+
+        for handler in handlers.iter() {
+            if handler.user_id().await.as_str() == user_id {
+                return Ok(handler.service_id.clone());
+            }
+        }
+
+        Err(TwitchError::General(format!("Service with user ID {user_id} not found")).into())
     }
 
     async fn dispatch_payload(&self, event: Event) -> Result<()> {
@@ -1028,6 +1054,7 @@ impl TwitchServiceAdapter {
             }
         }
 
+        log::warn!("No handlers can accept this payload. sub_id={:?}", sub_id);
         Ok(())
     }
 
@@ -1285,7 +1312,6 @@ impl TwitchServiceAdapter {
             }
         }
 
-
         log::warn!("No locally stored valid credential, attempt to start authenticate");
 
         let scopes = vec![
@@ -1296,10 +1322,10 @@ impl TwitchServiceAdapter {
         ];
 
         let entry = Entry::new("com.yuieii.mofuchat", "token")?;
-
         let shared = self.shared();
         let scopes_clone = scopes.clone();
         drop(lock);
+
         let result = tauri::async_runtime::spawn(async move {
             let mut lock = shared.authenticate_lock.lock().await;
             if let Some(token) = &*lock {
@@ -1422,35 +1448,37 @@ impl ServiceAdapter for TwitchServiceAdapter {
     }
 
     async fn can_activate(&self, service: &Service) -> bool {
+        if self.get_handler(service.id.to_string()).await.is_some() {
+            return true;
+        }
+
         let Some(login) = extract_login(&service.url) else {
             return false;
         };
 
-        let Ok(token) = self.authenticate().await else {
-            return false;
-        };
-
-        if let Ok(Some(user)) = self.client
-            .get_user_from_login(&Nickname::new(login), &token)
-            .await
-        {
-            if self.get_handler(service.id.to_string()).await.is_some() {
-                return true;
-            }
-
-            let handlers = self.handlers.read().await;
-            for handler in &*handlers {
-                if handler.user_id == user.id.as_str() {
-                    return false;
+        if let Ok(Some(token)) = self.user_token().await {
+            if let Ok(Some(user)) = self.client
+                .get_user_from_login(&Nickname::new(login), &token)
+                .await
+            {
+                let handlers = self.handlers.read().await;
+                for handler in &*handlers {
+                    if handler.user_id().await.as_str() == user.id.as_str() {
+                        return false;
+                    }
                 }
-            }
 
+                true
+            }
+            else
+            {
+                false
+            }
+        } else {
             true
         }
-        else
-        {
-            false
-        }
+
+
     }
 
     async fn run(&self, service_id: String) -> Result<()> {

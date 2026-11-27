@@ -33,7 +33,7 @@ export interface InternalConfigModel {
     migrations: VersionMigrations;
 }
 
-export interface SpeechConfig {
+export interface SpeechConfig extends SpeechDictionary {
     voice: string;
     volume: number;
     rate: number;
@@ -64,24 +64,99 @@ export interface ConfigModel {
     services: Service[];
 }
 
+export interface SpeechDictionary {
+    dictionary: ([from: string, to: string])[];
+}
+
+export interface Preferences {
+    config: ConfigModel;
+    speechDict: SpeechDictionary;
+}
+
 const logger = Log.createLogger("ConfigStore");
 
 export const ConfigStore = reactive({
-    data: <ConfigModel | null>null,
+    data: <Preferences | null>null,
     isLoading: false,
+
+    generic<T, C>(container: () => C | undefined, visitor: (container: C) => T) {
+        const config = container();
+        if (!config) return;
+
+        return visitor(config);
+    },
+
+    config<T>(visitor: (config: ConfigModel) => T) {
+        return ConfigStore.generic(() => ConfigStore.data?.config, visitor);
+    },
+
+    dict<T>(visitor: (config: SpeechDictionary) => T) {
+        return ConfigStore.generic(() => ConfigStore.data?.speechDict, visitor);
+    },
+
+    proxyGeneric<T, C>(container: () => C | undefined, visitor: (config: C) => T): { value: T | undefined } {
+        const cx = container();
+        const path: (string | symbol)[] = [];
+        const proxy = new Proxy(cx!, {
+            get(target, key) {
+                path.push(key);
+                return proxy;
+            }
+        });
+        visitor(proxy);
+
+        // @ts-ignore
+        return new Proxy({}, {
+            get(target, key) {
+                if (key === "value") {
+                    let obj: any = container();
+                    for (const node of path) {
+                        if (typeof obj !== "undefined") {
+                            obj = obj[node];
+                        }
+                    }
+                    
+                    return obj;
+                }
+            },
+
+            set(target, key: string | symbol, newValue): boolean {
+                if (key === "value") {
+                    let obj: any = container();
+                    const lastNode = path.pop()!;
+                    for (const node of path) {
+                        if (typeof obj !== "undefined") {
+                            obj = obj[node];
+                        }
+                    }
+
+                    if (obj) {
+                        obj[lastNode] = newValue;
+                    }
+                    return true;
+                }
+
+                return false;
+            }
+        });
+    },
+
+    proxy<T>(visitor: (config: ConfigModel) => T): { value: T | undefined } {
+        return ConfigStore.proxyGeneric(() => ConfigStore.data?.config, visitor);
+    },
 
     async loadConfig() {
         logger.log("Loading config...");
         this.isLoading = true;
 
         try {
-            const config = await invoke<ConfigModel>("get_prefs");
+            const config = await invoke<Preferences>("get_prefs");
             
             if (this.data == null) {
                 this.data = reactive(config);
             } else {
                 this.data.config = config.config;
-                this.data.services = config.services;
+                this.data.speechDict = config.speechDict;
             }
         } catch (ex) { 
             logger.error(ex);
@@ -112,7 +187,7 @@ export function useConfig() {
     const i18n = useI18n();
 
     watch(() => ConfigStore.data, (newValue, oldValue) => {
-        const lang = newValue?.config.app.lang;
+        const lang = ConfigStore.config(c => c.config.app.lang);
         const oldLang = i18n.locale.value;
         if (lang && oldLang != lang) {
             console.log("Set lang:", lang);

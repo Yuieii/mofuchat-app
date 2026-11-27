@@ -207,9 +207,9 @@ type MofuEventData<K> = K extends infer A
         : unknown
     : never;
 
-export type MofuEvent<K extends string = keyof MofuEventTypeLookup> = Prettify<K extends any
+export type MofuEvent<K extends string = keyof MofuEventTypeLookup> = K extends any
     ? { event: K, data: MofuEventData<K> }
-    : { event: string, data: unknown }>;
+    : { event: string, data: unknown };
 
 type MofuAppEventData<K> = K extends infer A
     ? A extends keyof MofuAppEventTypeLookup

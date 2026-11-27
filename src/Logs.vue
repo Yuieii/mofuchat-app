@@ -1,31 +1,20 @@
 ﻿<script setup lang="ts">
-import {computed, onMounted, ref} from "vue";
-import {useDebouncedRefNoTemp, useTheme, useWindowStyling} from "./composables";
-import {ConfigStore, useConfig} from "./stores/config.ts";
-import {useI18n} from "vue-i18n";
-import {LogEntry, LogLevel, parseEntry, useLogging} from "./plugins/logging.ts";
-import {FontAwesome} from "./components/ui/icons";
+import { computed, onMounted } from "vue";
+import { useAccentStyle, useDebouncedRefNoTemp, useWindowStyling } from "./composables";
+import { useConfig } from "./stores/config.ts";
+import { LogEntry, LogLevel, parseEntry, useLogging } from "./plugins/logging.ts";
+import { FontAwesome } from "./components/ui/icons";
 
-import {Commands} from "./commands.ts";
+import { Commands } from "./commands.ts";
 
 import TitleBar from "./components/TitleBar.vue";
 
 useConfig();
 
-const { locale } = useI18n();
 const { entries } = useLogging();
 const { defaultBackground } = useWindowStyling();
-const { isLight } = useTheme();
 
-const accentStyle = computed(() => {
-    const config = ConfigStore.data?.config.mofu;
-    if (!config) return {};
-
-    return {
-        "--mofu-accent-color-h": `${config.accentProfile.hue}deg`,
-        "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
-    }
-});
+const { accentStyle } = useAccentStyle();
 
 const regexInput = useDebouncedRefNoTemp("", 300);
 
@@ -85,7 +74,7 @@ onMounted(async () => {
 
 <template>
     <div class="flex flex-col min-h-0 min-w-0 h-screen max-h-screen overscroll-none overflow-hidden"
-        :class="isLight ? `${defaultBackground} scheme-only-light` : `${defaultBackground} scheme-only-dark`"
+        :class="defaultBackground"
         :style="accentStyle">
         <TitleBar :title="$t('menu.main.others.debugLogs')" />
 

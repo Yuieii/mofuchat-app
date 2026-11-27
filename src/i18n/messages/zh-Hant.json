@@ -14,6 +14,9 @@
             "remove": "移除",
             "cancel": "取消"
         },
+        "badges": {
+            "beta": "Beta"
+        },
         "emptyFallback": "這裡沒東西哦...",
         "others": "其他"
     },
@@ -34,11 +37,12 @@
             "pitch": "朗讀音高",
             "commentCharacterLimit": "限制朗讀留言字數",
             "usernameCharacterLimit": "限制朗讀使用者名稱字數",
-            "excludeEmoji": "",
-            "youtubeNoReadCustomStamps": "",
-            "noReadGifts": "",
-            "emojiOrImageLimit": "",
-            "readSystemMessages": ""
+            "excludeEmoji": "Exclude Emoji",
+            "youtubeNoReadCustomStamps": "YouTube No Read Custom Stamps",
+            "noReadGifts": "No Read Gifts",
+            "emojiOrImageLimit": "Emoji or Image Limit",
+            "readSystemMessages": "Read System Messages",
+            "speechReplacement": "朗讀內容轉換"
         },
         "comments": {},
         "site": {},
@@ -96,6 +100,10 @@
         "serviceRemove": {
             "title": "移除聊天室",
             "description": "確定要移除「{0}」嗎？"
+        },
+        "speechReplacementRemove": {
+            "title": "移除朗讀轉換",
+            "description": "確定要移除嗎？"
         }
     },
     "services": {

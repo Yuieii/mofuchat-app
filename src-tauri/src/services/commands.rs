@@ -57,12 +57,13 @@ pub async fn check_supports_url(app: AppHandle, service: Service) -> bool {
 pub async fn toggle_channel(app: AppHandle, service_id: String) -> TauriResult<()> {
     let mut tasks = app.lock_active_tasks().await;
     if let Some(old_handle) = tasks.remove(&service_id) {
-        old_handle.abort();
+        // old_handle.abort();
     }
     drop(tasks);
 
-    let mut prefs = app.lock_prefs().await.clone();
+    let mut prefs = app.lock_prefs().await;
     let Some(service) = prefs
+        .config
         .services
         .iter_mut()
         .find(|service| service.id == service_id)
@@ -100,12 +101,27 @@ pub async fn toggle_channel(app: AppHandle, service_id: String) -> TauriResult<(
     let tx = app.service_tx().clone();
     let cid = service_id.clone();
 
+    let handle = app.clone();
     let service = service.clone();
     let handle = tokio::spawn(async move {
         log::debug!("Running adapter for service: {service:?}");
         if let Err(err) = adapter.run(cid.clone()).await {
-            let _ = tx.send(ServiceEvent::ServiceDisconnected { id: cid });
+            let _ = tx.send(ServiceEvent::ServiceDisconnected { id: cid.clone() });
             log::error!("Error! {:?}", err);
+
+            let mut prefs = handle.lock_prefs().await;
+            let Some(service) = prefs
+                .config
+                .services
+                .iter_mut()
+                .find(|service| service.id == cid)
+            else {
+                return;
+            };
+
+            service.enabled = false;
+            let _ = prefs.save(&handle);
+            Prefs::invalidate_frontend(&handle, None);
         }
     });
 

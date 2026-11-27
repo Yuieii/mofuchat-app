@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef, TransitionGroup, watch, WatchCallback, WatchHandle, WatchSource } from "vue";
+import { computed, onMounted, ref, toRef, TransitionGroup, watch, WatchCallback, WatchHandle, WatchSource, WritableComputedOptions } from "vue";
 import "./assets/scss/style.scss";
 
 import TitleBar from "./components/TitleBar.vue";
@@ -9,13 +9,14 @@ import SettingsGroup from "./components/ui/settings/SettingsGroup.vue";
 import SettingsItem from "./components/ui/settings/SettingsItem.vue";
 import Switch from "./components/ui/widgets/Switch.vue";
 import { platform, version } from "@tauri-apps/plugin-os";
-import { ConfigModel, ConfigStore, MofuConfig, useConfig } from "./stores/config.ts";
+import { ConfigModel, ConfigStore, MofuConfig, SpeechDictionary, useConfig } from "./stores/config.ts";
 import SettingsPage from "./components/ui/settings/SettingsPage.vue";
-import {useDebouncedComputed, useDebouncedRef, useTheme, useWindowStyling} from "./composables/index.ts";
+import {useAccentStyle, useDebouncedComputed, useDebouncedRef, useTheme, useWindowStyling} from "./composables/index.ts";
 import { fromBackendToJs, fromJsToBackend } from "./i18n/index.ts";
 import { useI18n } from "vue-i18n";
-
-const { isLight } = useTheme();
+import SpeechDictionaryList from "./components/SpeechDictionaryList.vue";
+import ExperimentalBadge from "./components/ui/widgets/ExperimentalBadge.vue";
+import { makeConfigRef, makeDictRef } from "./composables/config.ts";
 
 const i18n = useI18n();
 
@@ -29,22 +30,50 @@ const tabs = [
     { icon: "", translationKey: "others" },
 ];
 
+const { theme, isLight, isAccentTheme } = useTheme();
+
 const inactiveTabClasses = computed(() => {
     const common = "rounded-lg px-3 py-2 transition duration-100 hover:scale-[1.02] active:scale-[1]".split(" ");
-    if (isLight.value) {
-        common.push("text-accent-600 hover:bg-accent-100 hover:bg-accent-alpha-80 active:bg-accent-200");
-    } else {
-        common.push("text-accent-200 hover:text-white hover:bg-accent-200 hover:bg-accent-alpha-20 active:text-white active:bg-accent-200 active:bg-accent-alpha-50");
+    let useAccent = false;
+    switch (theme.value) {
+        case "leonida":
+            common.push("text-accent-600 hover:bg-accent-100 hover:bg-accent-alpha-80 active:bg-accent-200");
+            break;
+        default:
+            useAccent = true;
+            break;
     }
+        
+    if (useAccent && isAccentTheme.value) {
+        if (isLight.value) {
+            common.push("text-accent-600 hover:bg-accent-100 hover:bg-accent-alpha-80 active:bg-accent-200");
+        } else {
+            common.push("text-accent-200 hover:text-white hover:bg-accent-200 hover:bg-accent-alpha-20 active:text-white active:bg-accent-200 active:bg-accent-alpha-50");
+        }
+    }
+
     return common.join(" ");
 });
 
 const activeTabClasses = computed(() => {
     const common = "rounded-lg px-3 py-2 text-accent-600 transition duration-100 hover:scale-[1.02] active:scale-[1] hover:text-white".split(" ");
-    if (isLight.value) {
-        common.push("bg-accent-600 text-white hover:bg-accent-600 active:bg-accent-600");
-    } else {
-        common.push("bg-accent-400 text-white hover:bg-accent-400 active:bg-accent-400");
+    let useAccent = false;
+
+    switch (theme.value) {
+        case "leonida":
+            common.push("bg-accent-600 text-white hover:bg-accent-600 active:bg-accent-600");
+            break;
+        default:
+            useAccent = true;
+            break;
+    }
+
+    if (useAccent && isAccentTheme.value) {
+        if (isLight.value) {
+            common.push("bg-accent-600 text-white hover:bg-accent-600 active:bg-accent-600");
+        } else {
+            common.push("bg-accent-400 text-white hover:bg-accent-400 active:bg-accent-400");
+        }
     }
     return common.join(" ");
 });
@@ -78,106 +107,120 @@ const tabKey = computed(() => tabs[tabIndex.value].translationKey);
 // MARK: Category: Speech
 const voices = ref(speechSynthesis.getVoices());
 
-const speechVoice = computed({
-    get: () => {
-        const def = voices.value.find(c => c.default);
 
-        const config = ConfigStore.data?.config.speech;
-        if (!config) return def;
-
-        return voices.value.find(c => c.name === config.voice) ?? def;
-    },
-    set: value => {
-        if (!value) {
-            return;
-        }
-
-        const config = ConfigStore.data?.config.speech;
-        if (!config) return;
-
-        const oldValue = config.voice;
-        config.voice = value.name;
-
-        if (oldValue !== value.name) {
-            ConfigStore.saveConfig();
-        }
+const speechVoice = (() => {
+    function defaultValue() {
+        return voices.value.find(c => c.default);
     }
-});
+
+    return makeConfigRef({
+        getFromConfig(c) {
+            return c.config.speech.voice;
+        },
+        defaultValue() {
+            return defaultValue();
+        },
+        deserialize(data) {
+            return voices.value.find(c => c.name === data) ?? defaultValue();
+        },
+        serialize(data) {
+            return data.name;
+        },
+    });
+})();
 
 // const speechVoice = ref(voices.value.filter(c => c.default)[0] ?? voices.value[0]);
-const speechVolume = useDebouncedComputed({
-    get() {
-        return ConfigStore.data?.config.speech.volume ?? 1;
+const speechVolume = makeConfigRef({
+    getFromConfig(c: ConfigModel) {
+        return c.config.speech.volume;
     },
-    set(value) {
-        const data = ConfigStore.data;
-        if (!data) return;
+    defaultValue() {
+        return 1;
+    },
+    debounce: true,
+});
 
-        const oldValue = data.config.speech.volume;
-        data.config.speech.volume = value;
-        if (oldValue !== value) {
-            ConfigStore.saveConfig();
-        }
-    }
-});
-const speechRate = useDebouncedComputed({
-    get() {
-        return ConfigStore.data?.config.speech.rate ?? 1;
+const speechRate = makeConfigRef({
+    getFromConfig(c: ConfigModel) {
+        return c.config.speech.rate;
     },
-    set(value) {
-        const data = ConfigStore.data;
-        if (!data) return;
-        const oldValue = data.config.speech.volume;
-        data.config.speech.rate = value;
-        if (oldValue !== value) {
-            ConfigStore.saveConfig();
-        }
-    }
-});
-const speechPitch = useDebouncedComputed({
-    get() {
-        return ConfigStore.data?.config.speech.pitch ?? 1;
+    defaultValue() {
+        return 1;
     },
-    set(value) {
-        const data = ConfigStore.data;
-        if (!data) return;
+    debounce: true,
+});
 
-        const oldValue = data.config.speech.pitch;
-        data.config.speech.pitch = value;
-        if (oldValue !== value) {
-            ConfigStore.saveConfig();
-        }
-    }
+const speechPitch = makeConfigRef({
+    getFromConfig(c: ConfigModel) {
+        return c.config.speech.pitch;
+    },
+    defaultValue() {
+        return 1;
+    },
+    debounce: true,
 });
+
+const speechDict = makeDictRef({
+    getFromConfig(container) {
+        return container.dictionary;
+    },
+    defaultValue() {
+        return [] as [from: string, to: string][];
+    },
+});
+
 const commentCharacterLimit = ref(false);
 const usernameCharacterLimit = ref(false);
 
 // MARK: Category: UI
-const darkMode = ref(false);
-const visualStyle = ref<VisualStyle>(visualStyles[0]);
+// const darkMode = ref(false);
+
+const darkMode = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.app.darkMode;
+    },
+    defaultValue() {
+        return false;
+    },
+});
+
+// const visualStyle = ref<VisualStyle>(visualStyles[0]);
+
+const visualStyle = (() => {
+    function defaultValue() {
+        return visualStyles[0];
+    }
+    return makeConfigRef({
+        getFromConfig(c) {
+            return c.config.mofu.windowStyle;
+        },
+        defaultValue() {
+            return defaultValue();
+        },
+        serialize(data) {
+            return data.id;
+        },
+        deserialize(data) {
+            return visualStyles.find(c => c.id == data) ?? defaultValue();
+        }
+    });
+})();
 
 // MARK: Category: Others
-const languageConfig = computed({
-    get: () => {
-        const config = ConfigStore.data?.config.app;
-        if (!config) return "?";
 
-        return fromBackendToJs(config.lang);
-        // return i18n.locale.value;
+const languageConfig = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.app.lang;
     },
-    set: value => { 
-        if (!value) {
-            return;
-        }
-
-        i18n.locale.value = value;
-
-        const config = ConfigStore.data?.config.app;
-        if (!config) return;
-
-        config.lang = fromJsToBackend(value);
-        ConfigStore.saveConfig();
-    }
+    defaultValue() {
+        return "?";
+    },
+    serialize(data) {
+        return fromJsToBackend(data);
+    },
+    deserialize(data) {
+        return fromBackendToJs(data);
+    },
 });
 
 // - MARK: Utilities + Setup
@@ -199,7 +242,16 @@ const colors = [
     { hue: 272, saturation: 25 },
 ];
 
-const accentProfile = ref({ hue: 340, saturation: 27 });
+const accentProfile = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.mofu.accentProfile;
+    },
+    defaultValue() {
+        return { hue: 340, saturation: 27 };
+    },
+});
+
+// const accentProfile = ref({ hue: 340, saturation: 27 });
 
 function applyAccent(color: { hue: number, saturation: number }) {
     accentProfile.value = color;
@@ -210,71 +262,33 @@ speechSynthesis.addEventListener("voiceschanged", _ => {
 
     const def = voices.value.find(c => c.default)!;
 
-    const config = ConfigStore.data?.config.speech;
+    const config = ConfigStore.config(c => c.config.speech);
     if (!config) return;
 
     speechVoice.value = voices.value.find(c => c.name === config.voice) ?? def;
 });
 
-const accentStyle = computed(() => { 
-    const config = ConfigStore.data?.config.mofu;
-    if (!config) return {};
+const { accentStyle } = useAccentStyle();
 
-    return {
-        "--mofu-accent-color-h": `${config.accentProfile.hue}deg`,
-        "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
-    }
-});
-
-function watchConfig<S>(watcher: WatchSource<S>, cb: (data: ConfigModel, value: S) => void): WatchHandle {
+function watchDict<S>(watcher: WatchSource<S>, cb: (data: SpeechDictionary, value: S) => void): WatchHandle {
     return watch(watcher, async value => { 
         if (!initialized.value) return;
 
-        const data = ConfigStore.data;
+        const data = ConfigStore.dict(d => d);
         if (!data) return;
 
         cb(data, value);
         await ConfigStore.saveConfig();
+    }, {
+        deep: true
     });
 }
 
-watchConfig(() => darkMode.value, async (data, value) => { 
-    data.config.app.darkMode = value;
+watchDict(() => speechDict.value, async (data, value) => {
+    data.dictionary = value;
 });
 
-watchConfig(() => visualStyle.value, async (data, s) => { 
-    // @ts-ignore
-    data.config.mofu.windowStyle = s.id;
-});
-
-watchConfig(() => accentProfile.value, async (data, value) => { 
-    data.config.mofu.accentProfile = value;
-});
-
-const { loaded } = useConfig();
-
-onMounted(async () => {
-    initialized.value = false;
-    await loaded;
-
-    const config = ConfigStore.data!.config;
-
-    darkMode.value = config.app.darkMode;
-    // @ts-ignore
-    visualStyle.value = visualStyles.find(c => c.id == config.mofu.windowStyle);
-    accentProfile.value = config.mofu.accentProfile;
-
-    // if (config.speech.voice.trim() === "") {
-    //     speechVoice.value = voices.value.filter(c => c.default)[0];
-    // } else {
-    //     speechVoice.value = voices.value.find(c => c.name === config.speech.voice) ?? voices.value.filter(c => c.default)[0];
-    // }
-
-    speechPitch.value = config.speech.pitch;
-    speechRate.value = config.speech.rate;
-    speechVolume.value = config.speech.volume;
-    initialized.value = true;
-});
+useConfig();
 </script>
 
 <style lang="scss" scoped>
@@ -305,7 +319,7 @@ onMounted(async () => {
 
 <template>
     <div class="flex flex-col min-h-0 min-w-0 h-screen max-h-screen overscroll-none overflow-hidden" 
-        :class="isLight ? `${defaultBackground} scheme-only-light` : `${defaultBackground} scheme-only-dark`"
+        :class="defaultBackground"
         :style="accentStyle">
         <TitleBar>
             <template #left>
@@ -315,24 +329,25 @@ onMounted(async () => {
                     </div>
                 </div>
             </template>
-        </TitleBar>
-
-        <!-- MARK: Title bar -->
-        <div class="shrink-0 bg-accent-600 text-white font-black">
-            <div class="@container-[inline-size] flex flex-row w-screen mx-auto" :class="maxWSize">
-                <div data-tauri-drag-region class="flex flex-row px-3 pb-2 items-stretch w-[33cqi] border-r-1 border-accent-500">
-                    <div class="flex flex-row gap-2">
-                        <h1 class="text-2xl px-3">{{ $t("general.settings") }}</h1>
+            
+            <div class="shrink-0 font-black">
+                <div class="@container-[inline-size] flex flex-row w-screen mx-auto" :class="maxWSize">
+                    <div data-tauri-drag-region class="flex flex-row px-3 pb-2 items-stretch w-[33cqi] border-r-1 border-accent-500">
+                        <div class="flex flex-row gap-2">
+                            <h1 class="text-2xl px-3">{{ $t("general.settings") }}</h1>
+                        </div>
                     </div>
-                </div>
 
-                <div data-tauri-drag-region class="grow flex flex-row px-3 pb-2">
-                    <div class="flex flex-row gap-2">
-                        <h1 class="text-2xl px-3">{{ $t(`settings.categories.${tabs[tabIndex].translationKey}`) }}</h1>
+                    <div data-tauri-drag-region class="grow flex flex-row px-3 pb-2">
+                        <div class="flex flex-row gap-2">
+                            <h1 class="text-2xl px-3">{{ $t(`settings.categories.${tabs[tabIndex].translationKey}`) }}</h1>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </TitleBar>
+
+        <!-- MARK: Title bar -->
 
         <main class="@container-[inline-size] w-full flex flex-row grow items-stretch basis-full min-h-0 min-w-0 mx-auto" :class="maxWSize">
             <!-- MARK: Tab sidebar -->
@@ -347,7 +362,7 @@ onMounted(async () => {
             </div>
 
             <!-- MARK: Tab content -->
-            <div class="grow relative flex flex-col h-full items-stretch max-h-full overflow-x-hidden overflow-y-auto scrollbar-gutter-stable">
+            <div class="grow relative flex flex-col h-full items-stretch max-h-full overflow-x-hidden overflow-y-auto">
                 <TransitionGroup name="tab-content">
                     <!-- MARK: Tab: Speech -->
                     <SettingsPage v-if="tabKey === 'speech'" key="speech">
@@ -400,8 +415,13 @@ onMounted(async () => {
                                 <input type="number" :min="0" :max="50" :value="50" />
                             </SettingsItem>
                         </SettingsGroup> -->
+
+                        <SettingsGroup :label="$t('settings.speech.speechReplacement')">
+                            <SpeechDictionaryList :entries="speechDict" />
+                        </SettingsGroup>
                     </SettingsPage>
                     
+                    <!-- MARK: Tab: Comments -->
                     <SettingsPage v-if="tabKey === 'comments'" key="comments">
                         <SettingsGroup>
                             <SettingsItem label="記錄時使用暱稱">

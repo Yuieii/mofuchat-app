@@ -1,6 +1,6 @@
 use std::{fs, mem};
 
-use eyre::Result;
+use eyre::{OptionExt, Result};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use window_vibrancy::*;
@@ -260,56 +260,225 @@ pub struct Service {
     pub speech: bool,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Default, Serialize, Deserialize, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
-pub struct Prefs {
+pub struct ConfigFile {
     pub config: Config,
     pub services: Vec<Service>,
+}
+
+impl ConfigFile {
+    pub fn replace(&mut self, other: Self, app: &AppHandle) {
+        self.config.replace(other.config, app);
+        let _ = mem::replace(&mut self.services, other.services);
+    }
+}
+
+#[derive(Default, Serialize, Deserialize, Clone, Debug)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SpeechDictionary {
+    pub dictionary: Vec<(String, String)>,
+}
+
+impl SpeechDictionary {
+    pub fn factory() -> Self {
+        Self {
+            dictionary: vec![
+                ("/https?:\\/\\/[-_.!~*\\'()a-zA-Z0-9;\\/?:\\@&=+\\$,%#\\u3000-\\u30FE\\u4e00-\\u9FA0\\uFF01-\\uFFE3]+/g".into(), "URL".into()),
+                ("onecomme".into(), "わんこめ".into()),
+                ("/wwwwww+/g".into(), "大草原".into()),
+                ("/ｗｗｗｗｗｗ+/g".into(), "大草原".into()),
+                ("/www+/g".into(), "草".into()),
+                ("/ｗｗｗ+/g".into(), "草".into()),
+                ("/w+$/".into(), "笑".into()),
+                ("/ｗ+$/".into(), "笑".into()),
+                ("/\\(ry$/".into(), "略".into()),
+                ("/（ry$/".into(), "略".into()),
+                ("/８８８+$/".into(), "パチパチパチ".into()),
+                ("/888+$/".into(), "パチパチパチ".into()),
+                ("/^gg$/".into(), "グッドゲーム".into()),
+                ("おｋ".into(), "OK".into()),
+                ("おk".into(), "OK".into()),
+                ("初見".into(), "しょけん".into()),
+                ("＾".into(), "".into()),
+                ("^".into(), "".into()),
+                ("§".into(), "".into()),
+                ("´".into(), "".into()),
+                ("¶".into(), "".into()),
+                ("Ω".into(), "".into()),
+                ("ω".into(), "".into()),
+                ("Ж".into(), "".into()),
+                ("З".into(), "".into()),
+                ("Ф".into(), "".into()),
+                ("д".into(), "".into()),
+                ("/".into(), "".into()),
+                ("‘".into(), "".into()),
+                ("”".into(), "".into()),
+                ("†".into(), "".into()),
+                ("∀".into(), "".into()),
+                ("∈".into(), "".into()),
+                ("∋".into(), "".into()),
+                ("∑".into(), "".into()),
+                ("∞".into(), "".into()),
+                ("∬".into(), "".into()),
+                ("∮".into(), "".into()),
+                ("∵".into(), "".into()),
+                ("≡".into(), "".into()),
+                ("⊂".into(), "".into()),
+                ("⊃".into(), "".into()),
+                ("⌒".into(), "".into()),
+                ("■".into(), "".into()),
+                ("□".into(), "".into()),
+                ("▲".into(), "".into()),
+                ("△".into(), "".into()),
+                ("▼".into(), "".into()),
+                ("▽".into(), "".into()),
+                ("◆".into(), "".into()),
+                ("◇".into(), "".into()),
+                ("○".into(), "".into()),
+                ("◎".into(), "".into()),
+                ("●".into(), "".into()),
+                ("★".into(), "".into()),
+                ("☆".into(), "".into()),
+                ("☠".into(), "".into()),
+                ("♀".into(), "".into()),
+                ("♂".into(), "".into()),
+                ("♡".into(), "".into()),
+                ("♥".into(), "".into()),
+                ("♪".into(), "".into()),
+                ("♭".into(), "".into()),
+                ("♯".into(), "".into()),
+                ("〃".into(), "".into()),
+                ("〇".into(), "".into()),
+                ("〓".into(), "".into()),
+                ("ヽ".into(), "".into()),
+                ("ヾ".into(), "".into()),
+                ("㈲".into(), "".into()),
+                ("彡".into(), "".into()),
+                ("＃".into(), "".into()),
+                ("＄".into(), "".into()),
+                ("＊".into(), "".into()),
+                ("＼".into(), "".into()),
+                ("＿".into(), "".into()),
+                ("￣".into(), "".into())
+            ]
+        }
+    }
+
+    pub fn replace(&mut self, other: Self, app: &AppHandle) {
+        let _ = mem::replace(self, other);
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Prefs {
+    pub config: ConfigFile,
+    pub speech_dict: SpeechDictionary,
 }
 
 impl Prefs {
     pub fn try_from_local(app: &AppHandle) -> Result<Self> {
         let mut path = app.path().app_data_dir()?;
-
         let dir = path.clone();
         fs::create_dir_all(dir)?;
 
-        path.push("config.json");
+        let mut config_path = path.clone();
+        config_path.push("config.json");
 
-        let str = fs::read_to_string(path)?;
-        let prefs = serde_json::from_str(&str)?;
+        let mut dict_path = path.clone();
+        dict_path.push("speech.dict");
+
+        let config_json = fs::read_to_string(&config_path)?;
+        let config = serde_json::from_str(&config_json)?;
+
+        let dict: SpeechDictionary  = if fs::exists(&dict_path)? {
+            let dict_json = fs::read_to_string(&dict_path)?;
+            serde_json::from_str(&dict_json)?
+        } else {
+            let config_value: serde_json::Value = serde_json::from_str(config_json.as_str())?;
+
+            let old_dict = config_value
+                .as_object().ok_or_eyre("Expected config.json to be an object")?
+                .get("config").ok_or_eyre("Expected 'config' to exist in config.json")?
+                .as_object().ok_or_eyre("Expected 'config' to be an object")?
+                .get("speech").ok_or_eyre("Expected 'speech' to exist in 'config'")?
+                .clone();
+
+            serde_json::from_value(old_dict)?
+        };
+
+        let prefs = Prefs {
+            config,
+            speech_dict: dict,
+        };
+
         Ok(prefs)
     }
 
     pub fn try_from_onecomme(app: &AppHandle) -> Result<Self> {
         let mut path = app.path().data_dir()?;
         path.push("onecomme");
-        path.push("config.json");
+
+        let mut config_path = path.clone();
+        config_path.push("config.json");
+
+        let mut dict_path = path.clone();
+        dict_path.push("speech.dict");
 
         log::trace!("OneComme config.json path: {:?}", &path);
 
-        let str = fs::read_to_string(path)?;
-        let prefs = serde_json::from_str(&str)?;
+        let config_json = fs::read_to_string(&config_path)?;
+        let config = serde_json::from_str(&config_json)?;
+
+        let dict: SpeechDictionary  = if fs::exists(&dict_path)? {
+            let dict_json = fs::read_to_string(&dict_path)?;
+            serde_json::from_str(&dict_json)?
+        } else {
+            let config_value: serde_json::Value = serde_json::from_str(config_json.as_str())?;
+
+            let old_dict = config_value
+                .as_object().ok_or_eyre("Expected config.json to be an object")?
+                .get("config").ok_or_eyre("Expected 'config' to exist in config.json")?
+                .as_object().ok_or_eyre("Expected 'config' to be an object")?
+                .get("speech").ok_or_eyre("Expected 'speech' to exist in 'config'")?
+                .clone();
+
+            serde_json::from_value(old_dict)?
+        };
+
+        let prefs = Prefs {
+            config,
+            speech_dict: dict,
+        };
+
         Ok(prefs)
     }
 
     pub fn save(&self, app: &AppHandle) -> Result<()> {
-        let str = serde_json::to_string_pretty(self)?;
         let mut path = app.path().app_data_dir()?;
-
         let dir = path.clone();
         fs::create_dir_all(dir)?;
 
-        path.push("config.json");
+        let mut config_path = path.clone();
+        config_path.push("config.json");
 
-        log::trace!("Saving config to {:?}", &path);
-        fs::write(path, str)?;
+        let mut dict_path = path.clone();
+        dict_path.push("speech.dict");
+
+        log::trace!("Saving config to {:?}", &config_path);
+        let str = serde_json::to_string_pretty(&self.config)?;
+        fs::write(config_path, str)?;
+
+        log::trace!("Saving config to {:?}", &dict_path);
+        let str = serde_json::to_string_pretty(&self.speech_dict)?;
+        fs::write(dict_path, str)?;
         Ok(())
     }
 
     fn set(&mut self, value: Self, app: &AppHandle) -> Result<()> {
         self.config.replace(value.config, app);
-        self.services = value.services;
+        self.speech_dict.replace(value.speech_dict, app);
         self.save(app)
     }
 
@@ -318,15 +487,6 @@ impl Prefs {
     }
 
     pub fn get_service_by_id(&self, id: &str) -> Option<&Service> {
-        self.services.iter().find(|s| s.id == id)
-    }
-}
-
-impl Default for Prefs {
-    fn default() -> Self {
-        Self {
-            config: Default::default(),
-            services: vec![],
-        }
+        self.config.services.iter().find(|s| s.id == id)
     }
 }

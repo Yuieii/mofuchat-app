@@ -6,15 +6,21 @@ import { useTheme } from '../composables/index.ts';
 import { useMofuAppEvents } from '../stores/events/index.ts';
 import { ConfigStore } from '../stores/config.ts';
 
-const { isLight } = useTheme();
+const { isLight, theme, isAccentTheme } = useTheme();
 
-const list = ref([0].map(c => { 
-  return { n: c };
-}));
+const textColor = computed(() => {
+    const defaultValue = isLight.value ? "text-accent-600 fill-accent-600" : "text-white fill-white";
+    if (isAccentTheme.value) {
+        return defaultValue;
+    }
 
-const textColor = computed(() => isLight.value
-    ? "text-accent-600"
-    : "text-white");
+    switch (theme.value) {
+        case "leonida":
+            return "text-accent-600 fill-accent-600";
+        default:
+            return defaultValue;
+    }
+});
 
 const { eventBus } = useMofuAppEvents();
 
@@ -31,7 +37,7 @@ interface StreamState {
 const streamStates = ref<StreamState[]>([]);
 
 watch(() => ConfigStore, data => {
-    const services = data.data?.services;
+    const services = ConfigStore.config(c => c.services);
     if (!services) return;
 
     const effectiveStates = streamStates.value
@@ -97,8 +103,7 @@ eventBus.on("streamInfoInvalidate", event => {
 
     <div class="flex flex-col max-h-full min-h-0 overflow-y-auto overscroll-contain">
         <div class="grid grid-cols-[repeat(2,auto)_repeat(1,minmax(auto,100vw))_repeat(5,auto)]">
-            <div class="divide-x-1 grid grid-cols-subgrid col-span-8 sticky top-0 backdrop-blur-xl z-1 border-b-1 text-xs"
-                :class="isLight ? 'bg-[#fff3] border-b-[#0003]' : 'bg-accent-600 bg-accent-alpha-60 border-b-[#fff3]'">
+            <div class="divide-x-1 grid grid-cols-subgrid col-span-8 sticky top-0 backdrop-blur-xl z-1 border-b-1 text-xs bg-[#fff3] border-b-[#0003] dark:bg-accent-600 dark:bg-accent-alpha-60 dark:border-b-[#fff3]">
                 <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">OnAir</div>
                 <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.name") }}</div>
                 <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.title") }}</div>
@@ -109,7 +114,7 @@ eventBus.on("streamInfoInvalidate", event => {
                 <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("general.others") }}</div>
             </div>
 
-            <div class="grid grid-cols-subgrid col-span-8 divide-y-1 gap-y-1 p-1 rounded-b-xl" :class="isLight ? 'bg-[#fff8]' : 'bg-accent-750 bg-accent-alpha-60'">
+            <div class="grid grid-cols-subgrid col-span-8 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-750 dark:bg-accent-alpha-60">
                 <TransitionGroup type="transition" name="flip-list">
                     <StreamItem v-for="state in streamStates" :key="state.id" :data="state" />
                 </TransitionGroup>

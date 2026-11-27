@@ -17,6 +17,12 @@ use crate::{services::commands::toggle_channel, state::ManagerExt};
 
 type WindowBuilder<'a> = tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
+pub const APP_NAME: &str = "MofuChat";
+
+// Intentionally not using SemVer like how our Cargo crate does because
+// it currently does not make sense due to our current development stage.
+pub const APP_VERSION: &str = "26.1127.0";
+
 
 async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup: impl for<'a> FnOnce(WindowBuilder<'a>) -> WindowBuilder<'a>) -> TauriResult<()> {
     if let Some(window) = app.get_webview_window(label) {
@@ -33,7 +39,7 @@ async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup:
     .transparent(true)
     .inner_size(900.0, 600.0)
     .min_inner_size(900.0, 600.0)
-    .title("MofuChat")
+    .title(APP_NAME)
     .visible(false);
 
     #[cfg(target_os = "macos")]
@@ -46,7 +52,7 @@ async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup:
     let window = setup(window);
 
     let prefs = app.lock_prefs().await;
-    let dark_mode = prefs.config.app.dark_mode;
+    let dark_mode = prefs.config.config.app.dark_mode;
     drop(prefs);
 
     let window = window.build()?;
@@ -64,6 +70,8 @@ async fn open_logs_window(app: AppHandle) -> TauriResult<()> {
         |window| {
             window.inner_size(400.0, 600.0)
                 .min_inner_size(400.0, 600.0)
+                .maximizable(false)
+                .minimizable(false)
         }
     ).await
 }
@@ -73,7 +81,10 @@ async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
     open_window(
         app, "settings",
         tauri::WebviewUrl::App("/settings.html".into()),
-        |w| w
+        |window| {
+            window.maximizable(false)
+                .minimizable(false)
+        }
     ).await
 }
 
@@ -99,6 +110,7 @@ fn apply_window_effects(
     tauri::async_runtime::spawn(async move {
         let prefs = handle.lock_prefs().await;
         let _ = prefs
+            .config
             .config
             .mofu
             .apply_window_style(&handle, &window_, dark_mode);
@@ -166,7 +178,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let handle = app.handle().clone();
     let dark_mode = tauri::async_runtime::block_on(async move {
         let prefs = handle.lock_prefs().await;
-        prefs.config.app.dark_mode
+        prefs.config.config.app.dark_mode
     });
 
     let window = app.get_webview_window("main").unwrap();
@@ -197,7 +209,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let h = handle.clone();
     tauri::async_runtime::spawn(async move {
         let prefs = h.lock_prefs().await;
-        let ids: Vec<_> = prefs.services.iter().map(|s| s.id.clone()).collect();
+        let ids: Vec<_> = prefs.config.services.iter().map(|s| s.id.clone()).collect();
         drop(prefs);
 
         // A hack to turn adapters on when they are enabled

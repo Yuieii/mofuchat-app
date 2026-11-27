@@ -150,13 +150,13 @@ code {
     }        
 }
 
-$-accent-color: hsl(340, 27%, 55%);
-// $-accent-color: hsl(12, 40%, 54%);
-// $-accent-color: hsl(46, 17%, 50%);
-// $-accent-color: hsl(84, 13%, 40%);
-// $-accent-color: hsl(226, 21%, 41%);
-// $-accent-color: hsl(272, 25%, 31%);
-// $-accent-color: hsl(168, 17%, 28%);
+$-accent-color: oklch(55% 0.08315 357.952);
+// $-accent-color: oklch(55% 0.10024 35.022);
+// $-accent-color: oklch(55% 0.04811 93.228);
+// $-accent-color: oklch(55% 0.04089 124.901);
+// $-accent-color: oklch(55% 0.05638 271.532);
+// $-accent-color: oklch(55% 0.07045 307.542);
+// $-accent-color: oklch(55% 0.03148 181.059);
 
 ::selection {
     background: #{color.change($-accent-color, $alpha: 0.4)};
@@ -195,10 +195,18 @@ $-property-map: (
         --mofu-#{$key}-accent-color-a: calc(--value(integer) * 1%);
     }
 
+    @utility #{$key}-accent-oklch-* {
+        --mofu-#{$key}-accent-color-l: calc((1000 - --value(integer)) / 10 * 1%);
+        --mofu-#{$key}-accent-color-a: 1;
+        // #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
+        #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
+    }
+
     @utility #{$key}-accent-* {
         --mofu-#{$key}-accent-color-l: calc((1000 - --value(integer)) / 10 * 1%);
         --mofu-#{$key}-accent-color-a: 1;
         #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
+        // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
     }
 }
 
@@ -222,6 +230,28 @@ $-property-map: (
     @each $grade in $-tailwind-color-grades {
         --color-accent-#{$grade}: #{color.change($-accent-color, $lightness: (1 - math.div($grade, 1000)) * 100%)};
     }
+}
+
+@utility bg-linear-leonida {
+    $palette: #335dce, #6c43c2, #c739c3, #f143a2, #ff726a, #ff9347;
+    $gradient-keys: ();
+
+    --mofu-leonida-alpha: 1;
+    
+    @for $i from 1 through list.length($palette) {
+        $color: list.nth($palette, $i);
+        --mofu-leonida-color-#{$i}: rgba(#{color.channel($color, "red")} #{color.channel($color, "green")} #{color.channel($color, "blue")} / var(--mofu-leonida-alpha));
+        $gradient-keys: list.append($gradient-keys, var(--mofu-leonida-color-#{$i}), $separator: comma);
+    }
+
+    background-image: linear-gradient(
+        to bottom,
+        $gradient-keys
+    );
+}
+
+@utility bg-linear-leonida-alpha-* {
+    --mofu-leonida-alpha: calc(--value(integer) * 1%);
 }
 
 @theme {

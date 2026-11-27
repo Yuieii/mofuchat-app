@@ -4,5 +4,5 @@ import Badge from './Badge.vue';
 </script>
 
 <template>
-    <Badge>實驗性</Badge>
+    <Badge>{{ $t("general.badges.beta").toLocaleUpperCase($i18n.locale) }}</Badge>
 </template>

@@ -15,7 +15,7 @@ const { event } = defineProps<{
 }>();
 
 function getService(id: string): Service | undefined {
-    return ConfigStore.data?.services.find(s => s.id == id);
+    return ConfigStore.config(c => c.services.find(s => s.id == id));
 }
 
 function assumeKnownKey<K extends string>(event: MofuEvent<K>): MofuEvent<keyof MofuEventTypeLookup> {

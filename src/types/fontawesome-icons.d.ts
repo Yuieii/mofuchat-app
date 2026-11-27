@@ -4,6 +4,8 @@
 export interface FontAwesomeComponentDefinitions {
     /** FontAwesome SVG icon: `address-book-*.svg` */
     AddressBook: "solid";
+    /** FontAwesome SVG icon: `asterisk-*.svg` */
+    Asterisk: "solid";
     /** FontAwesome SVG icon: `ban-*.svg` */
     Ban: "solid";
     /** FontAwesome SVG icon: `chevron-down-*.svg` */
@@ -32,10 +34,18 @@ export interface FontAwesomeComponentDefinitions {
     Poo: "solid";
     /** FontAwesome SVG icon: `reply-*.svg` */
     Reply: "solid";
+    /** FontAwesome SVG icon: `square-*.svg` */
+    Square: "regular";
+    /** FontAwesome SVG icon: `t-*.svg` */
+    T: "solid";
     /** FontAwesome SVG icon: `trash-*.svg` */
     Trash: "solid";
     /** FontAwesome SVG icon: `volume-*.svg` */
     Volume: "solid";
+    /** FontAwesome SVG icon: `window-minimize-*.svg` */
+    WindowMinimize: "solid";
+    /** FontAwesome SVG icon: `window-restore-*.svg` */
+    WindowRestore: "regular";
     /** FontAwesome SVG icon: `xmark-*.svg` */
     Xmark: "solid";
 }
