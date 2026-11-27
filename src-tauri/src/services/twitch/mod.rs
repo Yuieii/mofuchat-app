@@ -1326,7 +1326,7 @@ impl TwitchServiceAdapter {
         let scopes_clone = scopes.clone();
         drop(lock);
 
-        let result = tauri::async_runtime::spawn(async move {
+        let result = (async move {
             let mut lock = shared.authenticate_lock.lock().await;
             if let Some(token) = &*lock {
                 return Ok(token.clone());
@@ -1355,46 +1355,16 @@ impl TwitchServiceAdapter {
 
             *lock = Some(res.clone());
             return Result::<UserToken>::Ok(res);
-        }).await?;
+        }).await;
 
         match result {
             Err(err) => {
                 log::error!("{:?}", err);
             },
-            _ => {}
+            Ok(token) => {
+                return Ok(token);
+            }
         }
-
-        // {
-        //     match password {
-        //         Ok(t) => match serde_json::from_str::<UserTokenModel>(&t) {
-        //             Ok(m) => match m.try_into_token(&self.client).await {
-        //                 Ok(res) => {
-        //                     if res.scopes() == scopes {
-        //                         *lock = Some(res.clone());
-        //                         return Ok(res);
-        //                     } else {
-        //                         log::error!("Scopes mismatch!");
-        //                     }
-        //                 }
-
-        //                 Err(error) => {
-        //                     log::error!("Failed to authenticate: {:?}", error);
-        //                 }
-        //             },
-
-        //             Err(error) => {
-        //                 log::error!(
-        //                     "Failed to deserialize info from secure storage: {:?}",
-        //                     error
-        //                 );
-        //             }
-        //         },
-
-        //         Err(error) => {
-        //             log::error!("Failed to get credential from secure storage: {:?}", error);
-        //         }
-        //     }
-        // };
 
         let mut lock = self.authenticate_lock.lock().await;
         if let Some(token) = &*lock {
