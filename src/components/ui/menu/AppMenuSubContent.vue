@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Menu } from '@vuetify/v0';
-import { menuContentCommonStyles } from './styles';
+import { Menu } from "@vuetify/v0";
+import { menuContentCommonStyles } from "./styles";
 </script>
 
 <template>

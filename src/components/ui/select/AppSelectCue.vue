@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Select } from '@vuetify/v0';
-import { FontAwesome } from '../icons';
+import { Select } from "@vuetify/v0";
+import { FontAwesome } from "../icons";
 
 </script>
 

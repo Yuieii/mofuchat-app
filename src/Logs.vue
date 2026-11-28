@@ -5,7 +5,7 @@ import { useConfig } from "./stores/config.ts";
 import { LogEntry, LogLevel, parseEntry, useLogging } from "./plugins/logging.ts";
 import { FontAwesome } from "./components/ui/icons";
 
-import { Commands } from "./commands.ts";
+import { Commands } from "@/backend";
 
 import TitleBar from "./components/TitleBar.vue";
 
@@ -59,12 +59,8 @@ function getLevelClasses(item: LogEntry) {
 }
 
 onMounted(async () => {
-    const logFile = await Commands.readLogs();
-    const matches = logFile.match(/(?:^|\n)\[(.*?)\]\[(.*?)\]\[(.*?)\]\[(?:.*?)\]\s(.*)/g);
-    if (!matches) return;
-
     const threshold = 1000;
-    const remoteEntries = matches.map(m => parseEntry(m)).filter(m => typeof m !== "undefined");
+    const remoteEntries = await Commands.readLogs();
     if (remoteEntries.length > threshold) {
         remoteEntries.splice(0, remoteEntries.length - threshold);
     }

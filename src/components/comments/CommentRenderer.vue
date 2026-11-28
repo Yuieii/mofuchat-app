@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { h, VNode } from 'vue';
-import { MofuCommentRenderer } from '../../stores/events';
+import { h, VNode } from "vue";
+import { MofuCommentRenderer } from "@/stores/events";
 
 const { renderer } = defineProps<{
     renderer: MofuCommentRenderer

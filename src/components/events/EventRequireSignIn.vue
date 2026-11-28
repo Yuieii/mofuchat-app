@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ConfigStore } from '../../stores/config.ts';
-import { MofuComment, MofuEvent, MofuEventTypeLookup } from '../../stores/events';
-import CommentRenderer from '../comments/CommentRenderer.vue';
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { FontAwesome } from '../ui/icons/index.ts';
-import { AppTooltip } from '../ui/tooltip/index.ts';
+import { ref } from "vue";
+import type { MofuEventTypeLookup } from "@/stores/events";
+import { FontAwesome } from "../ui/icons/index.ts";
+import { AppTooltip } from "../ui/tooltip/index.ts";
+import { Backend } from "@/backend/index.ts";
 
 const { data } = defineProps<{
     data: MofuEventTypeLookup["requiresSignIn"]
@@ -25,7 +23,7 @@ const collapsed = ref(true);
 
 async function openBrowser() {
     try {
-        await openUrl(data.url);
+        await Backend.openUrl(data.url);
     } catch (ex) {
         console.error(ex);
     }

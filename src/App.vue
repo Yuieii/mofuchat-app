@@ -1,32 +1,26 @@
 <script setup lang="ts">
-import "./assets/scss/style.scss";
+import "@/assets/scss/style.scss";
 
-import { path } from "@tauri-apps/api";
-import { openPath } from "@tauri-apps/plugin-opener";
+import { PRODUCT_NAME, PRODUCT_VERSION } from "@/constants.ts";
+import { ConfigStore, useConfig } from "@/stores/config.ts";
+import { Log } from "@/log.ts";
+import { Backend, Commands } from "@/backend";
+import { Utils } from "@/utils.ts";
 
-import { computed, onMounted, toRef } from "vue";
-import ContainerDebug from "./components/ContainerDebug.vue";
-import ServiceList from "./components/ServiceList.vue";
-import StreamList from "./components/StreamList.vue";
-import { AppSplitter } from "./components/ui/splitter/index.ts";
+import { computed } from "vue";
+import { useAccentStyle, useTheme, useWindowStyling } from "@/composables/index.ts";
 
-import { ConfigStore, useConfig } from "./stores/config.ts";
-import EventsView from "./components/EventsView.vue";
-import TitleBar from "./components/TitleBar.vue";
-import { Log } from "./log.ts";
-import { platform } from "@tauri-apps/plugin-os";
-import Button from "./components/ui/widgets/Button.vue";
-import { AppMenu } from "./components/ui/menu/index.ts";
-import { FontAwesome } from "./components/ui/icons/index.ts";
-import { AppTooltip } from "./components/ui/tooltip/index.ts";
-import { invoke } from "@tauri-apps/api/core";
-import { useAccentStyle, useTheme, useWindowStyling } from "./composables/index.ts";
-import { PRODUCT_NAME, PRODUCT_VERSION } from "./constants.ts";
-import { EventStore, MofuComment, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "./stores/events/index.ts";
-import { Utils } from "./utils.ts";
-import FallbackView from "./components/FallbackView.vue";
-import NamedPanel from "./components/ui/NamedPanel.vue";
-import { Commands } from "./commands.ts";
+import { AppSplitter } from "@/components/ui/splitter/index.ts";
+import ServiceList from "@/components/ServiceList.vue";
+import StreamList from "@/components/StreamList.vue";
+import EventsView from "@/components/EventsView.vue";
+import TitleBar from "@/components/TitleBar.vue";
+import Button from "@/components/ui/widgets/Button.vue";
+import { AppMenu } from "@/components/ui/menu/index.ts";
+import { FontAwesome } from "@/components/ui/icons/index.ts";
+import { AppTooltip } from "@/components/ui/tooltip/index.ts";
+import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
+import NamedPanel from "@/components/ui/NamedPanel.vue";
 
 useMofuServiceEvents();
 
@@ -47,7 +41,7 @@ const { loaded } = useConfig();
 (async () => { 
     await loaded;
     
-    const comments = await invoke<MofuComment[]>("fetch_comments_from_memory");
+    const comments = await Commands.fetchCommentsFromMemory();
     
     function createEvent(e: MofuEvent & { key: string }) {
         return e
@@ -71,8 +65,8 @@ function openDebugLogs() {
 }
 
 async function openFolder() {
-    const dir = await path.appDataDir();
-    await openPath(dir);
+    const dir = await Backend.path.appDataDir();
+    await Backend.openPath(dir);
 }
 
 function createNewService() {
@@ -108,6 +102,10 @@ const giftEvents = computed(() => allEvents.value
 const redemptionsEvents = computed(() => allEvents.value
     .filter(e => e.event === "commentCreated" && e.data.service === "twitch" && e.data.data.redemption));
 
+const commentsCount = computed(() => {
+    const comments = EventStore.events.filter(ev => ev.event === "commentCreated");
+    return comments.length;
+});
 </script>
 
 <template>
@@ -181,7 +179,7 @@ const redemptionsEvents = computed(() => allEvents.value
                         </Button>
                     </AppMenu.Activator>
 
-                    <AppMenu.Content position-area="bottom">
+                    <AppMenu.Content position-area="bottom span-right">
                         <AppMenu.Item @click="openSettings()">{{ $t("general.settings") }}</AppMenu.Item>
                         <!-- <AppMenu.Item>{{ $t("menu.main.templates") }}</AppMenu.Item>
                         <AppMenu.Item>{{ $t("menu.main.dummyCommenter") }}</AppMenu.Item>
@@ -203,7 +201,7 @@ const redemptionsEvents = computed(() => allEvents.value
                         <AppMenu.Sub>
                             <AppMenu.SubActivator>{{ $t("general.others") }}</AppMenu.SubActivator>
 
-                            <AppMenu.SubContent position-area="left">
+                            <AppMenu.SubContent position-area="left span-bottom">
                                 <AppMenu.Item>{{ $t("menu.main.others.about") }}</AppMenu.Item>
                                 <AppMenu.Item @click="openDebugLogs()">{{ $t("menu.main.others.debugLogs") }}</AppMenu.Item>
                             </AppMenu.SubContent>
@@ -228,7 +226,7 @@ const redemptionsEvents = computed(() => allEvents.value
 
                             <AppSplitter.Root class="h-full" orientation="horizontal">
                                 <AppSplitter.Panel :default-size="50" :min-size="30">
-                                    <NamedPanel :heading="$t('events.heading')">
+                                    <NamedPanel :heading="$t('events.heading') + ` (${$n(commentsCount)})`">
                                         <EventsView :items="allEvents" />
                                     </NamedPanel>
                                 </AppSplitter.Panel>

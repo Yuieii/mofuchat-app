@@ -1,12 +1,11 @@
 ﻿<script setup lang="ts">
 import { computed, onBeforeUnmount, toRef, useTemplateRef } from "vue";
 import { isNull, useDragDrop } from "@vuetify/v0";
-import { ConfigStore } from "../stores/config.ts";
-import ServiceItem from "./ServiceItem.vue";
-import { FontAwesome } from "./ui/icons";
-import { useTheme } from "../composables/index.ts";
-import SpeechDictionaryEntry from "./SpeechDictionaryEntry.vue";
-import Button from "./ui/widgets/Button.vue";
+import { ConfigStore } from "@/stores/config.ts";
+import { FontAwesome } from "@/components/ui/icons";
+import { useTheme } from "@/composables/index.ts";
+import SpeechDictionaryEntry from "@/components/SpeechDictionaryEntry.vue";
+import Button from "@/components/ui/widgets/Button.vue";
 
 const { entries } = defineProps<{
     entries: (Item["value"])[]

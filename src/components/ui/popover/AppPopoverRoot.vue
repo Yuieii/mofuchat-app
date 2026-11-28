@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Popover } from '@vuetify/v0';
+import { Popover } from "@vuetify/v0";
 </script>
 
 <template>

@@ -3,13 +3,14 @@
   "specifiers": {
     "npm:@onecomme.com/onesdk@9.2.0-beta.1": "9.2.0-beta.1",
     "npm:@tailwindcss/postcss@^4.3.5": "4.3.5",
-    "npm:@tailwindcss/vite@^4.3.5": "4.3.5_vite@8.3.8_sass-embedded@1.108.2",
+    "npm:@tailwindcss/vite@^4.3.5": "4.3.5_vite@8.3.8_@types+node@26.6.11",
     "npm:@tauri-apps/api@2": "2.12.4",
     "npm:@tauri-apps/cli@2": "2.12.4",
     "npm:@tauri-apps/plugin-log@~2.10.2": "2.10.2",
     "npm:@tauri-apps/plugin-opener@2": "2.7.3",
     "npm:@tauri-apps/plugin-os@2.4": "2.4.0",
-    "npm:@vitejs/plugin-vue@^6.0.7": "6.0.11_vite@8.3.8_vue@3.5.45_sass-embedded@1.108.2",
+    "npm:@types/node@^26.6.11": "26.6.11",
+    "npm:@vitejs/plugin-vue@^6.0.7": "6.0.11_vite@8.3.8_vue@3.5.45_@types+node@26.6.11",
     "npm:@vuetify/v0@^1.3.2": "1.3.2_vue@3.5.45_vue-i18n@11.4.23",
     "npm:autoprefixer@^10.6.2": "10.6.2_postcss@8.5.33",
     "npm:postcss@^8.5.33": "8.5.33",
@@ -17,7 +18,7 @@
     "npm:tailwindcss@^4.3.5": "4.3.5",
     "npm:typescript@~6.0.3": "6.0.3",
     "npm:vite-svg-loader@^5.1.3": "5.1.3_vue@3.5.45",
-    "npm:vite@^8.0.16": "8.3.8_sass-embedded@1.108.2",
+    "npm:vite@^8.0.16": "8.3.8_@types+node@26.6.11_sass-embedded@1.108.2",
     "npm:vue-draggable-next@^2.3.0": "2.3.0_sortablejs@1.15.7_vue@3.5.45",
     "npm:vue-i18n@^11.4.23": "11.4.23_vue@3.5.45",
     "npm:vue-tsc@^3.3.5": "3.3.14_typescript@6.0.3",
@@ -408,7 +409,7 @@
         "tailwindcss"
       ]
     },
-    "@tailwindcss/vite@4.3.5_vite@8.3.8_sass-embedded@1.108.2": {
+    "@tailwindcss/vite@4.3.5_vite@8.3.8_@types+node@26.6.11": {
       "integrity": "sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==",
       "dependencies": [
         "@tailwindcss/node",
@@ -516,7 +517,13 @@
         "tslib"
       ]
     },
-    "@vitejs/plugin-vue@6.0.11_vite@8.3.8_vue@3.5.45_sass-embedded@1.108.2": {
+    "@types/node@26.6.11": {
+      "integrity": "sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==",
+      "dependencies": [
+        "undici-types"
+      ]
+    },
+    "@vitejs/plugin-vue@6.0.11_vite@8.3.8_vue@3.5.45_@types+node@26.6.11": {
       "integrity": "sha512-m48lskIUJGlB6qUiYhDMI8nd2ngeidz2U4nKTjqI13cFMu5rH8JeEILPkDtK9Fk/TjBA2pkj8AlbenqDaKu+ww==",
       "dependencies": [
         "@rolldown/pluginutils",
@@ -1343,6 +1350,9 @@
       "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
       "bin": true
     },
+    "undici-types@8.9.0": {
+      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="
+    },
     "update-browserslist-db@1.3.4_browserslist@4.29.5": {
       "integrity": "sha512-t8wonIOdQyOjtPd2VktlBu6QjTVTks6v8bSi7kd0r2Vll8TK1JYDZtRRdbmCHOAMphkZgrzK+L+vXK4pyZ8t4A==",
       "dependencies": [
@@ -1363,9 +1373,10 @@
         "vue"
       ]
     },
-    "vite@8.3.8_sass-embedded@1.108.2": {
+    "vite@8.3.8_@types+node@26.6.11_sass-embedded@1.108.2": {
       "integrity": "sha512-LzOn3h9rG/0vhLdXrV4yJ4QFA9eEoqCl+Yx+kGJd7aB9w6nfNgVHKSYwLPZUHrz4ZGa+t+kXjV9itvcHDLQouA==",
       "dependencies": [
+        "@types/node",
         "lightningcss",
         "picomatch",
         "postcss",
@@ -1377,6 +1388,7 @@
         "fsevents"
       ],
       "optionalPeers": [
+        "@types/node",
         "sass-embedded"
       ],
       "bin": true
@@ -1452,6 +1464,7 @@
         "npm:@tauri-apps/plugin-log@~2.10.2",
         "npm:@tauri-apps/plugin-opener@2",
         "npm:@tauri-apps/plugin-os@2.4",
+        "npm:@types/node@^26.6.11",
         "npm:@vitejs/plugin-vue@^6.0.7",
         "npm:@vuetify/v0@^1.3.2",
         "npm:autoprefixer@^10.6.2",

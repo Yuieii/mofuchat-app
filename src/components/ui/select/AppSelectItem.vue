@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Select, SelectItemProps } from '@vuetify/v0';
-import { useTheme } from '../../../composables';
+import { Select, SelectItemProps } from "@vuetify/v0";
+import { useTheme } from "@/composables";
 
 const { isLight } = useTheme();
 

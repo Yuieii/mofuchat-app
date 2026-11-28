@@ -1,11 +1,10 @@
-import { listen } from "@tauri-apps/api/event";
 import { onUnmounted, reactive } from "vue";
 
-import { MofuAppEvent, MofuAppEventTypeLookup, MofuComment, type MofuEvent } from "./typings";
-import { Utils } from "../../utils";
-import { invoke } from "@tauri-apps/api/core";
-import {ConfigStore} from "../config.ts";
-export * from "./typings";
+import { MofuAppEvent, MofuAppEventTypeLookup, MofuComment, type MofuEvent } from "@/stores/events/typings.ts";
+import { Utils } from "@/utils";
+import { ConfigStore } from "@/stores/config.ts";
+import { Backend } from "@/backend";
+export * from "@/stores/events/typings.ts";
 
 type MofuKeyedEvent = MofuEvent & { key: string };
 
@@ -61,13 +60,15 @@ export class EventBus<I extends object> extends EventTarget {
 
 export function useMofuAppEvents() {
     const eventBus = new EventBus<MofuAppEventTypeLookup>();
-    const promise = listen<MofuAppEvent>("mofu://app/event", event => {
-        eventBus.dispatch(event.payload.event, event.payload.data);
-    });
 
-    onUnmounted(async () => {
-        const unlisten = await promise;
-        unlisten();
+    function handleAppEvent(event: MofuAppEvent) {
+        eventBus.dispatch(event.event, event.data);
+    }
+
+    Backend.addEventListener<MofuAppEvent>("mofu://app/event", handleAppEvent);
+
+    onUnmounted(() => {
+        Backend.removeEventListener("mofu://app/event", handleAppEvent);
     });
 
     return { eventBus };
@@ -110,6 +111,8 @@ function speechComment(comment: MofuComment) {
         }
     }
 
+    content = content.substring(0, Math.min(content.length, 20));
+
     const utterance = new SpeechSynthesisUtterance(content);
 
     utterance.voice = voices.find(c => c.name === config.voice) ?? null;
@@ -121,10 +124,8 @@ function speechComment(comment: MofuComment) {
 }
 
 export function useMofuServiceEvents() {
-    const promise = listen<MofuEvent>("mofu://services/event", event => {
+    function handleServiceEvent(payload: MofuEvent) {
         try {
-            const payload = event.payload;
-
             if (payload.event === "requiresSignIn") {
                 const platform = payload.data.platform;
                 const code = payload.data.code;
@@ -156,11 +157,12 @@ export function useMofuServiceEvents() {
         } catch (ex) {
             console.error(ex);
         }
-    });
+    }
 
-    onUnmounted(async () => {
-        const unlisten = await promise;
-        unlisten();
+    Backend.addEventListener("mofu://services/event", handleServiceEvent);
+
+    onUnmounted(() => {
+        Backend.removeEventListener("mofu://services/event", handleServiceEvent);
     });
 }
 

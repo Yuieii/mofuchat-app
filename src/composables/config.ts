@@ -1,6 +1,6 @@
 import { computed, WritableComputedOptions } from "vue";
-import { ConfigModel, ConfigStore, SpeechDictionary } from "../stores/config";
-import { useDebouncedComputed } from ".";
+import { ConfigModel, ConfigStore, SpeechDictionary } from "@/stores/config";
+import { useDebouncedComputed } from "@/composables";
 
 interface GenericConfigRefOptions<T, C, S = T> {
     container: () => C | undefined,

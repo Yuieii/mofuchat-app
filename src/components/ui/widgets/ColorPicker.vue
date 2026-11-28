@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, Ref, ref, toRef, useTemplateRef, watch } from 'vue';
-import Button from './Button.vue';
-import ColorSlider from './ColorSlider.vue';
-import { Utils } from '../../../utils.ts';
-import { isNull } from '@vuetify/v0';
-import NumberInput from './NumberInput.vue';
-import { RGBColor } from '../../../stores/config.ts';
-import { useTheme } from '../../../composables/index.ts';
+import { Utils } from "@/utils.ts";
+import { RGBColor } from "@/stores/config.ts";
+
+import { computed, onMounted, onUnmounted, reactive, Ref, ref, toRef, useTemplateRef, watch } from "vue";
+import { useTheme } from "@/composables/index.ts";
+import Button from "./Button.vue";
+import ColorSlider from "./ColorSlider.vue";
+import { isNull } from "@vuetify/v0";
+import NumberInput from "./NumberInput.vue";
 
 const { isLight } = useTheme();
 
@@ -192,7 +193,7 @@ function getThumbColor(slider: SliderSpecification): string {
 
 function getPreviewStyle() {
     return {
-        "--mf-hue": models.h.value[0] + 'deg'
+        "--mf-hue": models.h.value[0] + "deg"
     }
 }
 

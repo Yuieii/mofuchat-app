@@ -119,7 +119,7 @@ impl MofuConfig {
                         use objc2_web_kit::WKWebView;
                         let webview: &WKWebView = unsafe { &*webview.inner().cast() };
                         let options = LiquidGlassOptions::new(NSGlassEffectViewStyle::Sidebar)
-                            .radius(26.0)
+                            // .radius(26.0)
                             .interactive(true)
                             .content_view(webview);
 

@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import {computed, onUnmounted, ref} from "vue";
+import { computed, onUnmounted, ref } from "vue";
 
 const { sinceTime } = defineProps<{
     sinceTime?: Date

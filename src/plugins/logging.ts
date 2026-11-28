@@ -1,8 +1,7 @@
-import { listen } from "@tauri-apps/api/event";
 import { definePlugin } from "./common";
 import { inject, InjectionKey, Ref, ref } from "vue";
 import { Log } from "../log";
-
+import { Backend } from "@/backend";
 
 /*
 
@@ -32,11 +31,6 @@ export enum LogLevel {
 export interface LogEntry {
     timestamp: Date,
     target: string,
-    level: LogLevel,
-    message: string,
-}
-
-interface TauriLogPayload {
     level: LogLevel,
     message: string,
 }
@@ -72,6 +66,7 @@ export function parseEntry(line: string): LogEntry | undefined {
     return entry;
 }
 
+
 export function createLogging() {
     return definePlugin({
         async install(app, ...options) {
@@ -81,10 +76,7 @@ export function createLogging() {
                 entries: logEntries
             });
 
-            const unlisten = listen<TauriLogPayload>("log://log", event => {
-                const { payload } = event;
-
-                const entry = parseEntry(payload.message);
+            function handleLog(entry: LogEntry) {
                 if (!entry) return;
 
                 logEntries.value.push(entry);
@@ -96,10 +88,12 @@ export function createLogging() {
 
                 const logger = Log.createLogger(`Backend/${entry.target}`);
                 logger.log(entry.message);
-            });
+            }
 
-            app.onUnmount(async () => {
-                (await unlisten)();
+            Backend.addLogListener(handleLog);
+
+            app.onUnmount(() => {
+                Backend.removeLogListener(handleLog);
             });
         },
     });

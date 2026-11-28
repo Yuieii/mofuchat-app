@@ -1,22 +1,21 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef, TransitionGroup, watch, WatchCallback, WatchHandle, WatchSource, WritableComputedOptions } from "vue";
-import "./assets/scss/style.scss";
+import { computed, ref, TransitionGroup, watch, WatchHandle, WatchSource } from "vue";
+import "@/assets/scss/style.scss";
 
-import TitleBar from "./components/TitleBar.vue";
-import { AppSelect } from "./components/ui/select/index.ts";
-import Slider from "./components/ui/widgets/Slider.vue";
-import SettingsGroup from "./components/ui/settings/SettingsGroup.vue";
-import SettingsItem from "./components/ui/settings/SettingsItem.vue";
-import Switch from "./components/ui/widgets/Switch.vue";
-import { platform, version } from "@tauri-apps/plugin-os";
-import { ConfigModel, ConfigStore, MofuConfig, SpeechDictionary, useConfig } from "./stores/config.ts";
-import SettingsPage from "./components/ui/settings/SettingsPage.vue";
-import {useAccentStyle, useDebouncedComputed, useDebouncedRef, useTheme, useWindowStyling} from "./composables/index.ts";
-import { fromBackendToJs, fromJsToBackend } from "./i18n/index.ts";
+import TitleBar from "@/components/TitleBar.vue";
+import { AppSelect } from "@/components/ui/select/index.ts";
+import Slider from "@/components/ui/widgets/Slider.vue";
+import SettingsGroup from "@/components/ui/settings/SettingsGroup.vue";
+import SettingsItem from "@/components/ui/settings/SettingsItem.vue";
+import Switch from "@/components/ui/widgets/Switch.vue";
+import { ConfigModel, ConfigStore, SpeechDictionary, useConfig } from "@/stores/config.ts";
+import SettingsPage from "@/components/ui/settings/SettingsPage.vue";
+import { useAccentStyle, useTheme, useWindowStyling } from "@/composables/index.ts";
+import { fromBackendToJs, fromJsToBackend } from "@/i18n/index.ts";
 import { useI18n } from "vue-i18n";
 import SpeechDictionaryList from "./components/SpeechDictionaryList.vue";
-import ExperimentalBadge from "./components/ui/widgets/ExperimentalBadge.vue";
-import { makeConfigRef, makeDictRef } from "./composables/config.ts";
+import { makeConfigRef, makeDictRef } from "@/composables/config.ts";
+import { Backend } from "./backend/index.ts";
 
 const i18n = useI18n();
 
@@ -83,20 +82,25 @@ interface VisualStyle {
     platform: string[]
 };
 
+
 function isWindows11() {
-    const ver = version().split(".").map(c => parseInt(c));
+    const version = Backend.os.version;
+    const ver = version.split(".").map(c => parseInt(c));
     if (ver[0] < 10) return false;
     if (ver[1] > 0 || (ver[1] == 0 && ver[2] >= 22000)) return true;
     return false;
 }
 
-const visualStyles: VisualStyle[] = [
-    { id: "normal",   platform: ["windows", "macos"] },
-    { id: "acrylic",  platform: ["windows"], requirement: () => parseInt(version().split(".")[0]) >= 10},
-    { id: "mica",     platform: ["windows"], requirement: isWindows11 },
-    { id: "vibrancy", platform: ["macos"] },
-    { id: "glass",    platform: ["macos"], requirement: () => parseInt(version().split(".")[0]) >= 26 },
-].filter(c => c.platform.includes(platform()) && (!c.requirement || c.requirement()));
+const visualStyles: VisualStyle[] = (() => {
+    const { platform, version } = Backend.os;
+    return [
+        { id: "normal", platform: ["windows", "macos"] },
+        { id: "acrylic", platform: ["windows"], requirement: () => parseInt(version.split(".")[0]) >= 10 },
+        { id: "mica", platform: ["windows"], requirement: isWindows11 },
+        { id: "vibrancy", platform: ["macos"] },
+        { id: "glass", platform: ["macos"], requirement: () => parseInt(version.split(".")[0]) >= 26 },
+    ].filter(c => c.platform.includes(platform) && (!c.requirement || c.requirement()));
+})();
 
 const tabIndex = ref(0);
 

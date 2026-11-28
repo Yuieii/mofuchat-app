@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref, toRef } from 'vue';
-import { FontAwesome } from './ui/icons';
-import { useTheme } from '../composables';
+import { onMounted, ref, toRef } from "vue";
+import { FontAwesome } from "@/components/ui/icons";
+import { useTheme } from "@/composables";
 
 const random = ref(0);
 const { isLight } = useTheme();

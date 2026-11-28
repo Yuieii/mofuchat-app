@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertDialog } from '@vuetify/v0';
+import { AlertDialog } from "@vuetify/v0";
 
 </script>
 

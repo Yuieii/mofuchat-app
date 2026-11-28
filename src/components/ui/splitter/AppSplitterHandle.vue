@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Splitter } from '@vuetify/v0';
-import { ConstructorOf } from '../../../types';
-import { inject } from 'vue';
-import { Contexts } from '../../../context';
+import { Splitter } from "@vuetify/v0";
+import { ConstructorOf } from "@/types";
+import { inject } from "vue";
+import { Contexts } from "@/context";
 
 const props = defineProps({
     orientation: String as unknown as ConstructorOf<"vertical" | "horizontal">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Menu } from '@vuetify/v0';
+import { Menu } from "@vuetify/v0";
 </script>
 
 <template>

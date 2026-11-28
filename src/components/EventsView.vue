@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Virtualizer } from '@vuetify/v0';
-import EventRenderer from './events/EventRenderer.vue';
-import { EventStore, MofuEvent } from '../stores/events/index.ts';
-import FallbackView from './FallbackView.vue';
+import type { MofuEvent } from "@/stores/events/index.ts";
+
+import { Virtualizer } from "@vuetify/v0";
+import EventRenderer from "@/components/events/EventRenderer.vue";
+import FallbackView from "@/components/FallbackView.vue";
 
 const { items } = defineProps<{
     items: (MofuEvent & { key: string })[]

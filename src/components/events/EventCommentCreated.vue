@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue';
-import { ConfigStore } from '../../stores/config.ts';
-import { EventStore, MofuComment, MofuEvent, MofuEventTypeLookup } from '../../stores/events';
-import CommentRenderer from '../comments/CommentRenderer.vue';
-import { AppTooltip } from '../ui/tooltip/index.ts';
-import { FontAwesome } from '../ui/icons/index.ts';
-import ContainerDebug from '../ContainerDebug.vue';
-import { Commands } from '../../commands.ts';
+import { ConfigStore } from "@/stores/config.ts";
+import { EventStore, MofuComment, MofuEvent, MofuEventTypeLookup } from "@/stores/events";
+import { Commands } from "@/backend/index.ts";
+
+import { computed, toRef } from "vue";
+import CommentRenderer from "../comments/CommentRenderer.vue";
+import { AppTooltip } from "../ui/tooltip/index.ts";
+import { FontAwesome } from "../ui/icons/index.ts";
 
 import { useI18n } from "vue-i18n";
 

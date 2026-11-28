@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { Tooltip } from '@vuetify/v0';
-import type { TooltipRootProps } from "@vuetify/v0";
+import { Tooltip, TooltipRootProps } from "@vuetify/v0";
 
 const { positionArea } = defineProps<TooltipRootProps>();
 </script>

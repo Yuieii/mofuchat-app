@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { FontAwesome } from './ui/icons/index.ts';
-import { platform } from "@tauri-apps/plugin-os";
-import { getCurrentWindow } from '@tauri-apps/api/window';
-import { PRODUCT_NAME } from '../constants.ts';
-import { onMounted, ref, toRef } from "vue";
-import { useTheme } from '../composables/index.ts';
+import { FontAwesome } from "@/components/ui/icons/index.ts";
+import { PRODUCT_NAME } from "@/constants.ts";
+import { useTheme } from "@/composables/index.ts";
+import { Backend } from "@/backend/index.ts";
 
-const { title, height } = defineProps<{
+import { onMounted, ref, toRef } from "vue";
+
+const { title } = defineProps<{
     title?: string,
-    height?: number,
 }>();
 
-const currentPlatform = platform();
+const currentPlatform = Backend.os.platform;
 
 const maximizable = ref(false);
 const minimizable = ref(false);
@@ -19,7 +18,7 @@ const minimizable = ref(false);
 const maximized = ref(false);
 
 const titleBarHeight = (() => { 
-    const isMain = getCurrentWindow().label === "main";
+    const isMain = Backend.window.label === "main";
 
     switch (currentPlatform) {
         case "macos":
@@ -30,7 +29,7 @@ const titleBarHeight = (() => {
 })();
 
 async function toggleMaximize() {
-    const window = getCurrentWindow();
+    const window = Backend.window;
     await window.toggleMaximize();
     maximized.value = await window.isMaximized();
 }
@@ -51,7 +50,7 @@ const titleBarClasses = toRef(() => {
 });
 
 onMounted(async () => {
-    const window = getCurrentWindow();
+    const window = Backend.window;
     maximizable.value = await window.isMaximizable();
     minimizable.value = await window.isMinimizable();
     maximized.value = await window.isMaximized();
@@ -90,14 +89,14 @@ onMounted(async () => {
                     </div>
 
                     <div v-if="currentPlatform !== 'macos'" data-tauri-drag-region class="flex flex-row self-stretch items-stretch">
-                        <button v-if="minimizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="getCurrentWindow().minimize()">
+                        <button v-if="minimizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="Backend.window.minimize()">
                             <FontAwesome.WindowMinimize class="h-4 fill-white" />
                         </button>
                         <button v-if="maximizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="toggleMaximize()">
                             <FontAwesome.WindowRestore v-if="maximized" class="h-4 fill-white" />
                             <FontAwesome.Square v-else class="h-4 fill-white" />
                         </button>
-                        <button class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-red-500 transition" @click="getCurrentWindow().close()">
+                        <button class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-red-500 transition" @click="Backend.window.close()">
                             <FontAwesome.Xmark class="h-4 fill-white" />
                         </button>
                     </div>

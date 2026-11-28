@@ -1,11 +1,11 @@
 import { ModuleNamespace } from "vite/types/hot.js";
-import { EventBus } from "../stores/events";
+import { EventBus } from "@/stores/events";
 
-import en from "./messages/en.json";
-import ja from "./messages/ja.json";
-import zh_Hant from "./messages/zh-Hant.json";
+import en from "@/i18n/messages/en.json";
+import ja from "@/i18n/messages/ja.json";
+import zh_Hant from "@/i18n/messages/zh-Hant.json";
 import { createI18n } from "vue-i18n";
-import { ConfigStore } from "../stores/config.ts";
+import { ConfigStore } from "@/stores/config.ts";
 
 export const messages =  {
     "en-US": en,
@@ -73,9 +73,9 @@ if (import.meta.hot) {
     }
 
     import.meta.hot.accept([
-        "./messages/en.json",
-        "./messages/ja.json",
-        "./messages/zh-Hant.json",
+        "@/i18n/messages/en.json",
+        "@/i18n/messages/ja.json",
+        "@/i18n/messages/zh-Hant.json",
     ], ([en, ja, zh_Hant]) => {
         dispatchIfUpdated("en-US", en);
         dispatchIfUpdated("ja-JP", ja);

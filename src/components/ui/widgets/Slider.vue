@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Slider, SliderRootProps } from '@vuetify/v0';
-import { AppTooltip } from '../tooltip';
+import { Slider, SliderRootProps } from "@vuetify/v0";
+import { AppTooltip } from "../tooltip";
 
 const { min, max } = defineProps<SliderRootProps>();
 const modelValue = defineModel<number>();

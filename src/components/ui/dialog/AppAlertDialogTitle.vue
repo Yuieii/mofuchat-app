@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { AlertDialog } from '@vuetify/v0';
-import { useTheme } from '../../../composables';
+import { AlertDialog } from "@vuetify/v0";
+import { useTheme } from "@/composables";
 
 const { isLight } = useTheme();
 </script>

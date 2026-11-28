@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useTheme } from '../composables';
-import { ConfigStore } from '../stores/config';
-import TimerText from "./ui/widgets/TimerText.vue";
+import { computed } from "vue";
+import { useTheme } from "@/composables";
+import { ConfigStore } from "@/stores/config";
+import TimerText from "@/components/ui/widgets/TimerText.vue";
 
 interface StreamState {
     id: string;

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { h } from 'vue';
-import type { VNode } from 'vue';
-import { MofuEvent, MofuEventTypeLookup } from '../../stores/events';
-import EventConnection from './EventConnection.vue';
-import { ConfigStore, Service } from '../../stores/config.ts';
-import EventCommentCreated from './EventCommentCreated.vue';
-import EventRequireSignIn from './EventRequireSignIn.vue';
-import { useI18n } from 'vue-i18n';
+import { MofuEvent, MofuEventTypeLookup } from "@/stores/events";
+import { ConfigStore, Service } from "@/stores/config.ts";
+
+import { h, VNode } from "vue";
+import EventConnection from "./EventConnection.vue";
+import EventCommentCreated from "./EventCommentCreated.vue";
+import EventRequireSignIn from "./EventRequireSignIn.vue";
+import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
 

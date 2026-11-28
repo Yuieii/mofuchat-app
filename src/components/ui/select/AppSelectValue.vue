@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Select } from '@vuetify/v0';
+import { Select } from "@vuetify/v0";
 </script>
 
 <template>

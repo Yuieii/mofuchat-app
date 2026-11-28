@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Popover } from '@vuetify/v0';
-import { popoverCommonStyles } from '../menu/styles';
+import { Popover } from "@vuetify/v0";
+import { popoverCommonStyles } from "../menu/styles";
 
 const classes = [...popoverCommonStyles];
 </script>

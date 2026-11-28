@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Slider } from '@vuetify/v0';
+import { Slider } from "@vuetify/v0";
 
 const emit = defineEmits<{
     (e: "commit"): void;

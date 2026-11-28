@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Component } from 'vue';
-import type { IconVariant } from '../icons';
-import { useTheme } from '../../../composables';
+import type { Component } from "vue";
+import type { IconVariant } from "../icons";
+import { useTheme } from "@/composables";
 
 const { isLight } = useTheme();
 

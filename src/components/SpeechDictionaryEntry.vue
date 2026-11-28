@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { DragDropContext } from '@vuetify/v0';
-import { computed, onBeforeUnmount, ref, useTemplateRef, WritableComputedOptions } from 'vue';
-import { useDebouncedComputed, useTheme } from '../composables';
-import { AppPopover } from './ui/popover';
-import { FontAwesome } from './ui/icons';
-import { AppMenu } from './ui/menu';
-import { AppAlertDialog } from './ui/dialog';
-import Button from './ui/widgets/Button.vue';
-import { ConfigModel, ConfigStore, SpeechDictionary } from '../stores/config.ts';
-import { makeDictRef } from '../composables/config.ts';
+import { ConfigStore } from "@/stores/config.ts";
+
+import { computed, onBeforeUnmount, ref, useTemplateRef } from "vue";
+import { DragDropContext } from "@vuetify/v0";
+import { useTheme } from "@/composables";
+import { FontAwesome } from "@/components/ui/icons";
+import { AppAlertDialog } from "@/components/ui/dialog";
+import Button from "@/components/ui/widgets/Button.vue";
+import { makeDictRef } from "@/composables/config.ts";
 
 type Item = { value: [from: string, to: string], index: number };
 type Kinds = { type: "item", value: Item };

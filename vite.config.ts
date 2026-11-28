@@ -1,9 +1,9 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import svgLoader from "vite-svg-loader";
-// @ts-expect-error type error without @types/node package
 import process from "node:process";
 import { execSync } from "node:child_process";
+import path from "node:path";
 const host = process.env.TAURI_DEV_HOST;
 
 const svgTypesPlugin = () => ({
@@ -34,7 +34,7 @@ export default defineConfig(() => ({
 
   resolve: {
     alias: {
-      "@": "/src"
+      "@": path.resolve(__dirname, "src")
     }
   },
 

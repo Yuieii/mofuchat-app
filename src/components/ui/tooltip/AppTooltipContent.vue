@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Tooltip } from '@vuetify/v0';
+import { Tooltip } from "@vuetify/v0";
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Splitter } from '@vuetify/v0';
-import { provide, ref } from 'vue';
-import { Contexts } from '../../../context';
+import { Splitter } from "@vuetify/v0";
+import { provide, ref } from "vue";
+import { Contexts } from "@/context";
 
 const currentOrientation = ref<"horizontal" | "vertical">("vertical");
 provide(Contexts.splitterOrientation, currentOrientation);

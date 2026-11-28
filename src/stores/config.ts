@@ -1,11 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
 import { onMounted, onUnmounted, reactive, watch } from "vue";
-import { Log } from "../log";
-import { listen } from "@tauri-apps/api/event";
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { Log } from "@/log";
 import { useI18n } from "vue-i18n";
-import { fromBackendToJs } from "../i18n";
-import { EventBus } from "./events";
+import { fromBackendToJs } from "@/i18n";
+import { Backend, Commands } from "@/backend";
 
 export interface RGBColor {
     /** The red component ranged from 0 to 255. */
@@ -150,7 +147,7 @@ export const ConfigStore = reactive({
         this.isLoading = true;
 
         try {
-            const config = await invoke<Preferences>("get_prefs");
+            const config = await Commands.getPreferences();
             
             if (this.data == null) {
                 this.data = reactive(config);
@@ -169,24 +166,25 @@ export const ConfigStore = reactive({
         if (this.data === null) return;
         logger.warn("Saving config...");
         logger.log(this.data);
-        await invoke("set_prefs", { value: this.data });
+        await Commands.setPreferences(this.data);
     },
 });
 
 export function useConfig() {
-    const promise = listen("mofu://settings/invalidated", event => {
-        const commandLabel = event.payload;
-        const currentLabel = getCurrentWebviewWindow().label;
-        
+    function handleInvalidated(commandLabel: string) { 
+        const currentLabel = Backend.window.label;
+
         if (commandLabel != currentLabel) {
             console.log("Config invalidated, loading...");
             ConfigStore.loadConfig();
         }
-    });
+    }
+
+    Backend.addEventListener("mofu://settings/invalidated", handleInvalidated);
 
     const i18n = useI18n();
 
-    watch(() => ConfigStore.data, (newValue, oldValue) => {
+    watch(() => ConfigStore.data, () => {
         const lang = ConfigStore.config(c => c.config.app.lang);
         const oldLang = i18n.locale.value;
         if (lang && oldLang != lang) {
@@ -210,8 +208,7 @@ export function useConfig() {
     });
 
     onUnmounted(async () => { 
-        const unlisten = await promise;
-        unlisten();
+        Backend.removeEventListener("mofu://settings/invalidated", handleInvalidated);
     });
     
     return { loaded };

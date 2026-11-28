@@ -1,5 +1,5 @@
 import { h, type Component } from "vue";
-import { FontAwesomeComponentDefinitions } from "../../../types/fontawesome-icons";
+import { FontAwesomeComponentDefinitions } from "@/types/fontawesome-icons";
 
 export type IconVariant = "solid" | "regular";
 

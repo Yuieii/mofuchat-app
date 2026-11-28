@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import ServiceItem from './ServiceItem.vue';
-import StreamItem from './StreamItem.vue';
-import { useTheme } from '../composables/index.ts';
-import { useMofuAppEvents } from '../stores/events/index.ts';
-import { ConfigStore } from '../stores/config.ts';
+import { computed, ref, watch } from "vue";
+import StreamItem from "@/components/StreamItem.vue";
+import { useTheme } from "@/composables";
+import { useMofuAppEvents } from "@/stores/events";
+import { ConfigStore } from "@/stores/config.ts";
 
 const { isLight, theme, isAccentTheme } = useTheme();
 

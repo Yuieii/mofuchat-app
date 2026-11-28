@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Switch } from '@vuetify/v0';
-import { useTheme } from '../../../composables';
+import { Switch } from "@vuetify/v0";
+import { useTheme } from "@/composables";
 
 const { isLight } = useTheme();
 

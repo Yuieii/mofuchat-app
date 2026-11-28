@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, toRef, useTemplateRef, watch } from 'vue';
-import ServiceItem from './ServiceItem.vue';
-import { isNull, useDragDrop } from '@vuetify/v0';
-import { ConfigStore } from '../stores/config.ts';
-import type { Service } from '../stores/config.ts';
-import { useTheme } from '../composables/index.ts';
-import { FontAwesome } from './ui/icons/index.ts';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { AppTooltip } from './ui/tooltip/index.ts';
+import { ConfigStore, Service } from "@/stores/config.ts";
+import { Backend } from "@/backend";
+
+import { computed, onBeforeUnmount, toRef, useTemplateRef } from "vue";
+import ServiceItem from "@/components/ServiceItem.vue";
+import { isNull, useDragDrop } from "@vuetify/v0";
+import { useTheme } from "@/composables/index.ts";
+import { FontAwesome } from "@/components/ui/icons/index.ts";
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };
@@ -17,7 +16,7 @@ const { services } = defineProps<{
 }>();
 
 async function openUrlHelp() {
-    await openUrl("https://onecomme.com/docs/guide/urls/");
+    await Backend.openUrl("https://onecomme.com/docs/guide/urls/");
 }
 
 const wrap = useTemplateRef<HTMLElement>("wrap");

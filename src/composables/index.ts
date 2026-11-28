@@ -1,5 +1,5 @@
-import {computed, customRef, ref, toRef, watch} from "vue";
-import { ConfigStore, MofuWindowStyles } from "../stores/config";
+import { computed, customRef, ref, toRef, watch } from "vue";
+import { ConfigStore, MofuWindowStyles } from "@/stores/config";
 
 function getDarkMode() {
     // console.log("Query: dark mode:", ConfigStore.data );

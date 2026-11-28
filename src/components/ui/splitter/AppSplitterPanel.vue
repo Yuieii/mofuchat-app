@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Splitter, SplitterPanelProps } from '@vuetify/v0';
-import { useTheme } from '../../../composables';
+import { Splitter, SplitterPanelProps } from "@vuetify/v0";
+import { useTheme } from "@/composables";
 
 const { defaultSize, minSize, maxSize } = defineProps<SplitterPanelProps>();
 const { isLight } = useTheme();

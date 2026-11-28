@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { Button, Switch } from "./ui/widgets";
-import { FontAwesome } from "./ui/icons";
-import { AlertDialogActionEvent, DragDropContext } from "@vuetify/v0";
+import { Button, Switch } from "@/components/ui/widgets";
+import { FontAwesome } from "@/components/ui/icons";
+import { DragDropContext } from "@vuetify/v0";
 import { watch, onBeforeUnmount, useTemplateRef, ref, computed } from "vue";
-import type { Service } from "../stores/config";
-import { AppMenu } from "./ui/menu";
-import { AppPopover } from "./ui/popover";
-import ColorPicker from "./ui/widgets/ColorPicker.vue";
-import { ConfigStore } from "../stores/config";
-import { AppAlertDialog } from "./ui/dialog/index.ts";
-import { invoke } from "@tauri-apps/api/core";
-import { useDebouncedComputed, useTheme } from "../composables/index.ts";
-import { Commands } from "../commands.ts";
+import type { Service } from "@/stores/config";
+import { AppMenu } from "@/components/ui/menu";
+import { AppPopover } from "@/components/ui/popover";
+import ColorPicker from "@/components/ui/widgets/ColorPicker.vue";
+import { ConfigStore } from "@/stores/config";
+import { AppAlertDialog } from "@/components/ui/dialog/index.ts";
+import { useDebouncedComputed, useTheme } from "@/composables/index.ts";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { Commands } from "@/backend";
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };

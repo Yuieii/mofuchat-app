@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Menu } from '@vuetify/v0';
-import { FontAwesome } from '../icons';
-import { menuItemCommonStyles } from './styles';
-import { useTheme } from '../../../composables';
+import { Menu } from "@vuetify/v0";
+import { FontAwesome } from "../icons";
+import { menuItemCommonStyles } from "./styles";
+import { useTheme } from "@/composables";
 
 const { isLight } = useTheme();
 
