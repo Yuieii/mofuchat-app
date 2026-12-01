@@ -1,17 +1,22 @@
-import { defineConfig } from "vite";
+import { defineConfig, Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import svgLoader from "vite-svg-loader";
+import electron, { ElectronSimpleOptions } from "vite-plugin-electron/simple";
 import process from "node:process";
-import { execSync } from "node:child_process";
 import path from "node:path";
+import { execSync } from "node:child_process";
 const host = process.env.TAURI_DEV_HOST;
 
-const svgTypesPlugin = () => ({
+function defineVitePlugin(p: Plugin) {
+  return p;
+}
+
+const svgTypesPlugin = () => defineVitePlugin({
   name: "generate-svg-types",
   buildStart() {
     try {
       execSync("deno --allow-read --allow-write build/generate-svg-types.ts", { stdio: "inherit" });
-    } catch (ex) {
+    } catch (ex) { 
       console.error(ex);
     }
   },
@@ -28,9 +33,30 @@ const svgTypesPlugin = () => ({
   }
 });
 
+const electronOptions: ElectronSimpleOptions = {
+  main: {
+    entry: "src-electron/main.ts",
+    vite: {
+      base: "./",
+      plugins: [],
+    }
+  },
+  preload: {
+    input: "src-electron/preload.ts",
+    vite: {
+      base: "./",
+      plugins: []
+    }
+  },
+  renderer: {}
+};
+
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [vue(), svgLoader(), svgTypesPlugin()],
+  plugins: [
+    vue(), svgLoader(), svgTypesPlugin(),
+    // electron(electronOptions)
+  ],
 
   resolve: {
     alias: {

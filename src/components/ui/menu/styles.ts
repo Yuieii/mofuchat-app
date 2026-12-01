@@ -6,6 +6,9 @@ export const menuItemCommonStyles = [
     "hover:text-white", "hover:fill-white",
     "rounded-lg",
     "min-w-35",
+    "not-hover:focus:bg-accent-300",
+    "not-hover:focus:bg-accent-alpha-30",
+    "focus:outline-none",
 ];
 
 export const popoverCommonStyles = [
@@ -18,5 +21,7 @@ export const popoverCommonStyles = [
 
 export const menuContentCommonStyles = [
     ...popoverCommonStyles,
-    "flex-col", "gap-1", "p-1"
+    "flex-col", "gap-1", "p-1",
+    "focus:outline-accent-300",
+    "outline-accent-alpha-50",
 ];

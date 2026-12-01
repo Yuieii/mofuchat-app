@@ -38,6 +38,7 @@ export interface MofuEventTypeLookup {
     serviceDeactivated: { id: string };
     commentCreated: MofuComment;
     requiresSignIn: ServiceEvents.RequiresSignInPayload;
+    platformDisconnected: { platform: MofuServiceVariant };
 }
 
 export interface MofuServiceList { 
@@ -45,6 +46,11 @@ export interface MofuServiceList {
 }
 
 export type MofuServiceVariant = keyof MofuServiceList;
+
+export interface MofuBadge { 
+    url: string;
+    label: string;
+}
 
 export interface MofuCommentData {
     id: string;
@@ -54,7 +60,8 @@ export interface MofuCommentData {
     displayName: string;
     nickname: string;
     hasGift: boolean;
-    badges: { url: string, label: string }[];
+    userId: string;
+    badges: MofuBadge[];
     renderers: MofuCommentRenderer[];
     timestamp: string;
     replyCommentId?: string;
@@ -160,13 +167,15 @@ export namespace Twitch {
 
 type RewardType = "channelPoint" | "powerUp";
 
+export type MofuTwitchMessageEffects = "gigantified" | "simmer" | "rainbow-eclipse" | "cosmic-abyss";
+
 export interface MofuTwitchCommentData<R extends RewardType = RewardType> extends MofuCommentData {
     bits?: number;
     reward?: R extends "channelPoint" ? Twitch.Reward : Twitch.CustomPowerUp;
     redemption?: R extends "channelPoint" ? Twitch.Redemption : Twitch.PowerUpRedemption;
     /** @deprecated */
     origin: string;
-    effect?: "gigantified" | "simmer" | "rainbow-eclipse" | "cosmic-abyss";
+    effect?: MofuTwitchMessageEffects;
 }
 
 export interface MofuComment<
@@ -176,6 +185,7 @@ export interface MofuComment<
     service: KK;
     data: MofuServiceList[KK];
     color: RGBColor,
+    url: string;
     id: string;
 }
 
@@ -217,6 +227,6 @@ type MofuAppEventData<K> = K extends infer A
         : unknown
     : never;
 
-export type MofuAppEvent<K extends string = string> = Prettify<K extends any
+export type MofuAppEvent<K extends string = keyof MofuAppEventTypeLookup> = Prettify<K extends any
     ? { event: K, data: MofuAppEventData<K> }
     : { event: string, data: unknown }>;

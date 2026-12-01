@@ -1,11 +1,11 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { path } from "@tauri-apps/api";
 import { platform, version } from "@tauri-apps/plugin-os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 
-import { BackendType, IBackend, ICommands, IPath, IPlatformInformation, IWindow } from "./common";
+import { BackendType, IBackend, IBackendImpl, ICommands, IPath, IPlatformInformation, IWindow } from "./common";
 import { Preferences, Service } from "@/stores/config";
 import { MofuComment } from "@/stores/events";
 import { Unsafe } from "@/unsafe";
@@ -98,7 +98,15 @@ function onLog(payload: TauriLogPayload) {
     logHandler && logHandler(entry);
 }
 
-export const TauriBackend: IBackend = {
+export const TauriBackend: IBackendImpl = {
+    get supported(): boolean {
+        return isTauri();
+    },
+
+    get name() {
+        return "Tauri";
+    },
+
     get type(): BackendType {
         return "tauri";
     },
@@ -131,52 +139,15 @@ export const TauriBackend: IBackend = {
         await openPath(path);
     },
 
-    addEventListener(type: string, callback: (ev: any) => void): void {
-        const handlers = (() => {
-            if (!eventHandlers.has(type)) {
-                eventHandlers.set(type, []);
-            }
-            return eventHandlers.get(type)!;
-        })();
-
-        const unlistenPromise = listen(type, event => { 
+    addEventListener(type: string, callback: (ev: any) => void) {
+        const unlistenPromise = listen(type, event => {
             callback(event.payload);
         });
-
-        handlers.push({
-            callback,
-            unlisten: unlistenPromise
-        });
-    },
-
-    removeEventListener(type: string, callback: (...ev: any) => void): void {
-        const handlers = (() => {
-            if (!eventHandlers.has(type)) {
-                eventHandlers.set(type, []);
-            }
-            return eventHandlers.get(type)!;
-        })();
-
-        const index = handlers.findIndex(c => c.callback === callback);
-        if (index < 0) return;
-
-        const [{ unlisten }] = handlers.splice(index, 1);
-
-        (async () => { 
-            (await unlisten)();
-        })();
+        
+        return async () => (await unlistenPromise)();
     },
 
     addLogListener(callback) {
-        if (typeof logHandler !== "undefined") {
-            this.removeEventListener("log://log", onLog);
-        }
-        
-        logHandler = callback;
-        this.addEventListener("log://log", onLog);
+        return this.addEventListener("log://log", onLog);
     },
-
-    removeLogListener(callback) {
-        this.removeEventListener("log://log", onLog);
-    },
-}
+};

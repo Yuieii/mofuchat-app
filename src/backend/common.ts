@@ -2,7 +2,7 @@ import { LogEntry } from "@/plugins/logging";
 import { Preferences, Service } from "@/stores/config";
 import { MofuComment } from "@/stores/events";
 
-export type BackendType = "tauri" | "electron";
+export type BackendType = "tauri" | "electron" | "dummy";
 
 export type OSPlatform = "windows" | "macos";
 
@@ -43,8 +43,16 @@ export interface EventHandlerTypes {
     // "log://log": LogEntry,
 }
 
+export interface IBackendImpl extends IBackend { 
+    supported: boolean;
+}
+
+export type UnlistenTicket = () => void;
+
 export interface IBackend {
     type: BackendType;
+    name: string;
+    
     os: IPlatformInformation;
     commands: ICommands;
     window: IWindow;
@@ -53,12 +61,8 @@ export interface IBackend {
     openUrl(url: string): Promise<void>;
     openPath(path: string): Promise<void>;
 
-    addEventListener<K extends keyof EventHandlerTypes>(type: K, callback: (ev: EventHandlerTypes[K]) => void): void;
-    addEventListener<T>(type: string, callback: (ev: T) => void): void;
+    addEventListener<K extends keyof EventHandlerTypes>(type: K, callback: (ev: EventHandlerTypes[K]) => void): UnlistenTicket;
+    addEventListener<T>(type: string, callback: (ev: T) => void): UnlistenTicket;
 
-    removeEventListener<K extends keyof EventHandlerTypes>(type: K, callback: (ev: EventHandlerTypes[K]) => void): void;
-    removeEventListener<T>(type: string, callback: (ev: T) => void): void;
-
-    addLogListener(callback: (entry: LogEntry) => void): void;
-    removeLogListener(callback: (entry: LogEntry) => void): void;
+    addLogListener(callback: (entry: LogEntry) => void): UnlistenTicket;
 }

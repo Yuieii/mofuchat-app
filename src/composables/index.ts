@@ -47,8 +47,8 @@ export function useDebouncedComputed<T>(value: { get(): T, set(value: T): void }
             temp = newValue;
             trigger();
 
-            clearTimeout(timeout);
-            timeout = setTimeout(() => {
+            window.clearTimeout(timeout);
+            timeout = window.setTimeout(() => {
                 value.set(newValue);
                 timeout = undefined;
                 trigger();
@@ -66,8 +66,8 @@ export function useDebouncedRefNoTemp<T>(value: T, delay: number = 1000) {
             return value;
         },
         set(newValue: T) {
-            clearTimeout(timeout);
-            timeout = setTimeout(() => {
+            window.clearTimeout(timeout);
+            timeout = window.setTimeout(() => {
                 value = newValue;
                 trigger();
             }, delay);
@@ -92,8 +92,8 @@ export function useDebouncedRef<T>(value: T, delay: number = 1000) {
             temp = newValue;
             trigger();
 
-            clearTimeout(timeout);
-            timeout = setTimeout(() => {
+            window.clearTimeout(timeout);
+            timeout = window.setTimeout(() => {
                 value = newValue;
                 timeout = undefined;
                 trigger();

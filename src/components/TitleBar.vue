@@ -5,6 +5,8 @@ import { useTheme } from "@/composables/index.ts";
 import { Backend } from "@/backend/index.ts";
 
 import { onMounted, ref, toRef } from "vue";
+import ZStack from "./ui/view/ZStack.vue";
+import HStack from "./ui/view/HStack.vue";
 
 const { title } = defineProps<{
     title?: string,
@@ -58,19 +60,19 @@ onMounted(async () => {
 </script>
 
 <template>
-    <header data-tauri-drag-region class="shrink-0 flex flex-col text-white" :class="titleBarClasses" >
+    <header data-tauri-drag-region class="shrink-0 flex flex-col text-white self-stretch" :class="titleBarClasses" >
         <!-- Title bar-->
-        <div class="relative flex flex-col items-stretch text-[95%]" :style="{ height: titleBarHeight }">
-            <div data-tauri-drag-region class="flex flex-row h-full items-center justify-center absolute"> 
+        <ZStack alignment="topLeading" class="relative flex flex-col items-stretch text-[95%]" :style="{ height: titleBarHeight }">
+            <HStack alignment="center" data-tauri-drag-region class="h-full justify-center"> 
                 <!-- Title bar center, floating on top -->
                 <div data-tauri-drag-region class="flex flex-row w-screen items-center justify-center grow">
                     <span data-tauri-drag-region class="opacity-50 text-[85%] leading-[1] text-center font-black">
                         <slot name="title">{{ title ?? PRODUCT_NAME }}</slot>
                     </span>
                 </div>
-            </div>
+            </HStack>
 
-            <div data-tauri-drag-region class="z-1 flex flex-row h-full items-center justify-between">
+            <HStack alignment="center" data-tauri-drag-region class="z-1 h-full w-screen justify-between">
                 <div data-tauri-drag-region class="flex flex-row px-3 self-stretch items-center gap-2">
                     <!-- Title bar left side -->
                     <div v-if="currentPlatform === 'macos'" data-tauri-drag-region class="opacity-0 flex flex-row items-stretch px-2 bg-green-500">
@@ -101,8 +103,8 @@ onMounted(async () => {
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
+            </HStack>
+        </ZStack>
 
         <div>
             <slot />

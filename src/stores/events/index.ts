@@ -65,10 +65,10 @@ export function useMofuAppEvents() {
         eventBus.dispatch(event.event, event.data);
     }
 
-    Backend.addEventListener<MofuAppEvent>("mofu://app/event", handleAppEvent);
+    const unlisten = Backend.addEventListener<MofuAppEvent>("mofu://app/event", handleAppEvent);
 
     onUnmounted(() => {
-        Backend.removeEventListener("mofu://app/event", handleAppEvent);
+        unlisten();
     });
 
     return { eventBus };
@@ -159,10 +159,10 @@ export function useMofuServiceEvents() {
         }
     }
 
-    Backend.addEventListener("mofu://services/event", handleServiceEvent);
+    const unlisten = Backend.addEventListener("mofu://services/event", handleServiceEvent);
 
     onUnmounted(() => {
-        Backend.removeEventListener("mofu://services/event", handleServiceEvent);
+        unlisten();
     });
 }
 

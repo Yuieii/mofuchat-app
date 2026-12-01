@@ -127,5 +127,11 @@ export const Utils = {
         // }
 
         // return result.join("");
+    },
+
+    delay(millis: number): Promise<void> {
+        return new Promise(resolve => {
+            setTimeout(resolve, millis);
+        });
     }
 };

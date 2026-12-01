@@ -31,7 +31,9 @@ function getClasses() {
 </script>
 
 <template>
-    <Menu.Item :class="getClasses()" v-bind="$attrs">
+    <Menu.Item :class="getClasses()" v-bind="$attrs"
+        @keydown.enter="$emit('click')"
+        @keydown.space="$emit('click')">
         <slot />
     </Menu.Item>
 </template>

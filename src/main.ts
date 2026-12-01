@@ -1,7 +1,8 @@
-import App from "./App.vue";
-import Settings from "./Settings.vue";
+import App from "@/pages/App.vue";
+import Settings from "@/pages/Settings.vue";
+import Logs from "@/pages/Logs.vue";
+import WidgetGallery from "./pages/WidgetGallery.vue";
 import { bootstrap } from "./bootstrap.ts";
-import Logs from "./Logs.vue";
 
 const component = (() => {
     switch (location.pathname) {

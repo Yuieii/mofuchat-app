@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { makeConfigRef, makeDictRef } from "@/composables/config.ts";
+import { ConfigModel, ConfigStore, SpeechDictionary, useConfig } from "@/stores/config.ts";
+import { fromBackendToJs, fromJsToBackend } from "@/i18n/index.ts";
+import { Backend } from "@/backend";
+
 import { computed, ref, TransitionGroup, watch, WatchHandle, WatchSource } from "vue";
-import "@/assets/scss/style.scss";
+import { useI18n } from "vue-i18n";
 
 import TitleBar from "@/components/TitleBar.vue";
 import { AppSelect } from "@/components/ui/select/index.ts";
@@ -8,14 +13,13 @@ import Slider from "@/components/ui/widgets/Slider.vue";
 import SettingsGroup from "@/components/ui/settings/SettingsGroup.vue";
 import SettingsItem from "@/components/ui/settings/SettingsItem.vue";
 import Switch from "@/components/ui/widgets/Switch.vue";
-import { ConfigModel, ConfigStore, SpeechDictionary, useConfig } from "@/stores/config.ts";
 import SettingsPage from "@/components/ui/settings/SettingsPage.vue";
 import { useAccentStyle, useTheme, useWindowStyling } from "@/composables/index.ts";
-import { fromBackendToJs, fromJsToBackend } from "@/i18n/index.ts";
-import { useI18n } from "vue-i18n";
-import SpeechDictionaryList from "./components/SpeechDictionaryList.vue";
-import { makeConfigRef, makeDictRef } from "@/composables/config.ts";
-import { Backend } from "./backend/index.ts";
+import SpeechDictionaryList from "@/components/SpeechDictionaryList.vue";
+
+import "@/assets/scss/style.scss";
+import HStack from "@/components/ui/view/HStack.vue";
+import VStack from "@/components/ui/view/VStack.vue";
 
 const i18n = useI18n();
 
@@ -98,7 +102,7 @@ const visualStyles: VisualStyle[] = (() => {
         { id: "acrylic", platform: ["windows"], requirement: () => parseInt(version.split(".")[0]) >= 10 },
         { id: "mica", platform: ["windows"], requirement: isWindows11 },
         { id: "vibrancy", platform: ["macos"] },
-        { id: "glass", platform: ["macos"], requirement: () => parseInt(version.split(".")[0]) >= 26 },
+        { id: "glass", platform: ["macos"], requirement: () => Backend.type === "tauri" && parseInt(version.split(".")[0]) >= 26 },
     ].filter(c => c.platform.includes(platform) && (!c.requirement || c.requirement()));
 })();
 
@@ -351,22 +355,20 @@ useConfig();
             </div>
         </TitleBar>
 
-        <!-- MARK: Title bar -->
-
-        <main class="@container-[inline-size] w-full flex flex-row grow items-stretch basis-full min-h-0 min-w-0 mx-auto" :class="maxWSize">
+        <HStack grow class="@container-[inline-size] w-full basis-full min-h-0 min-w-0 mx-auto" :class="maxWSize">
             <!-- MARK: Tab sidebar -->
-            <div class="flex flex-col h-full max-h-full overflow-x-hidden overflow-y-auto w-[33cqi] border-r-1 border-[#0002]">
-                <div class="flex flex-col gap-1 p-3">
+            <VStack class="h-full max-h-full overflow-x-hidden overflow-y-auto w-[33cqi] border-r-1 border-[#0002]">
+                <VStack class="gap-1 p-3">
                     <template v-for="(tab, index) in tabs" :key="index">
                         <div :class="index == tabIndex ? activeTabClasses : inactiveTabClasses" @click="tabIndex = index">
                             {{ $t(`settings.categories.${tabs[index].translationKey}`) }}
                         </div>
                     </template>
-                </div>
-            </div>
+                </VStack>
+            </VStack>
 
             <!-- MARK: Tab content -->
-            <div class="grow relative flex flex-col h-full items-stretch max-h-full overflow-x-hidden overflow-y-auto">
+            <VStack grow class="shrink! relative h-full max-h-full overflow-x-hidden overflow-y-auto">
                 <TransitionGroup name="tab-content">
                     <!-- MARK: Tab: Speech -->
                     <SettingsPage v-if="tabKey === 'speech'" key="speech">
@@ -392,13 +394,13 @@ useConfig();
 
                         <SettingsGroup>
                             <SettingsItem :label="$t('settings.speech.volume')">
-                                <Slider :min="0" :max="1" :step="0.01" v-model="speechVolume" class="grow" />
+                                <Slider :min="0" :max="1" :step="0.01" v-model="speechVolume" class="w-full" />
                             </SettingsItem>
                             <SettingsItem :label="$t('settings.speech.rate')">
-                                <Slider :min="0" :max="10" :step="0.1" v-model="speechRate" class="grow" />
+                                <Slider :min="0" :max="10" :step="0.1" v-model="speechRate" class="w-full" />
                             </SettingsItem>
                             <SettingsItem :label="$t('settings.speech.pitch')">
-                                <Slider :min="0" :max="2" :step="0.1" v-model="speechPitch" class="grow" />
+                                <Slider :min="0" :max="2" :step="0.1" v-model="speechPitch" class="w-full" />
                             </SettingsItem>
                         </SettingsGroup>
 
@@ -511,7 +513,7 @@ useConfig();
                         </SettingsGroup>
                     </SettingsPage>
                 </TransitionGroup>
-            </div>
-        </main>
+            </VStack>
+        </HStack>
     </div>
 </template>

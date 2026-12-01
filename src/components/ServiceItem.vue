@@ -10,8 +10,7 @@ import ColorPicker from "@/components/ui/widgets/ColorPicker.vue";
 import { ConfigStore } from "@/stores/config";
 import { AppAlertDialog } from "@/components/ui/dialog/index.ts";
 import { useDebouncedComputed, useTheme } from "@/composables/index.ts";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { Commands } from "@/backend";
+import { Backend, Commands } from "@/backend";
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };
@@ -50,7 +49,7 @@ function getHex() {
 }
 
 function openInBrowser() {
-    openUrl(item.url);
+    Backend.openUrl(item.url);
 }
 
 const toBeDeleted = ref(false);
@@ -184,8 +183,8 @@ onBeforeUnmount(() => ticket.unregister());
         <div class="border-[#0002] flex flex-row items-center px-3 pl-5 gap-3">
             <span ref="el" class="px-1"><FontAwesome.GripVertical class="fill-accent-300 h-4" /></span>
             <AppPopover.Root>
-                <AppPopover.Activator class="inline-flex">
-                    <span class="rounded-sm aspect-square w-5 my-2 hover:scale-[1.1] transition cursor-pointer" :style="{ background: getHex() }"></span>
+                <AppPopover.Activator class="inline-flex group outline-none">
+                    <span class="rounded-sm aspect-square w-5 my-2 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50" :style="{ background: getHex() }"></span>
                 </AppPopover.Activator>
 
                 <AppPopover.Content class="rounded-3xl!">

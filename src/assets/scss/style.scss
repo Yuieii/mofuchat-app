@@ -182,6 +182,7 @@ $-property-map: (
     "shadow": "--tw-shadow-color",
     "drop-shadow": "--tw-drop-shadow-color",
     "border": "border-color",
+    "outline": "outline-color",
 );
 
 :root {
@@ -299,4 +300,14 @@ $-property-map: (
 
     --color-rainbow-eclipse: conic-gradient(#b23ff8, #3cc890, #38a7ca, #b23ff8);
     --color-cosmic-abyss: conic-gradient(#b23ff8, #c83cc6, #bbb1ff, #b23ff8);
+}
+
+[data-tauri-drag-region] {
+    -webkit-app-region: drag;
+
+    *:not([data-tauri-drag-region]) {
+        @include utilities.selector-for-all-nested  {
+            -webkit-app-region: no-drag;
+        }
+    }
 }

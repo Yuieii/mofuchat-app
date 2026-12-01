@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Select } from "@vuetify/v0";
+import { Select, SelectContentProps } from "@vuetify/v0";
 import { useTheme } from "@/composables";
 
 const { isLight } = useTheme();
+
+// const {  } = defineProps<SelectContentProps>();
 </script>
 
 <template>

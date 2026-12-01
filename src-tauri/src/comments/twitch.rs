@@ -11,6 +11,45 @@ pub enum MessageEffect {
     Gigantified,
 }
 
+/*
+    interface CommentResponse extends BaseResponse {
+        bits?: string;
+        price?: number;
+        unit?: string;
+        paidText?: string;
+        colors?: Colors;
+        turbo?: string;
+        flags?: string;
+        animationId?: string;
+        mod?: string;
+        subscriber?: '0' | '1';
+        isModerator: boolean;
+        reward?: Twitch.Reward;
+        isChannelPoint?: boolean;
+        screenName: string;
+        giftReceivers?: SponsorshipGiftReceivers[];
+        origin?: string;
+    }
+*/
+
+#[derive(Debug, Clone)]
+pub enum SubscriberState {
+    NotSubscribed,
+    Subscribed,
+}
+
+impl Serialize for SubscriberState {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer
+    {
+        match self {
+            SubscriberState::NotSubscribed => serializer.serialize_str("0"),
+            SubscriberState::Subscribed => serializer.serialize_str("1"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -19,6 +58,8 @@ pub struct TwitchCommentData {
     pub base: CommonCommentData,
     /// Exists for compatibility with OneComme.
     pub origin: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subscriber: Option<SubscriberState>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bits: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -61,6 +102,7 @@ impl Default for TwitchCommentData {
             origin: "".into(),
             base: Default::default(),
             bits: None,
+            subscriber: None,
             reward: None,
             redemption: None,
             effect: None,

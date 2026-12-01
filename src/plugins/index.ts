@@ -1,7 +1,7 @@
 import { definePlugin } from "./common";
 import { createLogging } from "./logging";
 import { useAppI18n } from "../i18n";
-import { platform } from "@tauri-apps/plugin-os";
+import { Backend } from "@/backend";
 
 export default definePlugin({
     install(app, ...options) {
@@ -10,7 +10,7 @@ export default definePlugin({
         });
 
         document.addEventListener("keydown", e => {
-            const modifier = platform() === "macos" ? "Meta" : "Control";
+            const modifier = Backend.os.platform === "macos" ? "Meta" : "Control";
             if (e.code == "KeyR" && e.getModifierState(modifier)) {
                 location.href = location.href;
             }

@@ -99,7 +99,7 @@ function getProcessedComment(comment: MofuComment) {
 <template>
     <div class="flex flex-col mx-2 my-1 text-accent-700 fill-accent-700 dark:text-accent-100 dark:fill-accent-100">
         <!-- Reply container -->
-        <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-[#f7ebf144] dark:bg-accent-800 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-accent-200 dark:border-accent-700 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
+        <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-800 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-accent-200 dark:border-accent-700 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
             <div class="shrink-0">
                 <FontAwesome.Reply class="h-4" />
             </div>
@@ -126,11 +126,11 @@ function getProcessedComment(comment: MofuComment) {
         <div class="relative" :id="`mofu-comment-${comment.data.id}`">
             <!-- Back layer -->
             <div
-                class="absolute -inset-1 -z-[1000] rounded-xl overflow-hidden blur-[0.66em] before:content-[] before:block before:w-screen before:h-screen"
+                class="absolute -inset-2 -z-[1000] rounded-xl overflow-hidden blur-[0.33em] before:content-[] before:block before:w-screen before:h-screen"
                 :class="(comment.data.effect && comment.data.effect !== 'gigantified') ? `before:absolute before:left-[50%] before:top-[50%] before:animate-rainbow-eclipse before:bg-(image:--color-${comment.data.effect})` : ''">
             </div>
             <!-- Front layer -->
-            <div class="z-2 shrink-0 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-700 dark:bg-accent-alpha-70 rounded-l-lg rounded-xl items-stretch border-1 border-accent-200 dark:border-accent-600 overflow-hidden">
+            <div class="z-2 shrink-0 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-700 dark:bg-accent-alpha-70 rounded-l-lg rounded-xl items-stretch border-1 border-accent-200 dark:border-accent-600 overflow-hidden backdrop-saturate-200">
                 <div class="shrink-0 w-1.5" :style="{ background: serviceCssColor() }"></div>
 
                 <div class="grow flex flex-row gap-3 items-start px-3 py-2">

@@ -1,0 +1,108 @@
+import { ipcRenderer, shell } from "electron";
+import { BackendType, IBackendImpl, ICommands, IPath, IPlatformInformation, IWindow } from "./common";
+import { Service, Preferences } from "@/stores/config";
+
+const Commands: ICommands = {
+    getPreferences() {
+        return ipcRenderer.invoke("mofu://commands/get-prefs");
+    },
+    setPreferences(prefs: Preferences) {
+        return ipcRenderer.invoke("mofu://commands/set-prefs", JSON.parse(JSON.stringify(prefs)));
+    },
+    checkSupportsUrl(service: Service) {
+        return ipcRenderer.invoke("mofu://commands/check-supports-url", JSON.parse(JSON.stringify(service)));
+    },
+    fetchCommentsFromMemory() {
+        return ipcRenderer.invoke("mofu://commands/fetch-comments-from-memory");
+    },
+    toggleChannel(serviceId) {
+        return ipcRenderer.invoke("mofu://commands/toggle-channel", serviceId);
+    },
+    deleteComment(id) {
+        return ipcRenderer.invoke("mofu://commands/delete-comment", id);
+    },
+    openSettingsWindow() {
+        return ipcRenderer.invoke("mofu://commands/open-settings-window");
+    },
+    openLogsWindow() {
+        return ipcRenderer.invoke("mofu://commands/open-logs-window");
+    },
+};
+
+const eventHandlerMap = new Map<Function, (event: Electron.IpcRendererEvent, payload: any) => void>();
+
+export const ElectronBackend: IBackendImpl = {
+    get supported() {
+        return typeof ipcRenderer !== "undefined";
+    },
+
+    get name() { 
+        return "Electron";
+    },
+
+    get type(): BackendType {
+        return "electron";
+    },
+
+    get os(): IPlatformInformation { 
+        return { platform: "macos", version: "26" };
+    },
+
+    get commands() {
+        return Commands;
+    },
+
+    get window(): IWindow {
+        return {
+            label: process.argv.map(c => c.split("--mofu-window-label=")[1]).find(c => c)!,
+
+            isMaximizable() {
+                return Promise.resolve(true);
+            },
+            isMinimizable() {
+                return Promise.resolve(true);
+            },
+            toggleMaximize() {
+                return Promise.resolve();
+            },
+            isMaximized() {
+                return Promise.resolve(false);
+            },
+            minimize() {
+                return Promise.resolve();
+            },
+            close() {
+                return Promise.resolve();
+            },
+        };
+    },
+
+    addEventListener(type: string, callback: (ev: any) => void) { 
+        const fn = (event: Electron.IpcRendererEvent, payload: any) => {
+            callback(payload);
+        };
+
+        ipcRenderer.on(type, fn);
+        return () => ipcRenderer.off(type, fn);
+    },
+
+    get path(): IPath {
+        return {
+            async appDataDir(): Promise<string> {
+                return "";
+            }
+        };
+    },
+
+    async openUrl(url) {
+        shell.openExternal(url);
+    },
+
+    async openPath(path) {
+        
+    },
+
+    addLogListener(callback) {
+        return () => { }
+    }
+};

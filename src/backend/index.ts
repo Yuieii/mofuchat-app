@@ -1,10 +1,20 @@
-import { IBackend, ICommands } from "./common";
+import { IBackend } from "./common";
+import { DummyBackend } from "./dummy";
+import { Log } from "@/log";
 import { TauriBackend } from "./tauri";
 
-const backend = TauriBackend;
+const backend: IBackend = await (async () => {
+    // @ts-ignore
+    const { ElectronBackend } = window.electronAPI ? await import("./electron") : { ElectronBackend: null };
+
+    const logger = Log.createLogger("Adapter");
+    const result = [TauriBackend, ElectronBackend, DummyBackend].find(b => b && b.supported)!;
+    logger.log("Using backend: " + result.name);
+    return result;
+})();
 
 function proxy<T extends object>(fn: () => T): T {
-    return new Proxy<T>({} as T, {
+    return new Proxy<T>(fn(), {
         get(target, p, receiver) { 
             // @ts-ignore
             return fn()[p];

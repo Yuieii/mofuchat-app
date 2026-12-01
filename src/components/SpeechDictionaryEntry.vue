@@ -8,6 +8,7 @@ import { FontAwesome } from "@/components/ui/icons";
 import { AppAlertDialog } from "@/components/ui/dialog";
 import Button from "@/components/ui/widgets/Button.vue";
 import { makeDictRef } from "@/composables/config.ts";
+import HStack from "./ui/view/HStack.vue";
 
 type Item = { value: [from: string, to: string], index: number };
 type Kinds = { type: "item", value: Item };
@@ -119,7 +120,7 @@ onBeforeUnmount(() => ticket.unregister());
             <input :class="[textColor, 'text-sm', 'grow', 'px-3 py-2 leading-[1]', 'outline-none']" v-model="toText" />
         </div>
         <div class="border-[#0002] grid grid-cols-subgrid col-span-1">
-            <div class="flex flex-row justify-center items-center gap-3 px-3">
+            <HStack alignment="center" class="justify-center gap-3 px-3">
                 <!-- <Button disabled>
                   <FontAwesome.Comments class="h-4 fill-white" />
                 </Button> -->
@@ -147,7 +148,7 @@ onBeforeUnmount(() => ticket.unregister());
                         </AppAlertDialog.ActionBar>
                     </AppAlertDialog.Content>
                 </AppAlertDialog.Root>
-            </div>
+            </HStack>
         </div>
     </div>
 </template>

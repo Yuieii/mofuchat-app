@@ -90,10 +90,10 @@ export function createLogging() {
                 logger.log(entry.message);
             }
 
-            Backend.addLogListener(handleLog);
+            const unlisten = Backend.addLogListener(handleLog);
 
             app.onUnmount(() => {
-                Backend.removeLogListener(handleLog);
+                unlisten();
             });
         },
     });

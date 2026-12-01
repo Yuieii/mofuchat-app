@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import "@/assets/scss/style.scss";
-
 import { PRODUCT_NAME, PRODUCT_VERSION } from "@/constants.ts";
 import { ConfigStore, useConfig } from "@/stores/config.ts";
 import { Log } from "@/log.ts";
 import { Backend, Commands } from "@/backend";
 import { Utils } from "@/utils.ts";
+import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
 
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useAccentStyle, useTheme, useWindowStyling } from "@/composables/index.ts";
 
 import { AppSplitter } from "@/components/ui/splitter/index.ts";
@@ -19,8 +18,12 @@ import Button from "@/components/ui/widgets/Button.vue";
 import { AppMenu } from "@/components/ui/menu/index.ts";
 import { FontAwesome } from "@/components/ui/icons/index.ts";
 import { AppTooltip } from "@/components/ui/tooltip/index.ts";
-import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
 import NamedPanel from "@/components/ui/NamedPanel.vue";
+import { AppAlertDialog } from "../components/ui/dialog";
+
+import "@/assets/scss/style.scss";
+import VStack from "@/components/ui/view/VStack.vue";
+import HStack from "@/components/ui/view/HStack.vue";
 
 useMofuServiceEvents();
 
@@ -106,10 +109,12 @@ const commentsCount = computed(() => {
     const comments = EventStore.events.filter(ev => ev.event === "commentCreated");
     return comments.length;
 });
+
+const aboutDialogOpen = ref(false);
 </script>
 
 <template>
-    <div class="flex flex-col min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" 
+    <VStack alignment="leading" class="min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" 
         :class="defaultBackground"
         :style="accentStyle">
         <TitleBar :title="`${PRODUCT_NAME} ${PRODUCT_VERSION}`">
@@ -119,11 +124,11 @@ const commentsCount = computed(() => {
             </template>
 
             <template #left>
-                <div class="divide-x-1 shrink-0 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none overflow-hidden">
-                    <AppTooltip.Root class="border-accent-400" position-area="bottom">
+                <HStack alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
+                    <AppTooltip.Root class="group border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
                             <button
-                                class="px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                                class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
                                 @click="createNewService()">
                                 <FontAwesome.Plus class="h-4" />
                             </button>
@@ -132,15 +137,15 @@ const commentsCount = computed(() => {
                               <span>{{ $t("general.actions.add") }}</span>
                           </AppTooltip.Content>
                     </AppTooltip.Root>
-                </div>
+                </HStack>
                 <!-- <Button @click="createNewService()">{{ $t("general.actions.add") }}</Button> -->
             </template>
 
             <template #right>
-                <div class="divide-x-1 shrink-0 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none overflow-hidden">
-                    <!-- <AppTooltip.Root class="border-accent-400" position-area="bottom">
+                <HStack alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
+                    <AppTooltip.Root class="group border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
-                            <button class="px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
+                            <button class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
                                 <FontAwesome.AddressBook class="h-4" />
                             </button>
                         </AppTooltip.Activator>
@@ -148,20 +153,20 @@ const commentsCount = computed(() => {
                             <span>{{ $t("actions.viewersList") }}</span>
                         </AppTooltip.Content>
                     </AppTooltip.Root>
-                    <AppTooltip.Root class="border-accent-400" position-area="bottom">
+                    <AppTooltip.Root class="group border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
-                            <button class="px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
+                            <button class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
                                 <FontAwesome.CircleStop class="h-4" />
                             </button>
                         </AppTooltip.Activator>
                         <AppTooltip.Content>
                             <span>{{ $t("actions.stopSpeech") }}</span>
                         </AppTooltip.Content>
-                    </AppTooltip.Root> -->
-                    <AppTooltip.Root class="border-accent-400" position-area="bottom">
+                    </AppTooltip.Root>
+                    <AppTooltip.Root class="group border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
                             <button 
-                                class="px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                                class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
                                 @click="clearComments()">
                                 <FontAwesome.Trash class="h-4" />
                             </button>
@@ -170,7 +175,7 @@ const commentsCount = computed(() => {
                             <span>{{ $t("actions.clearComments") }}</span>
                         </AppTooltip.Content>
                     </AppTooltip.Root>
-                </div>
+                </HStack>
 
                 <AppMenu.Root>
                     <AppMenu.Activator>
@@ -202,7 +207,7 @@ const commentsCount = computed(() => {
                             <AppMenu.SubActivator>{{ $t("general.others") }}</AppMenu.SubActivator>
 
                             <AppMenu.SubContent position-area="left span-bottom">
-                                <AppMenu.Item>{{ $t("menu.main.others.about") }}</AppMenu.Item>
+                                <AppMenu.Item @click="aboutDialogOpen = true">{{ $t("menu.main.others.about") }}</AppMenu.Item>
                                 <AppMenu.Item @click="openDebugLogs()">{{ $t("menu.main.others.debugLogs") }}</AppMenu.Item>
                             </AppMenu.SubContent>
                         </AppMenu.Sub>
@@ -211,72 +216,82 @@ const commentsCount = computed(() => {
             </template>
         </TitleBar>
 
-        <main class="flex flex-col grow min-h-0 min-w-0 max-w-screen">
-            <div class="flex flex-row grow min-w-0 min-h-0">
-                <div class="flex flex-col grow min-w-0 min-h-0">
+        <AppAlertDialog.Root v-model="aboutDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Title>{{ $t("menu.main.others.about") }}</AppAlertDialog.Title>
+                    <AppAlertDialog.Description>
+                        <VStack alignment="leading" class="min-w-[33vw]">
+                            <span class="text-xs">Frontend Version</span>
+                            <span class="text-lg font-black">{{ PRODUCT_VERSION }}</span>
+                            <span class="text-xs">Backend Version</span>
+                            <span class="text-lg font-black">{{ PRODUCT_VERSION }}</span>
+                            <span class="text-xs">Backend</span>
+                            <span class="text-lg font-black">{{ Backend.name }}</span>
+                        </VStack>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+                <AppAlertDialog.Close />
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
 
-                    <AppSplitter.Root class="p-1" orientation="vertical">
-                        <AppSplitter.Panel :default-size="28" :min-size="10">
-                            <ServiceList :services="ConfigStore.config(c => c.services) ?? []" />
-                        </AppSplitter.Panel>
+        <VStack alignment="leading" grow class="shrink! min-h-0 min-w-0 max-w-screen">
+            <AppSplitter.Root class="p-1" orientation="vertical">
+                <AppSplitter.Panel :default-size="28" :min-size="10">
+                    <ServiceList :services="ConfigStore.config(c => c.services) ?? []" />
+                </AppSplitter.Panel>
 
-                        <AppSplitter.Handle />
+                <AppSplitter.Handle />
 
-                        <AppSplitter.Panel :default-size="50" :min-size="10">
+                <AppSplitter.Panel :default-size="50" :min-size="10">
 
-                            <AppSplitter.Root class="h-full" orientation="horizontal">
-                                <AppSplitter.Panel :default-size="50" :min-size="30">
-                                    <NamedPanel :heading="$t('events.heading') + ` (${$n(commentsCount)})`">
-                                        <EventsView :items="allEvents" />
-                                    </NamedPanel>
-                                </AppSplitter.Panel>
-                                
-                                <AppSplitter.Handle />
-
-                                <AppSplitter.Panel :default-size="50" :min-size="30">
-                                    <NamedPanel :heading="$t('services.gifts.heading')">
-                                        <AppSplitter.Root class="h-full mr-2" orientation="horizontal">
-                                            <AppSplitter.Panel :default-size="50" :min-size="20">
-                                                <div class="flex flex-row min-w-0 max-h-full h-full">
-                                                    <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
-                                                        <EventsView :items="giftEvents" />
-                                                    </div>
-                                                </div>
-                                            </AppSplitter.Panel>
-                                            <AppSplitter.Handle />
-                                            <AppSplitter.Panel :default-size="50" :min-size="20">
-                                                <div class="flex flex-row min-w-0 max-h-full h-full">
-                                                    <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
-                                                        <EventsView :items="redemptionsEvents" />
-                                                    </div>
-                                                </div>
-                                            </AppSplitter.Panel>
-                                        </AppSplitter.Root>
-                                    </NamedPanel>
-                                </AppSplitter.Panel>
-                            </AppSplitter.Root>
-
+                    <AppSplitter.Root class="h-full" orientation="horizontal">
+                        <AppSplitter.Panel :default-size="50" :min-size="30">
+                            <NamedPanel :heading="$t('events.heading') + ` (${$n(commentsCount)})`">
+                                <EventsView :items="allEvents" />
+                            </NamedPanel>
                         </AppSplitter.Panel>
                         
                         <AppSplitter.Handle />
 
-                        <AppSplitter.Panel :default-size="20" :min-size="10">
-                            <div class="flex flex-col w-full h-full max-w-full max-h-full">
-                                <div class="hidden flex flex-row justify-between items-center shrink-0 rounded-t-lg bg-white backdrop-blur-xl z-1 border-b-1 border-b-[#0003]">
-                                    <span class="text-accent-400 text-sm px-3 py-2">禮物/超級留言</span>
-                                    <div class="text-accent-400 text-sm px-3 py-2">Tools</div>
-                                </div>
-                                <div class="grow flex flex-row overflow-y-hidden min-h-0">
-                                    <div class="flex flex-row max-h-full min-h-0">
-                                        <StreamList />
-                                    </div>
-                                </div>
-                            </div>
+                        <AppSplitter.Panel :default-size="50" :min-size="30">
+                            <NamedPanel :heading="$t('services.gifts.heading')">
+                                <AppSplitter.Root class="h-full mr-2" orientation="horizontal">
+                                    <AppSplitter.Panel :default-size="50" :min-size="20">
+                                        <div class="flex flex-row min-w-0 max-h-full h-full">
+                                            <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
+                                                <EventsView :items="giftEvents" />
+                                            </div>
+                                        </div>
+                                    </AppSplitter.Panel>
+                                    <AppSplitter.Handle />
+                                    <AppSplitter.Panel :default-size="50" :min-size="20">
+                                        <div class="flex flex-row min-w-0 max-h-full h-full">
+                                            <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
+                                                <EventsView :items="redemptionsEvents" />
+                                            </div>
+                                        </div>
+                                    </AppSplitter.Panel>
+                                </AppSplitter.Root>
+                            </NamedPanel>
                         </AppSplitter.Panel>
                     </AppSplitter.Root>
-                </div>
-            </div>
+
+                </AppSplitter.Panel>
+                
+                <AppSplitter.Handle />
+
+                <AppSplitter.Panel :default-size="20" :min-size="10">
+                    <VStack alignment="leading" grow class="w-full h-full max-w-full max-h-full">
+                        <HStack alignment="top" grow class="shrink! self-stretch overflow-y-hidden min-h-0">
+                            <HStack alignment="top" class="shrink! self-stretch max-h-full min-h-0">
+                                <StreamList />
+                            </HStack>
+                        </HStack>
+                    </VStack>
+                </AppSplitter.Panel>
+            </AppSplitter.Root>
          
-        </main>
-    </div>
+        </VStack>
+    </VStack>
 </template>

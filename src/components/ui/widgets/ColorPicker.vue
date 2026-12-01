@@ -8,6 +8,8 @@ import Button from "./Button.vue";
 import ColorSlider from "./ColorSlider.vue";
 import { isNull } from "@vuetify/v0";
 import NumberInput from "./NumberInput.vue";
+import VStack from "../view/VStack.vue";
+import HStack from "../view/HStack.vue";
 
 const { isLight } = useTheme();
 
@@ -284,25 +286,25 @@ onUnmounted(() => {
 </style>
 
 <template>
-    <div class="flex flex-col">
-        <div class="flex flex-row">
+    <VStack>
+        <HStack>
             <div ref="preview" class="mf-color-picker-slice relative w-[280px] h-[180px]" :style="getPreviewStyle()">
                 <div ref="picker" class="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 border-2 border-black outline-2 outline-white drop-shadow-[0_0_0.1em] drop-shadow-white rounded-full" :style="getPickerStyle()"></div>
             </div>
 
-            <div class="flex flex-col text-sm px-3 py-2 gap-2">
-                <div class="flex flex-col">
+            <VStack class="text-sm px-3 py-2 gap-2">
+                <VStack>
                     <span class="opacity-70" :class="isLight ? 'text-accent-500' : 'text-accent-300'">HSL</span>
                     <span class="select-text w-36" :class="isLight ? 'text-accent-500' : 'text-accent-300'">{{ models.h.value[0] }}º, {{ models.s.value[0] }}%, {{ models.v.value[0] }}%</span>
-                </div>
-                <div class="flex flex-col">
+                </VStack>
+                <VStack>
                     <span class="opacity-70" :class="isLight ? 'text-accent-500' : 'text-accent-300'">RGB</span>
                     <span class="select-text" :class="isLight ? 'text-accent-500' : 'text-accent-300'">{{ getHex() }}</span>
-                </div>
-            </div>
-        </div>
+                </VStack>
+            </VStack>
+        </HStack>
 
-        <div class="flex flex-col items-stretch bg-accent-100 dark:bg-accent-700">
+        <VStack class="bg-accent-100 dark:bg-accent-700">
             <div class="flex flex-row justify-center gap-2 p-2">
                 <Button @click="setCurrentColorMode('hsv')" :disabled="currentColorMode == 'hsv'" class="text-xs">HSL</Button>
                 <Button @click="setCurrentColorMode('rgb')" :disabled="currentColorMode == 'rgb'" class="text-xs">RGB</Button>
@@ -324,6 +326,6 @@ onUnmounted(() => {
                         @commit="emit('commit')" />
                 </div>
             </div>
-        </div>
-    </div>
+        </VStack>
+    </VStack>
 </template>

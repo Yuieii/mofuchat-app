@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { type Component, computed } from 'vue';
+
+export type VerticalAlignment = "top" | "center" | "bottom" | "stretch";
+
+const { tag, alignment, spacing, grow } = defineProps<{
+    tag?: string | Component,
+    alignment?: VerticalAlignment,
+    spacing?: number,
+    grow?: boolean,
+}>();
+
+const alignItemsClass = computed(() => {
+    switch (alignment ?? "stretch") {
+        case "top":
+            return "items-start";
+        case "center":
+            return "items-center";
+        case "bottom":
+            return "items-end";
+        case "stretch":
+            return "items-stretch";
+    }
+});
+
+const gapClass = computed(() => { 
+    if (typeof spacing === "undefined") return;
+    return `gap-${spacing}`;
+});
+
+const growClass = computed(() => { 
+    if (typeof grow === "boolean" && grow) {
+        return "grow"
+    } else {
+        return "grow-0"
+    }
+});
+</script>
+
+<template>
+    <component :is="tag ?? 'div'" class="shrink-0 flex flex-row" :class="[growClass, alignItemsClass, gapClass]">
+        <slot />
+    </component>
+</template>

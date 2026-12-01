@@ -32,7 +32,7 @@ pub struct SubMessageConnectedPayload {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubMessageCommentsPayload {
-    pub comments: VecDeque<Comment>,
+    pub comments: Vec<Comment>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -40,6 +40,7 @@ pub struct SubMessageCommentsPayload {
 pub enum SubMessage {
     Connected(SubMessageConnectedPayload),
     Deleted(Vec<SubMessageDeleteEntry>),
+    Clear(()),
     Comments(SubMessageCommentsPayload),
 }
 
@@ -119,6 +120,10 @@ async fn handle_event(server: Arc<Server>, socket: &mut WebSocket, event: AppEve
             socket.send(Message::Text(json.into())).await?;
         }
 
+        AppEvent::CommentCleared => {
+            let json = serde_json::to_string(&SubMessage::Clear(()))?;
+            socket.send(Message::Text(json.into())).await?;
+        }
         _ => {}
     };
 
@@ -127,9 +132,9 @@ async fn handle_event(server: Arc<Server>, socket: &mut WebSocket, event: AppEve
 
 async fn handle_service_event(server: Arc<Server>, socket: &mut WebSocket, event: ServiceEvent) -> Result<()> {
     match event {
-        ServiceEvent::CommentCreated(_) => {
+        ServiceEvent::CommentCreated(comment) => {
             let json = serde_json::to_string(&&SubMessage::Comments(SubMessageCommentsPayload {
-                comments: server.app.lock_comments().await.clone()
+                comments: vec![comment]
             }))?;
             socket.send(Message::Text(json.into())).await?;
         }

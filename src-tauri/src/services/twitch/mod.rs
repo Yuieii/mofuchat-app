@@ -5,8 +5,8 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 use std::pin::Pin;
 use std::task::{Context, Poll};
 use async_trait::async_trait;
-use chrono::{DateTime, Local, TimeDelta, Utc};
-use futures_util::{SinkExt, StreamExt, TryStreamExt};
+use chrono::{DateTime, TimeDelta, Utc};
+use futures_util::{SinkExt, StreamExt, TryStreamExt, future};
 use keyring::Entry;
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
@@ -14,19 +14,21 @@ use tauri::async_runtime::JoinHandle;
 use tokio::sync::{Mutex, MutexGuard, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use twitch_api::eventsub::channel::chat::message::{MessageType, Reply};
+use twitch_api::eventsub::channel::chat::notification::{self, Notification};
 use twitch_api::eventsub::channel::custom_power_up_redemption::{ChannelCustomPowerUpRedemptionAddV1, ChannelCustomPowerUpRedemptionAddV1Payload};
-use twitch_api::helix::points::{CustomReward, GetCustomRewardRedemptionRequest};
-use twitch_api::{HelixClient, eventsub, helix, twitch_oauth2, types};
+use twitch_api::helix::subscriptions::BroadcasterSubscription;
+use twitch_api::{HelixClient, eventsub, types};
 use twitch_api::common::chat::{Fragment, Message};
 use twitch_api::eventsub::channel::*;
-use twitch_api::eventsub::stream::{StreamOfflineV1, StreamOfflineV1Payload, StreamOnlineV1, StreamOnlineV1Payload};
+use twitch_api::eventsub::stream::{StreamOfflineV1, StreamOfflineV1Payload, StreamOnlineV1};
 use twitch_api::eventsub::*;
+use twitch_api::extra;
 use twitch_api::helix::Scope;
 use twitch_api::helix::chat::{BadgeSet, GetChannelChatBadgesRequest, GetGlobalChatBadgesRequest};
 use twitch_api::helix::streams::Stream;
 use twitch_api::twitch_oauth2::id::DeviceCodeResponse;
 use twitch_api::twitch_oauth2::tokens::errors::RetrieveTokenError;
-use twitch_api::types::{EmoteUrlBuilder, EventSubId, UserId, UserIdRef};
+use twitch_api::types::{EmoteUrlBuilder, EventSubId, UserId};
 
 use twitch_api::{
     twitch_oauth2::{
@@ -36,7 +38,7 @@ use twitch_api::{
     types::Nickname,
 };
 
-use eyre::{OptionExt, Result};
+use eyre::Result;
 use futures_util::future::join_all;
 use reqwest_websocket::Upgrade;
 use thiserror::Error;
@@ -44,8 +46,7 @@ use tokio::time::Instant;
 use twitch_api::helix::channels::ChannelInformation;
 use twitch_api::helix::eventsub::CreateEventSubSubscription;
 use twitch_api::helix::users::GetUsersRequest;
-use twitch_api::twitch_oauth2::url::quirks::origin;
-use crate::comments::{CommentPlatform, CommonCommentData, Either, RedemptionUnion, RewardUnion, twitch::TwitchCommentData, UserBadge};
+use crate::comments::{CommentPlatform, CommonCommentData, RedemptionUnion, RewardUnion, twitch::TwitchCommentData, UserBadge};
 use crate::prefs::Service;
 use crate::services::AppEvent;
 use crate::{
@@ -53,8 +54,8 @@ use crate::{
     services::{ServiceEvent, adapter::ServiceAdapter},
     state::ManagerExt,
 };
-use crate::comments::twitch::MessageEffect;
-use crate::services::twitch::hermes::{DropGuard, FlowInFrame, HermesClient, HermesServiceHandler};
+use crate::comments::twitch::{MessageEffect, SubscriberState};
+use crate::services::twitch::hermes::{DropGuard, HermesClient};
 
 const CLIENT_ID: &str = env!("TWITCH_CLIENT_ID");
 
@@ -220,6 +221,79 @@ pub struct TwitchServiceHandler {
     weak_self: Weak<Self>,
 }
 
+#[derive(Debug, Clone)]
+pub struct CommentState<'a> {
+    subscription: Option<&'a BroadcasterSubscription>,
+    message_type: Option<String>,
+}
+
+impl Default for CommentState<'_> {
+    fn default() -> Self {
+        CommentState {
+            subscription: None,
+            message_type: None,
+        }
+    }
+}
+
+pub trait PayloadIrcCommon {
+    fn message(&self) -> Message;
+    fn message_id(&self) -> types::MsgId;
+    fn chatter_user_id(&self) -> types::UserId;
+    fn chatter_user_login(&self) -> types::Nickname;
+    fn broadcaster_user_login(&self) -> types::Nickname;
+}
+
+impl PayloadIrcCommon for ChannelChatMessageV1Payload {
+    fn message(&self) -> Message {
+        self.message.clone()
+    }
+
+    fn message_id(&self) -> types::MsgId {
+        self.message_id.clone()
+    }
+
+    fn chatter_user_id(&self) -> types::UserId {
+        self.chatter_user_id.clone()
+    }
+
+    fn chatter_user_login(&self) -> types::Nickname {
+        self.chatter_user_login.clone()
+    }
+
+    fn broadcaster_user_login(&self) -> types::Nickname {
+        self.broadcaster_user_login.clone()
+    }
+}
+
+impl PayloadIrcCommon for ChannelChatNotificationV1Payload {
+    fn message(&self) -> Message {
+        self.message.clone()
+    }
+
+    fn message_id(&self) -> types::MsgId {
+        self.message_id.clone()
+    }
+
+    fn chatter_user_id(&self) -> types::UserId {
+        match &self.chatter {
+            notification::Chatter::Chatter { chatter_user_id, .. } => chatter_user_id.clone(),
+            _ => "274598607".into()
+        }
+    }
+
+    fn chatter_user_login(&self) -> types::Nickname {
+        match &self.chatter {
+            notification::Chatter::Chatter { chatter_user_login, .. } => chatter_user_login.clone(),
+            _ => "ananonymousgifter".into()
+        }
+    }
+
+    fn broadcaster_user_login(&self) -> types::Nickname {
+        self.broadcaster_user_login.clone()
+    }
+}
+
 impl TwitchServiceHandler {
     pub async fn new_shared(app: AppHandle, id: String, weak_adapter: &Weak<TwitchServiceAdapter>) -> Arc<Self> {
         Arc::new_cyclic(move |weak| Self {
@@ -346,6 +420,13 @@ impl TwitchServiceHandler {
                 _ => {}
             }
 
+            Event::ChannelChatNotificationV1(Payload { message, .. }) => match message {
+                 eventsub::Message::Notification(payload) => {
+                    self.process_sys_message(payload).await?;
+                }
+                _ => {}
+            }
+
             _ => {
                 log::debug!("Event not handled: {event:?}")
             }
@@ -417,8 +498,12 @@ impl TwitchServiceHandler {
             &token).await;
 
         self.create_subscription(
-            ChannelUpdateV2::broadcaster_user_id(user_id.clone()),
+            ChannelChatNotificationV1::new(user_id.clone(), token.user_id.clone()),
             &token).await;
+
+        // self.create_subscription(
+        //     ChannelUpdateV2::broadcaster_user_id(user_id.clone()),
+        //     &token).await;
 
         let success = self.create_subscription(
             ChannelPointsCustomRewardRedemptionAddV1::broadcaster_user_id(user_id.clone()),
@@ -487,12 +572,12 @@ impl TwitchServiceHandler {
         }
     }
 
-    fn build_fake_irc(&self, payload: ChannelChatMessageV1Payload) -> String {
+    fn build_fake_irc_common_pre<'a>(&self, payload: &impl PayloadIrcCommon, state: CommentState<'a>) -> String {
         // @badge-info=subscriber/30;badges=broadcaster/1,subscriber/3000,ditto/1;client-nonce=93f3a69797af4fe9a99beb27ac191086;color=#FF69B4;display-name=宵野悠依;emote-only=1;emotes=emotesv2_ad65b41241374ae9b1aff02978062b7f:0-14/emotesv2_0a10a776e05749c78374b0faa075c4d2:16-29;first-msg=0;flags=;id=dbe3c8e9-0cd6-4560-bf84-f563ece2e827;mod=0;returning-chatter=0;room-id=1034516996;subscriber=1;tmi-sent-ts=1795637598014;turbo=0;user-id=1034516996;user-type= :yuieii_!yuieii_@yuieii_.tmi.twitch.tv PRIVMSG #yuieii_ :yuieiiDinoDance yuieiiWaveHand
         let mut emote_map: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
         let mut index = 0usize;
 
-        for fragment in &payload.message.fragments {
+        for fragment in &payload.message().fragments {
             match fragment {
                 Fragment::Emote { emote, .. } => {
                     let emote_id = emote.id.to_string();
@@ -532,6 +617,140 @@ impl TwitchServiceHandler {
 
         irc.push(';');
 
+        if let Some(_) = state.subscription {
+            irc.push_str("subscriber=1;");
+        }
+
+        irc
+    }
+
+    fn build_fake_irc_common_post<'a>(&self, mut irc: String, payload: &impl PayloadIrcCommon, state: CommentState<'a>) -> String {
+        irc.push_str(&format!("id={};", payload.message_id().to_string()));
+        irc.push_str(&format!("user-id={}", payload.chatter_user_id().to_string()));
+
+        // This is the separator indicating the end of the tags
+        irc.push_str(" :");
+
+        let message_type = state.message_type;
+
+        let user_name = payload.chatter_user_login().to_string();
+        irc.push_str(&format!("{}!{}@{}.tmi.twitch.tv", &user_name, &user_name, &user_name));
+        irc.push_str(&format!(" {} #{} :", message_type.unwrap_or("PRIVMSG".into()), payload.broadcaster_user_login().to_string()));
+        irc.push_str(&payload.message().text.clone());
+
+        irc
+    }
+
+    fn build_fake_irc_sys<'a>(&self, payload: ChannelChatNotificationV1Payload, mut state: CommentState<'a>) -> String {
+        let mut irc = self.build_fake_irc_common_pre(&payload, state.clone());
+
+        match &payload.notification {
+            Notification::WatchStreak(streak) => {
+                irc.push_str("msg-id=viewermilestone;");
+                irc.push_str("msg-param-category=watch-streak;");
+                irc.push_str(&format!("msg-param-value={};", streak.streak_count));
+            }
+
+            Notification::Raid(raid) => {
+                // TODO: Investigate the real msg-id here
+                // For now let's just use raid because our code knows it when it starts with "raid"
+                irc.push_str("msg-id=raid;");
+                irc.push_str(&format!("msg-param-viewerCount={};", raid.viewer_count));
+            }
+
+            Notification::SharedChatRaid(raid) => {
+                // TODO: Investigate the real msg-id here
+                // For now let's just use raid because our code knows it when it starts with "raid"
+                irc.push_str("source-msg-id=raid;");
+                irc.push_str("msg-id=sharedchatnotice;");
+                irc.push_str(&format!("msg-param-viewerCount={};", raid.viewer_count));
+            }
+
+            Notification::SubGift(sub) => {
+                // TODO: Investigate the msg-id here
+                let tier = match &sub.sub_tier {
+                    types::SubscriptionTier::Tier1 => "1000".to_string(),
+                    types::SubscriptionTier::Tier2 => "2000".into(),
+                    types::SubscriptionTier::Tier3 => "3000".into(),
+                    types::SubscriptionTier::Prime => "Prime".into(),
+                    types::SubscriptionTier::Other(tier) => tier.clone(),
+                };
+
+                irc.push_str(&format!("msg-param-sub-plan={};", tier));
+            }
+
+            Notification::CommunitySubGift(sub) => {
+                // TODO: Investigate the msg-id here
+                let tier = match &sub.sub_tier {
+                    types::SubscriptionTier::Tier1 => "1000".to_string(),
+                    types::SubscriptionTier::Tier2 => "2000".into(),
+                    types::SubscriptionTier::Tier3 => "3000".into(),
+                    types::SubscriptionTier::Prime => "Prime".into(),
+                    types::SubscriptionTier::Other(tier) => tier.clone(),
+                };
+
+                irc.push_str(&format!("msg-param-sub-plan={};", tier));
+            }
+
+            Notification::Subscription(sub) => {
+                // TODO: Investigate the msg-id here
+                let tier = match &sub.sub_tier {
+                    types::SubscriptionTier::Tier1 => "1000".to_string(),
+                    types::SubscriptionTier::Tier2 => "2000".into(),
+                    types::SubscriptionTier::Tier3 => "3000".into(),
+                    types::SubscriptionTier::Prime => "Prime".into(),
+                    types::SubscriptionTier::Other(tier) => tier.clone(),
+                };
+
+                irc.push_str(&format!("msg-param-sub-plan={};", tier));
+            }
+
+            Notification::Resubscription(resub) => {
+                // TODO: Investigate the msg-id here
+                let tier = match &resub.sub_tier {
+                    types::SubscriptionTier::Tier1 => "1000".to_string(),
+                    types::SubscriptionTier::Tier2 => "2000".into(),
+                    types::SubscriptionTier::Tier3 => "3000".into(),
+                    types::SubscriptionTier::Prime => "Prime".into(),
+                    types::SubscriptionTier::Other(tier) => tier.clone(),
+                };
+
+                irc.push_str(&format!("msg-param-sub-plan={};", tier));
+                irc.push_str(&format!("msg-param-cumulative-months={};", resub.cumulative_months));
+
+                if let Some(months) = resub.streak_months {
+                    irc.push_str("msg-param-should-streak-months=1;");
+                    irc.push_str(&format!("msg-param-streak-months={};", months));
+                } else {
+                    irc.push_str("msg-param-should-streak-months=0;");
+                }
+            }
+
+            Notification::Announcement(announcement) => {
+                let color = match &announcement.color {
+                    extra::AnnouncementColor::Blue => "BLUE".to_string(),
+                    extra::AnnouncementColor::Green => "GREEN".to_string(),
+                    extra::AnnouncementColor::Orange => "ORANGE".to_string(),
+                    extra::AnnouncementColor::Purple => "PURPLE".to_string(),
+                    _ => "PRIMARY".to_string(),
+                };
+
+                irc.push_str(&format!("msg-param-color={};", color));
+                state = CommentState { 
+                    subscription: state.subscription,
+                    message_type: Some("USERNOTICE".into()),
+                };
+            }
+
+            _ => {}
+        }
+
+        self.build_fake_irc_common_post(irc, &payload, state)
+    }
+
+    fn build_fake_irc<'a>(&self, payload: ChannelChatMessageV1Payload, state: CommentState<'a>) -> String {
+        let mut irc = self.build_fake_irc_common_pre(&payload, state.clone());
+
         // If this is a reply, add related information
         if let Some(reply) = &payload.reply {
             irc.push_str(&format!("reply-parent-msg-id={};", reply.parent_message_id.to_string()));
@@ -553,39 +772,68 @@ impl TwitchServiceHandler {
             irc.push_str(&format!("animation-id={};", animation));
         }
 
-        irc.push_str(&format!("id={};", payload.message_id.to_string()));
-        irc.push_str(&format!("user-id={}", payload.chatter_user_id.to_string()));
-
-        // This is the separator indicating the end of the tags
-        irc.push_str(" :");
-
-        let user_name = payload.chatter_user_login.to_string();
-        irc.push_str(&format!("{}!{}@{}.tmi.twitch.tv", &user_name, &user_name, &user_name));
-        irc.push_str(&format!(" PRIVMSG #{} :", payload.broadcaster_user_login.to_string()));
-        irc.push_str(&payload.message.text.clone());
-
-        irc
+        self.build_fake_irc_common_post(irc, &payload, state)
     }
 
-    pub async fn process_comment(
+    pub async fn get_user_subscription(&self, user_id: &str) -> Option<BroadcasterSubscription> {
+        let token = self.adapter().authenticate().await.ok()?;
+        
+        let subscription: Vec<_> = self.adapter()
+            .client
+            .get_broadcaster_subscriptions(&token)
+            .try_filter(|s| future::ready(s.user_id.as_str() == user_id))
+            .into_inner()
+            .try_collect()
+            .await.ok()?;
+
+        subscription.first().map(|s| s.clone())
+    }
+
+    async fn get_user_subscription_if_chatter(&self, user_id: Option<String>) -> Option<BroadcasterSubscription> {
+        let Some(user_id) = user_id else {
+            return None
+        };
+
+        self.get_user_subscription(&user_id).await
+    }
+
+    pub async fn process_sys_message(
         &self,
-        payload: ChannelChatMessageV1Payload,
+        payload: ChannelChatNotificationV1Payload,
     ) -> Result<()> {
         let app = &self.app;
+        let start_time = Instant::now();
 
-        log::trace!("--- Start processing comment ---- first");
+        log::debug!("--- Start processing system message");
+
         let id = self.service_id.clone();
-
-        log::trace!("--- Start processing comment");
-        let token = self.adapter().authenticate().await?;
+        let adapter = self.adapter();
+        let token = adapter.authenticate().await?;
 
         log::trace!("--- Getting chatter info: needs avatar");
 
-        let chatter = self.adapter()
-            .client
-            .get_user_from_id(&payload.chatter_user_id, &token)
-            .await?
-            .unwrap();
+        let (chatter_user_id, chatter_user_name, chatter_user_login, is_chatter) = match payload.chatter.clone() {
+            notification::Chatter::Chatter { chatter_user_id, chatter_user_name, chatter_user_login, .. } => {
+                (chatter_user_id.to_string(), chatter_user_name.to_string(), chatter_user_login.to_string(), Some(chatter_user_id.to_string()))
+            },
+            _ => ("274598607".into(), "AnAnonymousGifter".into(), "ananonymousgifter".into(), Option::<String>::None),
+        };
+
+        let (
+            chatter, 
+            global_badges, 
+            channel_badges, 
+            subscription
+        ) = tokio::join!(
+            adapter.client.get_user_from_id(&chatter_user_id, &token),
+            adapter.get_global_badges(&token),
+            adapter.client
+                .req_get(
+                    GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id.clone()),
+                    &token,
+                ),
+            self.get_user_subscription_if_chatter(is_chatter),
+        );
 
         let service = app
             .lock_prefs()
@@ -594,18 +842,9 @@ impl TwitchServiceHandler {
             .unwrap()
             .clone();
 
-        log::trace!("--- Getting badges: needs icon URL");
-
-        let global_badges = self.adapter().get_global_badges(&token).await?;
-
-        let channel_badges = self.adapter()
-            .client
-            .req_get(
-                GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id.clone()),
-                &token,
-            )
-            .await?
-            .data;
+        let chatter = chatter?.unwrap();
+        let global_badges = global_badges?;
+        let channel_badges = channel_badges?.data;
 
         let badges = payload
             .badges
@@ -626,11 +865,125 @@ impl TwitchServiceHandler {
             })
             .collect();
 
+
+        let delta_time = Instant::now() - start_time;
+        log::debug!("Fetching comment info took {:?}", delta_time);
+
+        log::trace!("--- Transforming fragments into renderer");
+
+        let mut renderers = build_renderers(&payload.message, None);
+
+        renderers.insert(0, CommentRenderer::System { 
+            content: payload.system_message.clone() 
+        });
+
+        let irc = self.build_fake_irc_sys(payload.clone(), CommentState { 
+            subscription: subscription.as_ref(),
+            message_type: None,
+        });
+
+        let comment = Comment {
+            id: service.id.clone(),
+            url: service.url.clone(),
+            color: service.color.clone(),
+            data: CommentData::Twitch(TwitchCommentData {
+                base: CommonCommentData {
+                    id: format!("tw-{}", payload.message_id.as_str()),
+                    user_id: format!("tw-{}", chatter_user_id),
+                    timestamp: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    name: chatter_user_login.into(),
+                    display_name: chatter_user_name.into(),
+                    nickname: None,
+                    profile_image: chatter.profile_image_url,
+                    badges,
+                    renderers,
+                    ..Default::default()
+                },
+                origin: irc,
+                subscriber: subscription.map(|_| SubscriberState::Subscribed),
+                ..Default::default()
+            }),
+        };
+
+        log::debug!("--- Pushing comment event...");
+        app.push_comment(comment).await?;
+
+        Ok(())
+    }
+
+    pub async fn process_comment(
+        &self,
+        payload: ChannelChatMessageV1Payload,
+    ) -> Result<()> {
+        let app = &self.app;
+        let start_time = Instant::now();
+
+        log::debug!("--- Start processing comment");
+
+        let id = self.service_id.clone();
+        let adapter = self.adapter();
+        let token = adapter.authenticate().await?;
+
+        log::trace!("--- Getting chatter info: needs avatar");
+
+        let (
+            chatter, 
+            global_badges, 
+            channel_badges, 
+            subscription
+        ) = tokio::join!(
+            adapter.client.get_user_from_id(&payload.chatter_user_id, &token),
+            adapter.get_global_badges(&token),
+            adapter.client
+                .req_get(
+                    GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id.clone()),
+                    &token,
+                ),
+            self.get_user_subscription(payload.chatter_user_id.as_str()),
+        );
+
+        let service = app
+            .lock_prefs()
+            .await
+            .get_service_by_id(&id)
+            .unwrap()
+            .clone();
+
+        let chatter = chatter?.unwrap();
+        let global_badges = global_badges?;
+        let channel_badges = channel_badges?.data;
+
+        let badges = payload
+            .badges
+            .iter()
+            .map(|badge| {
+                channel_badges
+                    .iter()
+                    .find(|b| b.set_id == badge.set_id)
+                    .or_else(|| global_badges.iter().find(|b| b.set_id == badge.set_id))
+                    .map(|b| b.versions.iter().find(|v| v.id == badge.id))
+                    .flatten()
+                    .map(|b| (b.title.clone(), b.image_url_4x.clone()))
+                    .map(|(title, url)| UserBadge { url, label: title })
+                    .unwrap_or_else(|| UserBadge {
+                        url: "".into(),
+                        label: "Unknown".into(),
+                    })
+            })
+            .collect();
+
+
+        let delta_time = Instant::now() - start_time;
+        log::debug!("Fetching comment info took {:?}", delta_time);
+
         log::trace!("--- Transforming fragments into renderer");
 
         let renderers = build_renderers(&payload.message, &payload.reply);
 
-        let irc = self.build_fake_irc(payload.clone());
+        let irc = self.build_fake_irc(payload.clone(), CommentState { 
+            subscription: subscription.as_ref(),
+            message_type: None,
+        });
 
         let effect = match payload.message_type {
             MessageType::PowerUpsGigantifiedEmote => Some(MessageEffect::Gigantified),
@@ -672,6 +1025,7 @@ impl TwitchServiceHandler {
                 origin: irc,
                 bits,
                 effect,
+                subscriber: subscription.map(|_| SubscriberState::Subscribed),
                 partial_reward_id: payload.channel_points_custom_reward_id.clone().map(|r| r.to_string()),
                 ..Default::default()
             }),
@@ -880,22 +1234,17 @@ impl TwitchServiceAdapter {
         Arc::new_cyclic(move |weak| Self {
             app,
             client: HelixClient::default(),
-
             http: reqwest::Client::builder()
                 .http1_only()
                 .build()
                 .expect("Failed to create HTTP client"),
-
             handlers: RwLock::new(vec![]),
-
             authenticate_lock: Mutex::new(None),
             websocket_lock: Mutex::new(()),
             websocket_session: Arc::new(RwLock::new(None)),
             websocket_tx: RwLock::new(None),
             global_badges: Mutex::new(None),
-
             pending_auth: Mutex::new(None),
-
             loop_handle: Mutex::new(None),
             hermes_handle: Mutex::new(None),
 
@@ -1160,14 +1509,20 @@ impl TwitchServiceAdapter {
             tokio::select! {
                 _ = tokio::time::sleep_until(instant + Duration::from_secs(10)) => {
                     instant = Instant::now();
-                    let _ = shared.update_stream_info().await;
+                    let shared = shared.clone();
+                    tauri::async_runtime::spawn(async move {
+                        shared.update_stream_info().await
+                    });
                 }
 
                 message = rx.try_next() => {
                      match message {
                         Ok(message) => match message {
                             Some(message) => {
-                                let _ = shared.process_ws_message(message).await;
+                                let shared = shared.clone();
+                                tauri::async_runtime::spawn(async move {
+                                    shared.process_ws_message(message).await 
+                                });
                             }
 
                             None => {
@@ -1318,6 +1673,7 @@ impl TwitchServiceAdapter {
             Scope::ChannelReadRedemptions,
             Scope::ModeratorManageAnnouncements,
             Scope::UserReadChat,
+            Scope::ChannelReadSubscriptions,
             Scope::BitsRead,
         ];
 
@@ -1426,29 +1782,54 @@ impl ServiceAdapter for TwitchServiceAdapter {
             return false;
         };
 
-        if let Ok(Some(token)) = self.user_token().await {
-            if let Ok(Some(user)) = self.client
-                .get_user_from_login(&Nickname::new(login), &token)
-                .await
-            {
-                let handlers = self.handlers.read().await;
-                for handler in &*handlers {
-                    if handler.user_id().await.as_str() == user.id.as_str() {
-                        return false;
-                    }
-                }
+        let mut variables = HashMap::new();
+        variables.insert("login".into(), login.clone());
 
-                true
-            }
-            else
-            {
-                false
-            }
-        } else {
-            true
+        #[derive(Debug, Clone, Serialize)]
+        struct GraphQL {
+            query: String,
+            variables: HashMap<String, String>,
         }
 
+        #[derive(Debug, Clone, Deserialize)]
+        struct GraphQLData {
+            user: Option<HashMap<String, serde_json::Value>>,
+        }
 
+        #[derive(Debug, Clone, Deserialize)]
+        struct GraphQLResponse {
+            data: GraphQLData,
+        }
+
+        let result: Result<bool> = async move {
+            let result = self.http
+                .post("https://gql.twitch.tv/gql")
+                .header("Client-ID", "kimne78kx3ncx6brgo4mv6wki5h1ko")
+                .header("Content-Type", "application/json")
+                .body(serde_json::to_string(&GraphQL {
+                    query: r#"
+                        query GetUser($login: String!) {
+                            user(login: $login) {
+                                id
+                            }
+                        }
+                    "#.into(),
+                    variables
+                })?)
+                .build()?;
+
+            let response: GraphQLResponse = self.http.execute(result).await?.json().await?;
+            Ok(response.data.user.is_some())
+        }.await;
+
+        match result {
+            Ok(result) => {
+                result
+            },
+            Err(err) => {
+                true
+            }
+        }
     }
 
     async fn run(&self, service_id: String) -> Result<()> {

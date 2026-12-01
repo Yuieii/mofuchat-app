@@ -15,6 +15,9 @@ pub enum CommentRenderer {
     Text {
         content: String,
     },
+    System {
+        content: String,
+    },
     Emote {
         name: String,
         url: String,

@@ -1,13 +1,14 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted } from "vue";
-import { useAccentStyle, useDebouncedRefNoTemp, useWindowStyling } from "./composables";
-import { useConfig } from "./stores/config.ts";
-import { LogEntry, LogLevel, parseEntry, useLogging } from "./plugins/logging.ts";
-import { FontAwesome } from "./components/ui/icons";
-
 import { Commands } from "@/backend";
+import { useConfig } from "@/stores/config.ts";
+import { LogEntry, LogLevel, useLogging } from "@/plugins/logging.ts";
 
-import TitleBar from "./components/TitleBar.vue";
+import { computed, onMounted } from "vue";
+import { useAccentStyle, useDebouncedRefNoTemp, useWindowStyling } from "@/composables";
+import { FontAwesome } from "@/components/ui/icons";
+import TitleBar from "@/components/TitleBar.vue";
+import VStack from "@/components/ui/view/VStack.vue";
+import HStack from "@/components/ui/view/HStack.vue";
 
 useConfig();
 
@@ -69,21 +70,21 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="flex flex-col min-h-0 min-w-0 h-screen max-h-screen overscroll-none overflow-hidden"
+    <VStack alignment="leading" class="min-h-0 min-w-0 h-screen max-h-screen overscroll-none overflow-hidden"
         :class="defaultBackground"
         :style="accentStyle">
         <TitleBar :title="$t('menu.main.others.debugLogs')" />
 
-        <main class="@container-[inline-size] w-full flex flex-col grow items-stretch basis-full min-h-0 min-w-0 mx-auto text-sm">
-            <div class="flex flex-row p-3 text-accent-600 fill-accent-600 dark:text-accent-400 dark:fill-accent-400">
-                <div class="grow flex flex-row bg-accent-0 bg-accent-alpha-70 dark:bg-accent-800 dark:bg-accent-alpha-50 border border-accent-500 border-accent-alpha-50 rounded-md items-center">
+        <VStack tag="main" alignment="leading" class="@container-[inline-size] w-full grow! items-stretch basis-full min-h-0 min-w-0 mx-auto text-sm">
+            <HStack alignment="center" class="p-3 text-accent-600 fill-accent-600 dark:text-accent-400 dark:fill-accent-400">
+                <HStack alignment="center" class="grow! bg-accent-0 bg-accent-alpha-70 dark:bg-accent-800 dark:bg-accent-alpha-50 border border-accent-500 border-accent-alpha-50 rounded-md">
                     <FontAwesome.MagnifyingGlass class="m-2 h-4" />
                     <input class="py-1.5 outline-none" type="text" placeholder="Filter (regex)" v-model="regexInput">
-                </div>
-            </div>
+                </HStack>
+            </HStack>
 
             <div class="flex flex-col-reverse divide-y-1 overflow-x-hidden overflow-y-auto dark:text-white">
-                <div class="flex flex-col divide-y-1 dark:text-white">
+                <VStack alignment="leading" class="divide-y-1 dark:text-white">
                     <div v-for="item in totalEntries"
                         class="border-accent-500 border-accent-alpha-30 py-1 flex flex-col font-mono!"
                         :class="getLevelClasses(item)">
@@ -99,8 +100,8 @@ onMounted(async () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </VStack>
             </div>
-        </main>
-    </div>
+        </VStack>
+    </VStack>
 </template>
