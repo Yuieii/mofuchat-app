@@ -94,7 +94,7 @@ enum TwitchError {
     NeedAuth,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserTokenModel {
     pub access_token: String,
@@ -128,11 +128,11 @@ impl UserTokenModel {
             Ok(token) => Ok(token),
             Err(err) => {
                 match &err {
-                    RetrieveTokenError::ValidationError { error, .. } => {
-                        log::error!("Could not validate the token! {:?}", error);
+                    RetrieveTokenError::ValidationError { .. } => {
+                        log::error!("Could not validate the token! {:?}", err);
                     }
-                    RetrieveTokenError::RefreshTokenError { error, .. } => {
-                        log::error!("Could not refresh the token! {:?}", error);
+                    RetrieveTokenError::RefreshTokenError { .. } => {
+                        log::error!("Could not refresh the token! {:?}", err);
                     }
                     _ => {}
                 }
@@ -597,14 +597,12 @@ impl TwitchServiceHandler {
     }
 
     async fn create_subscription<E: EventSubscription + Send>(&self, subscription: E, token: &UserToken) -> bool {
-        let mut subs = self.lock_write_subscriptions().await;
-        let mut failed_subs = self.lock_write_failed_subscriptions().await;
-
         match self.adapter()
             .create_subscription_inner(subscription, token)
             .await
         {
             Ok(sub) => {
+                let mut subs = self.lock_write_subscriptions().await;
                 let sub_id = sub.id.clone();
                 log::debug!("Subscribed {:?}, id={:?}", sub.type_, sub_id);
                 subs.push(sub_id.clone());
@@ -612,6 +610,7 @@ impl TwitchServiceHandler {
             }
             
             Err(err) => {
+                let mut failed_subs = self.lock_write_failed_subscriptions().await;
                 let event_type = E::EVENT_TYPE.to_string();
                 log::error!("Failed to subscribe {:?}, err={:?}", event_type, err);
                 failed_subs.push(event_type);
@@ -1434,6 +1433,7 @@ pub struct TwitchServiceAdapter {
     pending_auth: Mutex<Option<DeviceCodeResponse>>,
     loop_handle: Mutex<Option<JoinHandle<()>>>,
     hermes_handle: Mutex<Option<Arc<HermesClient>>>,
+    last_validated_token: Mutex<Instant>,
     weak_self: Weak<Self>
 }
 
@@ -1455,6 +1455,7 @@ impl TwitchServiceAdapter {
             pending_auth: Mutex::new(None),
             loop_handle: Mutex::new(None),
             hermes_handle: Mutex::new(None),
+            last_validated_token: Mutex::new(Instant::now() - Duration::from_hours(1)),
 
             weak_self: weak.clone()
         })
@@ -1819,11 +1820,15 @@ impl TwitchServiceAdapter {
     }
 
     async fn create_subscription_inner<E: EventSubscription + Send>(&self, subscription: E, token: &UserToken) -> Result<CreateEventSubSubscription<E>> {
+        let lock = self.lock_read_websocket_session().await;
+        let session = lock.as_ref().unwrap().clone();
+        drop(lock);
+
         let sub = self
             .client
             .create_eventsub_subscription(
                 subscription,
-                Transport::websocket(self.lock_read_websocket_session().await.as_ref().unwrap()),
+                Transport::websocket(session),
                 token,
             )
             .await?;
@@ -1869,17 +1874,27 @@ impl TwitchServiceAdapter {
         let mut lock = self.authenticate_lock.lock().await;
 
         if let Some(token) = &mut *lock {
-            if !token.is_elapsed() {
-                return Ok(token.clone());
+            let mut last_validated_token = self.last_validated_token.lock().await;
+            if Instant::now() - last_validated_token.clone() > Duration::from_secs(10) {
+                *last_validated_token = Instant::now();
+                if let Ok(_) = token.validate_token(self.client.get_client()).await {
+                    return Ok(token.clone());
+                }
+            } else {
+                if !token.is_elapsed() {
+                    return Ok(token.clone())
+                }
             }
+            drop(last_validated_token);
 
             log::debug!("Trying to refresh tokens...");
 
             if let Ok(_) = token.refresh_token(&self.client).await {
                 let token = token.clone();
                 let save = UserTokenModel::new(&token);
-                let entry = Entry::new("com.yuieii.mofuchat", "token")?;
-                entry.set_password(&serde_json::to_string(&save)?)?;
+                if let Ok(entry) = Entry::new("com.yuieii.mofuchat", "token") {
+                    entry.set_password(&serde_json::to_string(&save)?)?;
+                }
                 return Ok(token.clone());
             }
         }
@@ -1947,7 +1962,7 @@ impl TwitchServiceAdapter {
         let mut builder = DeviceUserTokenBuilder::new(CLIENT_ID, scopes);
 
         let info = builder.start(&self.client).await?;
-        log::trace!("Device code: {:?}", info.verification_uri);
+        log::debug!("Device code: {:?}", info.verification_uri);
 
         let mut pending = self.pending_auth.lock().await;
         *pending = Some(info.clone());

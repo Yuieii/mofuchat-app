@@ -84,7 +84,7 @@ onMounted(async () => {
             </HStack>
 
             <div class="flex flex-col-reverse divide-y-1 overflow-x-hidden overflow-y-auto dark:text-white">
-                <VStack alignment="leading" class="divide-y-1 dark:text-white">
+                <VStack class="divide-y-1 dark:text-white">
                     <div v-for="item in totalEntries"
                         class="border-accent-500 border-accent-alpha-30 py-1 flex flex-col font-mono!"
                         :class="getLevelClasses(item)">
