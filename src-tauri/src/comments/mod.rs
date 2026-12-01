@@ -18,6 +18,9 @@ pub enum CommentRenderer {
     System {
         content: String,
     },
+    Url {
+        content: String,
+    },
     Emote {
         name: String,
         url: String,
@@ -29,6 +32,59 @@ pub enum CommentRenderer {
         name: String,
         url: String,
         bits: u32,
+    },
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged, rename_all = "camelCase")]
+pub enum SubscriptionTier {
+    Number(u64),
+    Text(String),
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", content = "url", rename_all = "camelCase")]
+pub enum RedeemableImage {
+    Colored(String),
+    Monochrome(String),
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RedeemableUnit {
+    ChannelPoints,
+    CheerBits,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum NotificationRenderer {
+    Raid {
+        amount: u64,
+        from_shared: bool,
+    },
+    WatchStreak {
+        amount: u64,
+    },
+    PaidSubscription {
+        tier: SubscriptionTier,
+        cumulative: Option<u64>,
+        streak: Option<u64>,
+    },
+    CommunitySubGift {
+        tier: SubscriptionTier,
+        amount: u64,
+    },
+    GiftSubscription {
+        tier: SubscriptionTier,
+        recipient_name: String,
+    },
+    Redeemable {
+        unit: RedeemableUnit,
+        amount: u64,
+        title: String,
+        image: RedeemableImage,
+        description: Option<String>,
     },
 }
 
@@ -107,6 +163,7 @@ pub struct CommonCommentData {
     pub has_gift: bool,
     pub profile_image: Option<String>,
     pub badges: Vec<UserBadge>,
+    pub notification_renderers: Vec<NotificationRenderer>,
     pub renderers: Vec<CommentRenderer>,
     pub reply_comment_id: Option<String>,
 }
@@ -121,12 +178,24 @@ impl CommonCommentData {
                     html.push_str(&content);
                 }
 
+                CommentRenderer::Url { content } => {
+                    html.push_str(&format!("<a href=\"{content}\">{content}</a>"));
+                }
+
                 CommentRenderer::Emote { name, url } => {
                     html.push_str(&format!("<img class=\"emote\" src=\"{url}\" alt=\"{name}\" />"));
                 }
 
+                CommentRenderer::TwitchCheermote { name, url, bits } => {
+                    html.push_str(&format!("<img class=\"emote\" src=\"{url}\" alt=\"{name}\" /> {bits}&nbsp;"));
+                }
+
                 CommentRenderer::Mention { content } => {
                     html.push_str(&format!("@{content}"));
+                }
+
+                CommentRenderer::System { content } => {
+                    html.push_str(&content);
                 }
 
                 _ => {}
@@ -150,6 +219,7 @@ impl Default for CommonCommentData {
             has_gift: false,
             profile_image: None,
             badges: vec![],
+            notification_renderers: vec![],
             renderers: vec![],
             reply_comment_id: None,
         }

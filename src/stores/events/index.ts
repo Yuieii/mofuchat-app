@@ -1,6 +1,6 @@
 import { onUnmounted, reactive } from "vue";
 
-import { MofuAppEvent, MofuAppEventTypeLookup, MofuComment, type MofuEvent } from "@/stores/events/typings.ts";
+import { MofuAppEvent, MofuAppEventTypeLookup, MofuComment, MofuCommentRenderer, MofuNotificationRenderer, type MofuEvent } from "@/stores/events/typings.ts";
 import { Utils } from "@/utils";
 import { ConfigStore } from "@/stores/config.ts";
 import { Backend } from "@/backend";
@@ -79,20 +79,9 @@ export function useMofuAppEvents() {
 let voices = speechSynthesis.getVoices();
 speechSynthesis.addEventListener("voiceschanged", () => {
     voices = speechSynthesis.getVoices();
-})
+});
 
-function speechComment(comment: MofuComment) {
-    const config = ConfigStore.config(c => c.config.speech);
-    if (!config) return;
-
-    const service = ConfigStore.config(c => c.services.find(s => s.id === comment.id));
-    if (!service) return;
-    if (!service.speech) return;
-
-    let content = comment.data.renderers
-        .map(r => r.type === "emote" ? r.name : r.content)
-        .join(" ");
-    
+function transformSpeechContent(content: string): string { 
     const dict = ConfigStore.dict(d => d.dictionary) ?? [];
     for (const rule of dict) {
         const target = rule[0].startsWith("/") && rule[0].lastIndexOf("/") != 0 ? (() => {
@@ -111,7 +100,74 @@ function speechComment(comment: MofuComment) {
         }
     }
 
-    content = content.substring(0, Math.min(content.length, 20));
+    return content;
+}
+
+function transformNotificationRendererToSpeech(r: MofuNotificationRenderer) {
+    if (r.type === "redeemable") {
+        return r.title;
+    }
+
+    return "";
+}
+
+function transformRendererToSpeech(r: MofuCommentRenderer) {
+    if (r.type === "emote")
+        return r.name;
+
+    if (r.type === "url")
+        return "URL";
+
+    if (r.type === "mention")
+        return r.content;
+
+    if (r.type === "twitchCheermote")
+        return "";
+
+    if (r.type === "text")
+        return r.content;
+
+    return "";
+}
+
+function speechComment(comment: MofuComment) {
+    const config = ConfigStore.config(c => c.config.speech);
+    if (!config) return;
+
+    const service = ConfigStore.config(c => c.services.find(s => s.id === comment.id));
+    if (!service) return;
+    if (!service.speech) return;
+
+    for (const excludedUser of config.excludeUser.split("\n")) {
+        const id = excludedUser.replaceAll(":", "");
+        if (comment.data.userId === id) {
+            return;
+        }
+    }
+
+    let content = [
+        comment.data.notificationRenderers
+            .map(transformNotificationRendererToSpeech)
+            .join(" "),
+        comment.data.renderers
+            .map(transformRendererToSpeech)
+            .join(" ")
+    ].join(" ").trim();
+    
+    content = transformSpeechContent(content);
+
+    if (config.commentLengthLimit) {
+        content = content.substring(0, Math.min(content.length, config.commentLength));
+    }
+
+    let speechName = transformSpeechContent(comment.data.displayName);
+    if (config.nameLengthLimit) {
+        speechName = speechName.substring(0, Math.min(speechName.length, config.nameLength));
+    }
+    
+    content = config.speechFormat
+        .replaceAll("{comment}", content)
+        .replaceAll("{nickname}", speechName);
 
     const utterance = new SpeechSynthesisUtterance(content);
 
@@ -119,7 +175,7 @@ function speechComment(comment: MofuComment) {
     utterance.rate = config.rate;
     utterance.pitch = config.pitch;
     utterance.volume = config.volume;
-
+    
     speechSynthesis.speak(utterance);
 }
 
@@ -154,6 +210,14 @@ export function useMofuServiceEvents() {
             if (EventStore.events.length > threshold) {
                 EventStore.cleanupEvents(threshold);
             }
+
+            EventStore.events.sort((a, b) => {
+                if (a.event !== "commentCreated" || b.event !== "commentCreated") return 0;
+
+                const timeA = new Date(a.data.data.timestamp).valueOf();
+                const timeB = new Date(b.data.data.timestamp).valueOf();
+                return timeA - timeB;
+            });
         } catch (ex) {
             console.error(ex);
         }

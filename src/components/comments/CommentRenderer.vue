@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { h, VNode } from "vue";
 import { MofuCommentRenderer } from "@/stores/events";
+import { AppTooltip } from "../ui/tooltip";
+import LinkIcon from "@/assets/link.svg?component";
+import { Backend } from "@/backend";
 
 const { renderer } = defineProps<{
     renderer: MofuCommentRenderer
@@ -20,11 +23,60 @@ function render(): VNode | null {
                 class: [commonClasses, "inline-flex bg-accent-600 text-white pl-1.5 pr-2 py-[2px] leading-4 rounded-full before:content-['@'] text-[95%]"].join(" ").trim()
             }, () => renderer.content);
 
+        case "url":
+            return h(AppTooltip.Root, {
+                class: ["group", "align-middle"]
+            }, () => [
+                h(AppTooltip.Activator, null, () => [
+                    h("span", {
+                        class: [commonClasses, "inline-flex bg-accent-600 bg-accent-alpha-30 fill-accent-600 text-accent-600 gap-0.5 pl-1.5 pr-2 py-[2px] leading-4 rounded-full text-[95%] cursor-pointer"].join(" ").trim(),
+                        onClick: () => Backend.openUrl(renderer.content)
+                    }, () => [
+                        h(LinkIcon, {
+                            class: ["w-4"]
+                        }),
+                        "連結"
+                    ])
+                ]),
+                h(AppTooltip.Content, null, () => [
+                    h("span", null, () => renderer.content)
+                ])
+            ]);
+
         case "emote":
-            return h("img", {
-                class: [commonClasses, "w-6 h-6 inline rounded-sm", ...(renderer.gigantified ? ["last:flex last:mt-1 last:w-15 last:h-15"] : [])].join(" ").trim(),
-                src: renderer.url
-            });
+            return h(AppTooltip.Root, {
+                class: ["group", "align-middle"]
+            }, () => [
+                h(AppTooltip.Activator, null, () => [
+                    h("img", {
+                        class: [commonClasses, "w-6 h-6 rounded-sm", ...(renderer.gigantified ? ["group-last:flex group-last:mt-1 group-last:w-15 group-last:h-15"] : [])].join(" ").trim(),
+                        src: renderer.url
+                    })
+                ]),
+                h(AppTooltip.Content, null, () => [
+                    h("span", null, () => renderer.name)
+                ])
+            ]);
+
+        case "twitchCheermote":
+            return h(AppTooltip.Root, {
+                class: ["group", "align-middle"]
+            }, () => [
+                h(AppTooltip.Activator, null, () => [
+                    h("span", {
+                        class: ["inline-flex", "px-3", "py-1", "bg-accent-500", "bg-accent-alpha-30", "rounded-full", "gap-1"]
+                    }, () => [
+                        h("img", {
+                            class: [commonClasses, "w-5 h-5 rounded-sm"].join(" ").trim(),
+                            src: renderer.url
+                        }),
+                        `${renderer.bits}`
+                    ])
+                ]),
+                h(AppTooltip.Content, null, () => [
+                    h("span", null, () => `${renderer.name}${renderer.bits}`)
+                ])
+            ]);
 
         default:
             return h("span", () => renderer);

@@ -4,7 +4,7 @@ import { VerticalAlignment } from './HStack.vue';
 import { HorizontalAlignment } from './VStack.vue';
 
 export type Alignment = 
-    | Exclude<VerticalAlignment, "stretch">
+    | Exclude<VerticalAlignment, "stretch" | "baseline">
     | Exclude<HorizontalAlignment, "stretch">
     | "topLeading" | "topTrailing"
     | "bottomLeading" | "bottomTrailing";

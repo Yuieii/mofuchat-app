@@ -29,8 +29,8 @@
             "volume": "Speech Volume",
             "rate": "Speech Speed",
             "pitch": "Speech Pitch",
-            "commentCharacterLimit": "Comments' character speech limit",
-            "usernameCharacterLimit": "Username character speech limit"
+            "commentLengthLimit": "Comments' character speech limit",
+            "usernameLengthLimit": "Username character speech limit"
         },
         "comments": {},
         "site": {},

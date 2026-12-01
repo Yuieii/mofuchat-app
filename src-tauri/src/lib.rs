@@ -11,7 +11,9 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
 use tauri_plugin_log::{FileOpenStrategy, RotationStrategy, TargetKind};
+use crate::comments::{Comment, CommentData, CommonCommentData, twitch};
 use crate::error::{ResultExt, TauriResult};
+use crate::prefs::RgbColor;
 use crate::server::onecomme;
 use crate::{services::commands::toggle_channel, state::ManagerExt};
 
@@ -21,7 +23,7 @@ pub const APP_NAME: &str = "MofuChat";
 
 // Intentionally not using SemVer like how our Cargo crate does because
 // it currently does not make sense due to our current development stage.
-pub const APP_VERSION: &str = "26.1127.0";
+pub const APP_VERSION: &str = "26.1202.0";
 
 
 async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup: impl for<'a> FnOnce(WindowBuilder<'a>) -> WindowBuilder<'a>) -> TauriResult<()> {
@@ -94,6 +96,11 @@ async fn read_logs(app: AppHandle) -> TauriResult<String> {
     path.push("mofuchat-app.log");
     let log = tokio::fs::read_to_string(&path).await?;
     Ok(log)
+}
+
+#[tauri::command]
+async fn trigger_debug(app: AppHandle) -> TauriResult<()> {
+    Ok(())
 }
 
 fn apply_window_effects(
@@ -264,6 +271,7 @@ pub fn run() {
             open_settings_window,
             open_logs_window,
             read_logs,
+            trigger_debug,
             prefs::commands::get_prefs,
             prefs::commands::set_prefs,
             services::commands::fetch_comments_from_memory,

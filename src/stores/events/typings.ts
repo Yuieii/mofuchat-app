@@ -62,6 +62,7 @@ export interface MofuCommentData {
     hasGift: boolean;
     userId: string;
     badges: MofuBadge[];
+    notificationRenderers: MofuNotificationRenderer[],
     renderers: MofuCommentRenderer[];
     timestamp: string;
     replyCommentId?: string;
@@ -194,11 +195,23 @@ export interface MofuCommentTextRenderer {
     content: string;
 }
 
+export interface MofuCommentUrlRenderer {
+    type: "url";
+    content: string;
+}
+
 export interface MofuCommentEmoteRenderer { 
     type: "emote";
     name: string;
     url: string;
     gigantified?: boolean;
+}
+
+export interface MofuCommentTwitchCheermoteRenderer { 
+    type: "twitchCheermote";
+    name: string;
+    url: string;
+    bits: number;
 }
 
 export interface MofuCommentMentionRenderer { 
@@ -208,8 +221,57 @@ export interface MofuCommentMentionRenderer {
 
 export type MofuCommentRenderer =
     | MofuCommentTextRenderer
+    | MofuCommentUrlRenderer
     | MofuCommentEmoteRenderer
+    | MofuCommentTwitchCheermoteRenderer
     | MofuCommentMentionRenderer;
+
+export interface MofuRaidRenderer {
+    type: "raid";
+    amount: number;
+    fromShared: boolean;
+}
+
+export interface MofuWatchStreakRenderer { 
+    type: "watchStreak";
+    amount: number;
+}
+
+export interface MofuPaidSubscriptionRenderer {
+    type: "paidSubscription",
+    tier: number | string;
+    cumulative?: number;
+    streak?: number;
+}
+
+export interface MofuCommunitySubGiftRenderer {
+    type: "communitySubGift",
+    tier: number | string;
+    amount: number;
+}
+
+export interface MofuGiftSubscriptionRenderer {
+    type: "giftSubscription",
+    tier: number | string;
+    recipientName: string;
+}
+
+export interface MofuRedeemableRenderer { 
+    type: "redeemable";
+    image: { type: "monochrome" | "colored", url: string };
+    title: string;
+    unit: string;
+    description?: string;
+    amount: number;
+}
+
+export type MofuNotificationRenderer =
+    | MofuRaidRenderer
+    | MofuWatchStreakRenderer
+    | MofuPaidSubscriptionRenderer
+    | MofuCommunitySubGiftRenderer
+    | MofuGiftSubscriptionRenderer
+    | MofuRedeemableRenderer;
 
 type MofuEventData<K> = K extends infer A
     ? A extends keyof MofuEventTypeLookup

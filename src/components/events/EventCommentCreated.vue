@@ -9,6 +9,10 @@ import { AppTooltip } from "../ui/tooltip/index.ts";
 import { FontAwesome } from "../ui/icons/index.ts";
 
 import { useI18n } from "vue-i18n";
+import VStack from "../ui/view/VStack.vue";
+import HStack from "../ui/view/HStack.vue";
+import NotificationRenderer from "../comments/NotificationRenderer.vue";
+import { AppAlertDialog } from "../ui/dialog/index.ts";
 
 const { t } = useI18n();
 
@@ -97,25 +101,25 @@ function getProcessedComment(comment: MofuComment) {
 </script>
 
 <template>
-    <div class="flex flex-col mx-2 my-1 text-accent-700 fill-accent-700 dark:text-accent-100 dark:fill-accent-100">
+    <VStack class="mx-2 my-1 text-accent-700 fill-accent-700 dark:text-accent-100 dark:fill-accent-100">
         <!-- Reply container -->
         <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-800 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-accent-200 dark:border-accent-700 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
             <div class="shrink-0">
                 <FontAwesome.Reply class="h-4" />
             </div>
             <div v-if="replyComment" class="grow flex flex-row gap-2 min-w-0 mask-linear-90 mask-linear-from-[calc(100%_-_2em)] mask-linear-to-[100%]">
-                <div class="shrink-0 flex flex-row items-center gap-2">
+                <HStack alignment="center" :spacing="2">
                     <div class="shrink-0"><img :src="replyComment.data.profileImage" class="w-4.5 aspect-square rounded-full" alt="" /></div>
-                    <div class="flex flex-row items-end gap-1">
+                    <HStack alignment="bottom" :spacing="1">
                         <span class="shrink-0">{{ replyComment.data.displayName ?? replyComment.data.name }}</span>
                         <span v-if="replyComment.data.displayName" class="text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ replyComment.data.name }}</span>
-                    </div>
-                </div>
-                <div class="grow min-w-0 relative flex flex-col">
-                    <div class="w-[1000vw] align-middle -translate-y-[4%]">
+                    </HStack>
+                </HStack>
+                <VStack grow class="min-w-0 relative">
+                    <div class="w-[1000vw] align-middle">
                         <CommentRenderer v-for="renderer in getProcessedComment(replyComment).data.renderers" :renderer />
                     </div>
-                </div>
+                </VStack>
             </div>
             <div v-else class="grow flex flex-row min-w-0">
                 <span class="shrink-0">{{ $t("events.comments.replySourceUnavailable") }}</span>
@@ -133,46 +137,56 @@ function getProcessedComment(comment: MofuComment) {
             <div class="z-2 shrink-0 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-700 dark:bg-accent-alpha-70 rounded-l-lg rounded-xl items-stretch border-1 border-accent-200 dark:border-accent-600 overflow-hidden backdrop-saturate-200">
                 <div class="shrink-0 w-1.5" :style="{ background: serviceCssColor() }"></div>
 
-                <div class="grow flex flex-row gap-3 items-start px-3 py-2">
+                <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2">
                     <div class="shrink-0 py-1">
                         <img :src="comment.data.profileImage" class="w-10 aspect-square rounded-full" alt="" />
                     </div>
 
-                    <div class="grow relative flex flex-col gap-1 min-w-0">
-                        <div class="flex flex-row items-center gap-1">
-                            <div class="flex flex-row shrink-0 items-baseline gap-1">
-                                <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
-                                <span v-if="comment.data.displayName" class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
-                            </div>
+                    <VStack grow :spacing="1" class="shrink! relative min-w-0">
+                        <HStack alignment="center" :spacing="1">
+                            <AppAlertDialog.Root>
+                                <AppAlertDialog.Activator>
+                                    <HStack alignment="baseline" :spacing="1">
+                                        <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
+                                        <span v-if="comment.data.displayName" class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
+                                    </HStack>
+                                </AppAlertDialog.Activator>
+                                <AppAlertDialog.Content>
+                                    <AppAlertDialog.SubContent>
+                                        <AppAlertDialog.Title>{{ comment.data.displayName ?? comment.data.name }}</AppAlertDialog.Title>
+                                        <AppAlertDialog.Description>
+                                            <VStack alignment="leading" :spacing="1">
+                                                <span>使用者ID</span>
+                                                <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-500 bg-accent-alpha-20">{{ comment.data.userId }}</span>
+                                            </VStack>
+                                        </AppAlertDialog.Description>
+                                    </AppAlertDialog.SubContent>
+                                    <AppAlertDialog.Close />
+                                </AppAlertDialog.Content>
+                            </AppAlertDialog.Root>
                             <div class="inline-flex shrink-0" v-for="badge in comment.data.badges">
-                                <img class="w-4 aspect-square rounded-sm" :src="badge.url" :alt="badge.label" />
+                                <AppTooltip.Root>
+                                    <AppTooltip.Activator>
+                                        <img class="w-4 aspect-square rounded-sm" :src="badge.url" :alt="badge.label" />
+                                    </AppTooltip.Activator>
+                                    <AppTooltip.Content>
+                                        <span>{{ badge.label }}</span>
+                                    </AppTooltip.Content>
+                                </AppTooltip.Root>
                             </div>
-                        </div>
+                        </HStack>
 
-                        <div v-if="redemption && reward" class="flex flex-col gap-1 min-w-0">
-                            <div class="flex flex-row self-start items-center py-2 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0">
-                                <div class="shrink-0 flex flex-col px-3">
-                                    <img v-if="reward.image" :src="reward.image.url_4x" class="w-10 h-10" alt="Reward" />
-                                    <div v-else class="bg-accent-700 dark:bg-accent-100 mask-(--mofu-reward-image) mask-contain w-10 h-10" :style="{ '--mofu-reward-image': `url(${reward.default_image.url_4x})` }" />
-                                </div>
-                                <div class="grow flex flex-col pr-3 min-w-0">
-                                    <!-- @vue-ignore -->
-                                    <span class="text-xs text-nowrap" v-if="reward.bits ?? reward.bits_cost"><!-- @vue-ignore -->{{ $t("events.comments.twitch.redeemedBits", [$n(reward.bits, "decimal")], reward.bits ?? reward.bits_cost) }}</span>
-                                    <span class="text-xs text-nowrap" v-else><!-- @vue-ignore -->{{ $t("events.comments.twitch.redeemedChannelPoints", [$n(reward.cost, "decimal")], reward.cost) }}</span>
-                                    <span class="text-base -my-[1.5px]">{{ reward.title }}</span>
-                                    <span class="text-xs opacity-70">{{ reward.prompt || $t("events.comments.twitch.rewardPromptFallback") }}</span>
-                                </div>
-                            </div>
-
-                            <div v-if="redemption.user_input">
+                        <VStack :spacing="1" class="min-w-0">
+                            <NotificationRenderer v-for="renderer in getProcessedComment(comment).data.notificationRenderers" class="select-text" :renderer />
+                            <div class="mr-1 -mt-1">
                                 <CommentRenderer v-for="renderer in getProcessedComment(comment).data.renderers" class="select-text" :renderer />
                             </div>
-                        </div>
+                        </VStack>
 
-                        <!-- Comment content. -->
+                        <!-- Comment content. 
                         <div v-if="!redemption || !reward" class="mr-1 -mt-1">
                             <CommentRenderer v-for="renderer in getProcessedComment(comment).data.renderers" class="select-text" :renderer />
-                        </div>
+                        </div> -->
 
                         <div class="absolute -top-1 -right-1 flex flex-col align-end group">
                             <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 text-[11px] text-right flex flex-row group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
@@ -218,10 +232,9 @@ function getProcessedComment(comment: MofuComment) {
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
+                    </VStack>
+                </HStack>
             </div>
         </div>
-
-    </div>
+    </VStack>
 </template>

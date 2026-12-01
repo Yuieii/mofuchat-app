@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { type Component, computed } from 'vue';
 
-export type VerticalAlignment = "top" | "center" | "bottom" | "stretch";
+export type VerticalAlignment = "top" | "center" | "bottom" | "stretch" | "baseline";
 
 const { tag, alignment, spacing, grow } = defineProps<{
     tag?: string | Component,
@@ -20,6 +20,8 @@ const alignItemsClass = computed(() => {
             return "items-end";
         case "stretch":
             return "items-stretch";
+        case "baseline":
+            return "items-baseline";
     }
 });
 

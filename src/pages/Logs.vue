@@ -75,7 +75,7 @@ onMounted(async () => {
         :style="accentStyle">
         <TitleBar :title="$t('menu.main.others.debugLogs')" />
 
-        <VStack tag="main" alignment="leading" class="@container-[inline-size] w-full grow! items-stretch basis-full min-h-0 min-w-0 mx-auto text-sm">
+        <VStack tag="main" alignment="leading" class="@container-[inline-size] w-full shrink! items-stretch basis-full min-h-0 min-w-0 mx-auto text-sm">
             <HStack alignment="center" class="p-3 text-accent-600 fill-accent-600 dark:text-accent-400 dark:fill-accent-400">
                 <HStack alignment="center" class="grow! bg-accent-0 bg-accent-alpha-70 dark:bg-accent-800 dark:bg-accent-alpha-50 border border-accent-500 border-accent-alpha-50 rounded-md">
                     <FontAwesome.MagnifyingGlass class="m-2 h-4" />

@@ -46,6 +46,7 @@ use tokio::time::Instant;
 use twitch_api::helix::channels::ChannelInformation;
 use twitch_api::helix::eventsub::CreateEventSubSubscription;
 use twitch_api::helix::users::GetUsersRequest;
+use crate::comments::{NotificationRenderer, RedeemableImage, RedeemableUnit, SubscriptionTier};
 use crate::comments::{CommentPlatform, CommonCommentData, RedemptionUnion, RewardUnion, twitch::TwitchCommentData, UserBadge};
 use crate::prefs::Service;
 use crate::services::AppEvent;
@@ -156,31 +157,58 @@ fn build_renderers<'a>(message: &'a Message, reply: impl Into<Option<&'a Reply>>
             }
         })
         .map(|fragment| match fragment {
-            Fragment::Text { text } => CommentRenderer::Text {
-                content: text.into(),
-            },
-            Fragment::Emote { text, emote } => CommentRenderer::Emote {
+            Fragment::Text { text } => {
+                let mut renderers = vec![];
+                let mut start = 0;
+                let re = regex::regex!(r"https?:\/\/[-_.!~*\'()a-zA-Z0-9;\/?:\@&=+\$,%#\u3000-\u30FE\u4E00-\u9FA0\uFF01-\uFFE3]+");
+                for m in re.find_iter(text) {
+                    let m_start = m.start();
+                    let m_end = m.end();
+
+                    if m_start - start > 0 {
+                        renderers.push(CommentRenderer::Text { 
+                            content: text[start..m_start].into() 
+                        });
+                    }
+
+                    renderers.push(CommentRenderer::Url {
+                        content: text[m_start..m_end].into()
+                    });
+
+                    start = m_end;
+                }
+
+                if text.len() - start > 0 {
+                    renderers.push(CommentRenderer::Text { 
+                        content: text[start..].into() 
+                    });
+                }
+
+                renderers
+            }
+            Fragment::Emote { text, emote } => vec![CommentRenderer::Emote {
                 name: text.into(),
                 url: EmoteUrlBuilder::new(&emote.id)
                     .animation_default()
                     .size_3x()
                     .render(),
-            },
-            Fragment::Mention { text, .. } => CommentRenderer::Mention {
+            }],
+            Fragment::Mention { text, .. } => vec![CommentRenderer::Mention {
                 content: text[1..].into(),
-            },
-            Fragment::Cheermote { cheermote, .. } => CommentRenderer::TwitchCheermote {
+            }],
+            Fragment::Cheermote { cheermote, .. } => vec![CommentRenderer::TwitchCheermote {
                 name: cheermote.prefix.clone(),
                 url: format!(
                     "https://d3aqoihi2n8ty8.cloudfront.net/actions/{}/dark/animated/{}/4.gif",
                     cheermote.prefix, cheermote.tier
                 ),
                 bits: cheermote.bits as u32,
-            },
-            _ => CommentRenderer::Text {
+            }],
+            _ => vec![CommentRenderer::Text {
                 content: "?".into(),
-            },
+            }]
         })
+        .flatten()
         .collect()
 }
 
@@ -345,7 +373,7 @@ impl TwitchServiceHandler {
         reward_id: String
     ) -> Vec<CommentRenderer> {
         loop {
-            let reward_comment = self.last_reward_comment.lock().await;
+            let mut reward_comment = self.last_reward_comment.lock().await;
 
             let renderers = reward_comment
                 .iter()
@@ -357,30 +385,14 @@ impl TwitchServiceHandler {
                 .map(|c| c.base.renderers.clone())
                 .last();
 
-            drop(reward_comment);
-
             if let Some(renderers) = renderers {
+                *reward_comment = None;
                 return renderers;
             }
 
+            drop(reward_comment);
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-    }
-
-    async fn get_renderers_from_last_redemption(&self, user_id: String, reward_id: String) -> Vec<CommentRenderer> {
-        let mut reward_comment = self.last_reward_comment.lock().await;
-
-        if let Some(comment) = reward_comment.as_ref() {
-            let data = comment.data.clone().unwrap_twitch();
-
-            if &data.base.user_id == &user_id
-                && data.partial_reward_id.clone().map(|r| r == reward_id).unwrap_or(false)
-            {
-                return data.base.renderers;
-            }
-        }
-
-        vec![]
     }
 
     async fn process_payload(&self, event: Event) -> Result<()> {
@@ -388,6 +400,20 @@ impl TwitchServiceHandler {
             Event::ChannelChatMessageV1(Payload { message, .. }) => match message {
                 eventsub::Message::Notification(payload) => {
                     self.process_comment(payload).await?;
+                }
+                _ => {}
+            }
+
+            Event::ChannelChatClearV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_clear(payload).await?;
+                }
+                _ => {}
+            }
+
+            Event::ChannelChatMessageDeleteV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_delete(payload).await?
                 }
                 _ => {}
             }
@@ -421,7 +447,7 @@ impl TwitchServiceHandler {
             }
 
             Event::ChannelChatNotificationV1(Payload { message, .. }) => match message {
-                 eventsub::Message::Notification(payload) => {
+                eventsub::Message::Notification(payload) => {
                     self.process_sys_message(payload).await?;
                 }
                 _ => {}
@@ -437,7 +463,11 @@ impl TwitchServiceHandler {
     pub async fn resubscribe(&self) -> Result<()> {
         log::debug!("Resubscribing for service {}", self.service_id);
 
-        let mut subs = self.subscriptions.lock().await;
+        let mut subs = self.lock_write_failed_subscriptions().await;
+        subs.clear();
+        drop(subs);
+
+        let mut subs = self.lock_write_subscriptions().await;
         subs.clear();
         drop(subs);
 
@@ -485,33 +515,38 @@ impl TwitchServiceHandler {
 
         let user_id = self.user_id().await;
 
-        self.create_subscription(
-            ChannelChatMessageV1::new(user_id.clone(), token.user_id.clone()),
-            &token).await;
+        let _ = tokio::join!(
+            self.create_subscription(
+                ChannelChatMessageV1::new(user_id.clone(), token.user_id.clone()),
+                &token),
+            self.create_subscription(
+                ChannelChatNotificationV1::new(user_id.clone(), token.user_id.clone()),
+                &token),
+            self.create_subscription(
+                ChannelChatClearV1::new(user_id.clone(), token.user_id.clone()), 
+                &token),
+            self.create_subscription(
+                ChannelChatMessageDeleteV1::new(user_id.clone(), token.user_id.clone()), 
+                &token),
+            self.create_subscription(
+                StreamOnlineV1::broadcaster_user_id(user_id.clone()),
+                &token),
+            self.create_subscription(
+                StreamOfflineV1::broadcaster_user_id(user_id.clone()),
+                &token),
+            // self.create_subscription(
+            //     ChannelUpdateV2::broadcaster_user_id(user_id.clone()),
+            //     &token),
+        );
 
-        self.create_subscription(
-            StreamOnlineV1::broadcaster_user_id(user_id.clone()),
-            &token).await;
-
-        self.create_subscription(
-            StreamOfflineV1::broadcaster_user_id(user_id.clone()),
-            &token).await;
-
-        self.create_subscription(
-            ChannelChatNotificationV1::new(user_id.clone(), token.user_id.clone()),
-            &token).await;
-
-        // self.create_subscription(
-        //     ChannelUpdateV2::broadcaster_user_id(user_id.clone()),
-        //     &token).await;
-
-        let success = self.create_subscription(
-            ChannelPointsCustomRewardRedemptionAddV1::broadcaster_user_id(user_id.clone()),
-            &token).await;
-
-        self.create_subscription(
-            ChannelCustomPowerUpRedemptionAddV1::broadcaster_user_id(user_id.clone()),
-            &token).await;
+        let (success, ..) = tokio::join!(
+            self.create_subscription(
+                ChannelPointsCustomRewardRedemptionAddV1::broadcaster_user_id(user_id.clone()),
+                &token),
+            self.create_subscription(
+                ChannelCustomPowerUpRedemptionAddV1::broadcaster_user_id(user_id.clone()),
+                &token)
+        );
 
         if !success {
             log::debug!("Failed to create redemption subscriptions, user_id={:?}", user_id);
@@ -536,7 +571,11 @@ impl TwitchServiceHandler {
     }
 
     pub async fn unsubscribe(&self) -> Result<()> {
-        let mut subs = self.subscriptions.lock().await;
+        let mut subs = self.lock_write_failed_subscriptions().await;
+        subs.clear();
+        drop(subs);
+
+        let mut subs = self.lock_write_subscriptions().await;
         let token = self.adapter().authenticate().await?;
 
         for sub_id in &*subs {
@@ -558,17 +597,23 @@ impl TwitchServiceHandler {
         let mut subs = self.lock_write_subscriptions().await;
         let mut failed_subs = self.lock_write_failed_subscriptions().await;
 
-        if let Ok(sub) = self.adapter()
+        match self.adapter()
             .create_subscription_inner(subscription, token)
             .await
         {
-            let sub_id = sub.id.clone();
-            subs.push(sub_id.clone());
-            true
-        } else {
-            let event_type = E::EVENT_TYPE.to_string();
-            failed_subs.push(event_type);
-            false
+            Ok(sub) => {
+                let sub_id = sub.id.clone();
+                log::debug!("Subscribed {:?}, id={:?}", sub.type_, sub_id);
+                subs.push(sub_id.clone());
+                true
+            }
+            
+            Err(err) => {
+                let event_type = E::EVENT_TYPE.to_string();
+                log::error!("Failed to subscribe {:?}, err={:?}", event_type, err);
+                failed_subs.push(event_type);
+                false
+            }
         }
     }
 
@@ -666,19 +711,6 @@ impl TwitchServiceHandler {
                 irc.push_str(&format!("msg-param-viewerCount={};", raid.viewer_count));
             }
 
-            Notification::SubGift(sub) => {
-                // TODO: Investigate the msg-id here
-                let tier = match &sub.sub_tier {
-                    types::SubscriptionTier::Tier1 => "1000".to_string(),
-                    types::SubscriptionTier::Tier2 => "2000".into(),
-                    types::SubscriptionTier::Tier3 => "3000".into(),
-                    types::SubscriptionTier::Prime => "Prime".into(),
-                    types::SubscriptionTier::Other(tier) => tier.clone(),
-                };
-
-                irc.push_str(&format!("msg-param-sub-plan={};", tier));
-            }
-
             Notification::CommunitySubGift(sub) => {
                 // TODO: Investigate the msg-id here
                 let tier = match &sub.sub_tier {
@@ -727,6 +759,22 @@ impl TwitchServiceHandler {
             }
 
             Notification::Announcement(announcement) => {
+                let color = match &announcement.color {
+                    extra::AnnouncementColor::Blue => "BLUE".to_string(),
+                    extra::AnnouncementColor::Green => "GREEN".to_string(),
+                    extra::AnnouncementColor::Orange => "ORANGE".to_string(),
+                    extra::AnnouncementColor::Purple => "PURPLE".to_string(),
+                    _ => "PRIMARY".to_string(),
+                };
+
+                irc.push_str(&format!("msg-param-color={};", color));
+                state = CommentState { 
+                    subscription: state.subscription,
+                    message_type: Some("USERNOTICE".into()),
+                };
+            }
+
+            Notification::SharedChatAnnouncement(announcement) => {
                 let color = match &announcement.color {
                     extra::AnnouncementColor::Blue => "BLUE".to_string(),
                     extra::AnnouncementColor::Green => "GREEN".to_string(),
@@ -797,10 +845,23 @@ impl TwitchServiceHandler {
         self.get_user_subscription(&user_id).await
     }
 
+    async fn process_clear(&self, _payload: ChannelChatClearV1Payload) -> Result<()> {
+        let app = &self.app;
+        app.clear_comments().await?;
+        Ok(())
+    }
+
+    async fn process_delete(&self, payload: ChannelChatMessageDeleteV1Payload) -> Result<()> {
+        let app = &self.app;
+        app.delete_comment(format!("tw-{}", payload.message_id.to_string())).await?;
+        Ok(())
+    }
+
     pub async fn process_sys_message(
         &self,
         payload: ChannelChatNotificationV1Payload,
     ) -> Result<()> {
+        let timestamp = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let app = &self.app;
         let start_time = Instant::now();
 
@@ -877,6 +938,102 @@ impl TwitchServiceHandler {
             content: payload.system_message.clone() 
         });
 
+        let mut notification_renderers = vec![];
+
+        fn sub_tier_convert(tier: types::SubscriptionTier) -> SubscriptionTier {
+            match tier {
+                types::SubscriptionTier::Tier1 => SubscriptionTier::Number(1),
+                types::SubscriptionTier::Tier2 => SubscriptionTier::Number(2),
+                types::SubscriptionTier::Tier3 => SubscriptionTier::Number(3),
+                types::SubscriptionTier::Prime => SubscriptionTier::Text("Prime".into()),
+                types::SubscriptionTier::Other(str) => SubscriptionTier::Text(str),
+            }
+        }
+
+        match &payload.notification {
+            Notification::Subscription(sub) => {
+                notification_renderers.push(NotificationRenderer::PaidSubscription { 
+                    tier: sub_tier_convert(sub.sub_tier.clone()), 
+                    cumulative: None,
+                    streak: None
+                })
+            }
+
+            Notification::Resubscription(sub) => {
+                notification_renderers.push(NotificationRenderer::PaidSubscription { 
+                    tier: sub_tier_convert(sub.sub_tier.clone()), 
+                    cumulative: Some(sub.cumulative_months as u64),
+                    streak: sub.streak_months.map(|s| s as u64)
+                })
+            }
+
+            Notification::CommunitySubGift(gift) => {
+                notification_renderers.push(NotificationRenderer::CommunitySubGift { 
+                    tier: sub_tier_convert(gift.sub_tier.clone()), 
+                    amount: gift.total as u64
+                })
+            }
+
+            Notification::SubGift(gift) => {
+                notification_renderers.push(NotificationRenderer::GiftSubscription { 
+                    tier: sub_tier_convert(gift.sub_tier.clone()), 
+                    recipient_name: gift.recipient_user_name.to_string(),
+                })
+            }
+
+            Notification::WatchStreak(streak) => {
+                notification_renderers.push(NotificationRenderer::WatchStreak { 
+                    amount: streak.streak_count as u64
+                })
+            }
+
+            Notification::Raid(raid) => {
+                notification_renderers.push(NotificationRenderer::Raid { 
+                    amount: raid.viewer_count as u64,
+                    from_shared: true,
+                })
+            }
+            
+            Notification::SharedChatSub(sub) => {
+                notification_renderers.push(NotificationRenderer::PaidSubscription { 
+                    tier: sub_tier_convert(sub.sub_tier.clone()), 
+                    cumulative: None,
+                    streak: None
+                })
+            }
+
+            Notification::SharedChatResub(sub) => {
+                notification_renderers.push(NotificationRenderer::PaidSubscription { 
+                    tier: sub_tier_convert(sub.sub_tier.clone()), 
+                    cumulative: Some(sub.cumulative_months as u64),
+                    streak: sub.streak_months.map(|s| s as u64)
+                })
+            }
+
+            Notification::SharedChatRaid(raid) => {
+                notification_renderers.push(NotificationRenderer::Raid { 
+                    amount: raid.viewer_count as u64,
+                    from_shared: false,
+                })
+            }
+            
+            Notification::SharedChatCommunitySubGift(gift) => {
+                notification_renderers.push(NotificationRenderer::CommunitySubGift { 
+                    tier: sub_tier_convert(gift.sub_tier.clone()), 
+                    amount: gift.total as u64
+                })
+            }
+
+            Notification::SharedChatSubGift(gift) => {
+                notification_renderers.push(NotificationRenderer::GiftSubscription { 
+                    tier: sub_tier_convert(gift.sub_tier.clone()), 
+                    recipient_name: gift.recipient_user_name.to_string(),
+                })
+            }
+
+            _ => {}
+        }
+
         let irc = self.build_fake_irc_sys(payload.clone(), CommentState { 
             subscription: subscription.as_ref(),
             message_type: None,
@@ -890,12 +1047,13 @@ impl TwitchServiceHandler {
                 base: CommonCommentData {
                     id: format!("tw-{}", payload.message_id.as_str()),
                     user_id: format!("tw-{}", chatter_user_id),
-                    timestamp: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    timestamp,
                     name: chatter_user_login.into(),
                     display_name: chatter_user_name.into(),
                     nickname: None,
                     profile_image: chatter.profile_image_url,
                     badges,
+                    notification_renderers,
                     renderers,
                     ..Default::default()
                 },
@@ -915,6 +1073,7 @@ impl TwitchServiceHandler {
         &self,
         payload: ChannelChatMessageV1Payload,
     ) -> Result<()> {
+        let timestamp = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let app = &self.app;
         let start_time = Instant::now();
 
@@ -1011,7 +1170,7 @@ impl TwitchServiceHandler {
                 base: CommonCommentData {
                     id: format!("tw-{}", payload.message_id.as_str()),
                     user_id: format!("tw-{}", payload.chatter_user_id.as_str()),
-                    timestamp: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    timestamp,
                     name: payload.chatter_user_login.into(),
                     display_name: payload.chatter_user_name.into(),
                     nickname: None,
@@ -1056,6 +1215,7 @@ impl TwitchServiceHandler {
     }
 
     async fn process_redemption(&self, payload: ChannelPointsCustomRewardRedemptionAddV1Payload) -> Result<()> {
+        let timestamp = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         log::trace!("--- Start processing redemption");
         let token = self.adapter().authenticate().await?;
 
@@ -1089,10 +1249,14 @@ impl TwitchServiceHandler {
             .unwrap_or_default();
         drop(comments);
 
-        let renderers = self.get_renderers_from_last_redemption(
-            format!("tw-{}", payload.user_id.to_string()),
-            payload.reward.id.to_string(),
-        ).await;
+        let renderers = if payload.user_input.trim().is_empty() {
+            vec![]
+        } else {
+            self.wait_get_renderers_from_last_redemption(
+                format!("tw-{}", payload.user_id.to_string()),
+                payload.reward.id.to_string(),
+            ).await
+        };
 
         log::trace!("--- Getting reward detail");
 
@@ -1102,6 +1266,23 @@ impl TwitchServiceHandler {
             &[payload.reward.id.as_str()][..].into(),
             &token
         ).await?.first().expect("Custom reward should exist").clone();
+
+        let notification = NotificationRenderer::Redeemable { 
+            unit: RedeemableUnit::ChannelPoints, 
+            amount: reward.cost as u64,
+            title: reward.title.clone(), 
+            image: reward.image.as_ref()
+                .map(|i| RedeemableImage::Colored(i.url_4x.clone()))
+                .or_else(|| reward.default_image.as_ref().map(|i| RedeemableImage::Monochrome(i.url_4x.clone())))
+                .unwrap(), 
+            description: if !reward.prompt.clone().trim().is_empty() {
+                Some(reward.prompt.clone())
+            } else {
+                None
+            }
+        };
+
+        let notification_renderers = vec![notification];
 
         log::trace!("--- Pushing redemption as comment event...");
 
@@ -1113,11 +1294,12 @@ impl TwitchServiceHandler {
                 base: CommonCommentData {
                     id: format!("tw-{}", payload.id.as_str()),
                     user_id: format!("tw-{}", payload.user_id.as_str()),
-                    timestamp: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    timestamp,
                     name: payload.user_login.into(),
                     display_name: payload.user_name.into(),
                     profile_image: chatter.profile_image_url,
                     badges,
+                    notification_renderers,
                     renderers,
                     ..Default::default()
                 },
@@ -1137,6 +1319,7 @@ impl TwitchServiceHandler {
 
 
     async fn process_power_up(&self, payload: ChannelCustomPowerUpRedemptionAddV1Payload) -> Result<()> {
+        let timestamp = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         log::trace!("--- Start processing power up");
         let token = self.adapter().authenticate().await?;
 
@@ -1162,11 +1345,15 @@ impl TwitchServiceHandler {
         let badges = get_badges_from_recent_comments(
             &self.app, &self.service_id, &payload.user_id
         ).await;
-
-        let renderers = self.get_renderers_from_last_redemption(
-            format!("tw-{}", payload.user_id.to_string()),
+        
+        let renderers = if payload.user_input.trim().is_empty() {
+            vec![]
+        } else {
+            self.wait_get_renderers_from_last_redemption(
+                format!("tw-{}", payload.user_id.to_string()),
             payload.custom_power_up.id.to_string(),
-        ).await;
+            ).await
+        };
 
         log::trace!("--- Getting reward detail");
 
@@ -1175,6 +1362,23 @@ impl TwitchServiceHandler {
             &[payload.custom_power_up.id.as_str()][..].into(),
             &token
         ).await?.first().expect("Custom reward should exist").clone();
+
+        let notification = NotificationRenderer::Redeemable { 
+            unit: RedeemableUnit::CheerBits, 
+            amount: reward.bits as u64,
+            title: reward.title.clone(), 
+            image: reward.image.as_ref()
+                .map(|i| RedeemableImage::Colored(i.url_4x.clone()))
+                .or_else(|| reward.default_image.as_ref().map(|i| RedeemableImage::Monochrome(i.url_4x.clone())))
+                .unwrap(), 
+            description: if !reward.prompt.clone().trim().is_empty() {
+                Some(reward.prompt.clone())
+            } else {
+                None
+            }
+        };
+
+        let notification_renderers = vec![notification];
 
         log::trace!("--- Pushing redemption as comment event...");
 
@@ -1186,12 +1390,13 @@ impl TwitchServiceHandler {
                 base: CommonCommentData {
                     id: format!("tw-{}", payload.id.as_str()),
                     user_id: format!("tw-{}", payload.user_id.as_str()),
-                    timestamp: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    timestamp,
                     name: payload.user_login.into(),
                     display_name: payload.user_name.into(),
                     has_gift: true,
                     profile_image: chatter.profile_image_url,
                     badges,
+                    notification_renderers,
                     renderers,
                     ..Default::default()
                 },
@@ -1398,7 +1603,10 @@ impl TwitchServiceAdapter {
         let handlers = self.handlers.read().await;
         for handler in &*handlers {
             if handler.accepts_subscription(sub_id.clone()).await {
-                handler.process_payload(event).await?;
+                let handler = handler.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = handler.process_payload(event).await;
+                });
                 return Ok(());
             }
         }
@@ -1415,10 +1623,7 @@ impl TwitchServiceAdapter {
                 drop(session_id);
             }
             EventsubWebsocketData::Reconnect { .. } => {
-                let mut session_id = self.lock_write_websocket_session().await;
                 // TODO: Handle reconnect
-                session_id.take();
-                drop(session_id);
             }
             EventsubWebsocketData::Notification { payload, .. } => {
                 self.dispatch_payload(payload).await?;
@@ -1471,7 +1676,10 @@ impl TwitchServiceAdapter {
         }
         drop(websocket_tx);
 
-        let ws = self.http.get("wss://eventsub.wss.twitch.tv/ws")
+        // const EVENTSUB_SERVER_HOST: &str = "wss://eventsub.wss.twitch.tv/ws";
+        const EVENTSUB_SERVER_HOST: &str = "ws://localhost:8000/ws";
+
+        let ws = self.http.get(EVENTSUB_SERVER_HOST)
             .upgrade()
             .send()
             .await?
@@ -1494,7 +1702,7 @@ impl TwitchServiceAdapter {
 
     async fn run_recv_loop(&self, mut rx: SplitStream) -> Result<()> {
         let shared = self.shared();
-        let _guard = DropGuard::new(move || {
+        let guard = DropGuard::new(move || {
             tauri::async_runtime::spawn(async move {
                 let mut websocket_tx = shared.websocket_tx.write().await;
                 *websocket_tx = None;
@@ -1539,6 +1747,12 @@ impl TwitchServiceAdapter {
                 }
             }
         }
+
+        let mut session_id = self.lock_write_websocket_session().await;
+        // TODO: Handle reconnect
+        session_id.take();
+        drop(session_id);
+        drop(guard);
 
         let shared = self.shared();
         tauri::async_runtime::spawn(ForceSendFuture::new(async move {

@@ -35,8 +35,8 @@
             "volume": "朗讀音量",
             "rate": "朗讀速度",
             "pitch": "朗讀音高",
-            "commentCharacterLimit": "限制朗讀留言字數",
-            "usernameCharacterLimit": "限制朗讀使用者名稱字數",
+            "commentLengthLimit": "限制朗讀留言字數",
+            "nameLengthLimit": "限制朗讀使用者名稱字數",
             "excludeEmoji": "Exclude Emoji",
             "youtubeNoReadCustomStamps": "YouTube No Read Custom Stamps",
             "noReadGifts": "No Read Gifts",
@@ -137,10 +137,20 @@
             "copyComment": "複製留言",
             "block": "封鎖",
             "replySourceUnavailable": "無法取得原訊息",
-            "twitch": {
-                "redeemedBits": "使用了 {0} 小奇點",
-                "redeemedChannelPoints": "使用了 {0} 忠誠點數",
-                "rewardPromptFallback": "已兌換獎勵"
+
+            "raid": {
+                "title": "揪團！",
+                "titleShared": "揪團至友台！",
+                "description": "帶了 {0} 個人降落啦！"
+            },
+
+            "redeemed": {
+                "hint": "使用了 {0} {1}",
+                "descriptionFallback": "已兌換獎勵",
+                "units": {
+                    "cheerBits": "小奇點",
+                    "channelPoints": "忠誠點數"
+                }
             }
         },
         "connected": "已連線：{0}",

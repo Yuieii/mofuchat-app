@@ -54,7 +54,13 @@ const { loaded } = useConfig();
         event: "commentCreated",
         data: c,
         key: c.data.id
-    })));
+    })).toSorted((a, b) => {
+        if (a.event !== "commentCreated" || b.event !== "commentCreated") return 0;
+
+        const timeA = new Date(a.data.data.timestamp).valueOf();
+        const timeB = new Date(b.data.data.timestamp).valueOf();
+        return timeA - timeB;
+    }));
 })();
 
 const logger = Log.createLogger("App");
@@ -65,6 +71,10 @@ function openSettings() {
 
 function openDebugLogs() {
     Commands.openLogsWindow();
+}
+
+function triggerDebug() {
+    Commands.triggerDebug();
 }
 
 async function openFolder() {
@@ -91,6 +101,10 @@ function createNewService() {
 
 function clearComments() {
     Commands.clearComments();
+}
+
+function stopSpeech() {
+    speechSynthesis.cancel();
 }
 
 const { defaultBackground } = useWindowStyling();
@@ -143,7 +157,19 @@ const aboutDialogOpen = ref(false);
 
             <template #right>
                 <HStack alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
-                    <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                    <!-- <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                        <AppTooltip.Activator>
+                            <button 
+                                class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                                @click="triggerDebug()">
+                                <FontAwesome.Poo class="h-4" />
+                            </button>
+                        </AppTooltip.Activator>
+                        <AppTooltip.Content>
+                            <span>神秘測試按鈕</span>
+                        </AppTooltip.Content>
+                    </AppTooltip.Root> -->
+                    <!-- <AppTooltip.Root class="group border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
                             <button class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
                                 <FontAwesome.AddressBook class="h-4" />
@@ -152,10 +178,12 @@ const aboutDialogOpen = ref(false);
                         <AppTooltip.Content>
                             <span>{{ $t("actions.viewersList") }}</span>
                         </AppTooltip.Content>
-                    </AppTooltip.Root>
+                    </AppTooltip.Root> -->
                     <AppTooltip.Root class="group border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
-                            <button class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
+                            <button 
+                                class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                                @click="stopSpeech()">
                                 <FontAwesome.CircleStop class="h-4" />
                             </button>
                         </AppTooltip.Activator>

@@ -79,19 +79,22 @@ impl TwitchCommentData {
 
         let data = &mut self.base.comment;
 
-        if let (Some(redemption), Some(reward)) = (self.redemption.clone(), self.reward.clone()) {
+        if let Some(reward) = self.reward.clone() {
+            let original = data.clone();
+
+            data.clear();
+
             let image = reward.image().clone();
             let default_image = reward.default_image().clone();
             let title = reward.title().clone();
 
-            let user_input = redemption.user_input().clone();
-
             if let Some(ref url) = image.or(default_image).map(|img| img.url_4x) {
                 data.push_str(&format!("<img src=\"{url}\" />"));
             }
+
             data.push_str(&title);
             data.push_str("<br/>");
-            data.push_str(&user_input);
+            data.push_str(&original);
         };
     }
 }

@@ -29,18 +29,14 @@
     "decorum:allow-show-snap-overlay",
     "os:default",
     "log:default",
-
     {
       "identifier": "opener:allow-open-url",
       "allow": [
         {
-          "url": "https://www.twitch.tv/*"
+          "url": "http://*"
         },
         {
-          "url": "https://www.youtube.com/*"
-        },
-        {
-          "url": "https://onecomme.com/*"
+          "url": "https://*"
         }
       ]
     },

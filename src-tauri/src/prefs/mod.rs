@@ -14,6 +14,14 @@ pub struct SpeechConfig {
     volume: f32,
     rate: f32,
     pitch: f32,
+    speech_format: String,
+    exclude_user: String,
+
+    comment_length_limit: bool,
+    comment_length: usize,
+
+    name_length_limit: bool,
+    name_length: usize,
 }
 
 impl SpeechConfig {
@@ -29,6 +37,13 @@ impl Default for SpeechConfig {
             volume: 1.0,
             rate: 1.0,
             pitch: 1.0,
+            speech_format: "{comment}".into(),
+            exclude_user: "".into(),
+
+            comment_length_limit: true,
+            comment_length: 50,
+            name_length_limit: false,
+            name_length: 10,
         }
     }
 }
@@ -244,9 +259,9 @@ impl Config {
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RgbColor {
-    r: u8,
-    g: u8,
-    b: u8,
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]

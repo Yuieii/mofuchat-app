@@ -168,6 +168,61 @@ const speechPitch = makeConfigRef({
     debounce: true,
 });
 
+const speechFormat = makeConfigRef({
+    getFromConfig(c: ConfigModel) {
+        return c.config.speech.speechFormat;
+    },
+    defaultValue() {
+        return "{comment}"
+    },
+    debounce: true,
+});
+
+const commentLengthLimit = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.commentLengthLimit;
+    },
+    defaultValue() {
+        return true;
+    },
+});
+
+const commentLength = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.commentLength;
+    },
+    defaultValue() {
+        return 50;
+    },
+});
+
+const nameLengthLimit = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.nameLengthLimit;
+    },
+    defaultValue() {
+        return true;
+    },
+});
+
+const nameLength = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.nameLength;
+    },
+    defaultValue() {
+        return 10;
+    },
+});
+
+const excludedUser = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.excludeUser;
+    },
+    defaultValue() {
+        return "";
+    },
+});
+
 const speechDict = makeDictRef({
     getFromConfig(container) {
         return container.dictionary;
@@ -176,9 +231,6 @@ const speechDict = makeDictRef({
         return [] as [from: string, to: string][];
     },
 });
-
-const commentCharacterLimit = ref(false);
-const usernameCharacterLimit = ref(false);
 
 // MARK: Category: UI
 // const darkMode = ref(false);
@@ -375,7 +427,7 @@ useConfig();
                         <SettingsGroup>
                             <SettingsItem :label="$t('settings.speech.voice')">
                                 <AppSelect.Root v-model="speechVoice" :mandatory="true" :multiple="false">
-                                    <AppSelect.Activator class="grow">
+                                    <AppSelect.Activator class="mr-5 min-w-0">
                                         <AppSelect.Value v-slot="{ selectedValue }">
                                             {{ `(${(selectedValue as SpeechSynthesisVoice)?.lang}) ${(selectedValue as SpeechSynthesisVoice)?.name}` }}
                                         </AppSelect.Value>
@@ -394,33 +446,45 @@ useConfig();
 
                         <SettingsGroup>
                             <SettingsItem :label="$t('settings.speech.volume')">
-                                <Slider :min="0" :max="1" :step="0.01" v-model="speechVolume" class="w-full" />
+                                <Slider :min="0" :max="1" :step="0.01" v-model="speechVolume" class="mr-5 w-full" />
                             </SettingsItem>
                             <SettingsItem :label="$t('settings.speech.rate')">
-                                <Slider :min="0" :max="10" :step="0.1" v-model="speechRate" class="w-full" />
+                                <Slider :min="0" :max="10" :step="0.1" v-model="speechRate" class="mr-5 w-full" />
                             </SettingsItem>
                             <SettingsItem :label="$t('settings.speech.pitch')">
-                                <Slider :min="0" :max="2" :step="0.1" v-model="speechPitch" class="w-full" />
-                            </SettingsItem>
-                        </SettingsGroup>
-
-                        <!-- <SettingsGroup>
-                            <SettingsItem :label="$t('settings.speech.commentCharacterLimit')">
-                                <Switch v-model="commentCharacterLimit" />
-                            </SettingsItem>
-                            <SettingsItem v-if="commentCharacterLimit">
-                                <input type="number" :min="0" :max="50" :value="50" />
+                                <Slider :min="0" :max="2" :step="0.1" v-model="speechPitch" class="mr-5 w-full" />
                             </SettingsItem>
                         </SettingsGroup>
 
                         <SettingsGroup>
-                            <SettingsItem :label="$t('settings.speech.usernameCharacterLimit')">
-                                <Switch v-model="usernameCharacterLimit" />
+                            <SettingsItem label="朗讀格式">
+                                <VStack grow class="h-full w-full bg-white dark:bg-accent-700">
+                                    <input class="outline-none border-l-1 border-accent-500 border-accent-alpha-40 p-3" v-model="speechFormat" />
+                                </VStack>
                             </SettingsItem>
-                            <SettingsItem v-if="usernameCharacterLimit">
-                                <input type="number" :min="0" :max="50" :value="50" />
+                            <template #footer>
+                                <code>{comment}</code> = 留言 | <code>{name}</code> = 名稱 | <code>{nickname}</code> = 暱稱 or 名稱
+                            </template>
+                        </SettingsGroup>
+
+                        <SettingsGroup>
+                            <SettingsItem :label="$t('settings.speech.commentLengthLimit')">
+                                <VStack v-if="commentLengthLimit" class="bg-white dark:bg-accent-700">
+                                    <input class="outline-none border-x-1 border-accent-500 border-accent-alpha-40 p-3" type="number" :min="0" :max="50" v-model="commentLength" />
+                                </VStack>
+                                <Switch v-model="commentLengthLimit" class="mx-5" />
                             </SettingsItem>
-                        </SettingsGroup> -->
+                            <SettingsItem :label="$t('settings.speech.nameLengthLimit')">
+                                <VStack v-if="nameLengthLimit" class="bg-white dark:bg-accent-700">
+                                    <input class="outline-none border-x-1 border-accent-500 border-accent-alpha-40 p-3" type="number" :min="0" :max="50" v-model="nameLength" />
+                                </VStack>
+                                <Switch v-model="nameLengthLimit" class="mx-5" />
+                            </SettingsItem>
+                        </SettingsGroup>
+
+                        <SettingsGroup label="朗讀排除">
+                            <textarea class="font-mono bg-white px-5 py-3 outline-none" v-model="excludedUser"></textarea>
+                        </SettingsGroup>
 
                         <SettingsGroup :label="$t('settings.speech.speechReplacement')">
                             <SpeechDictionaryList :entries="speechDict" />
@@ -452,11 +516,11 @@ useConfig();
                     <SettingsPage v-if="tabKey === 'ui'" key="ui">
                         <SettingsGroup :label="$t('settings.ui.settingGroups.theme.heading')" :footer="$t('settings.ui.settingGroups.theme.footer')">
                             <SettingsItem :label="$t('settings.ui.darkMode')">
-                                <Switch v-model="darkMode" />
+                                <Switch v-model="darkMode" class="mr-5" />
                             </SettingsItem>
 
                             <SettingsItem :label="$t('settings.ui.accentColor')">
-                                <div class="flex flex-row gap-2">
+                                <div class="flex flex-row gap-2 mr-5">
                                     <div v-for="color in colors"
                                         class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
                                         :class="color.hue == accentProfile.hue && color.saturation == accentProfile.saturation ? 'outline-4' : ''"
@@ -468,7 +532,7 @@ useConfig();
 
                             <SettingsItem :label="$t('settings.ui.mofuWindowStyle')">
                                 <AppSelect.Root v-model="visualStyle" :mandatory="true" :multiple="false">
-                                    <AppSelect.Activator class="grow">
+                                    <AppSelect.Activator class="grow mr-5">
                                         <AppSelect.Value v-slot="{ selectedValue }">
                                             {{ $t(`settings.ui.mofuWindowStyles.${(selectedValue as VisualStyle).id}`) }}
                                         </AppSelect.Value>
@@ -493,7 +557,7 @@ useConfig();
                         <SettingsGroup>
                             <SettingsItem :label="$t('settings.others.language')">
                                 <AppSelect.Root v-model="languageConfig" :mandatory="true" :multiple="false">
-                                    <AppSelect.Activator class="grow">
+                                    <AppSelect.Activator class="grow mr-5">
                                         <AppSelect.Value v-slot="{ selectedValue }">
                                                 {{ `${$te("language.name", selectedValue as string) ? $t("language.name", 0, { locale: selectedValue as string }) : selectedValue as string}` }}
                                         </AppSelect.Value>

@@ -1,4 +1,4 @@
-﻿use std::collections::{HashMap, HashSet};
+﻿use std::collections::HashMap;
 use std::mem::{ManuallyDrop};
 use std::sync::{Arc, Weak};
 use std::time::Duration;
@@ -9,12 +9,12 @@ use eyre::Result;
 use futures_util::{SinkExt, StreamExt, TryStreamExt};
 use reqwest_websocket::Upgrade;
 use serde::{Deserialize, Serialize};
-use tokio::sync::{broadcast, Mutex, RwLock, RwLockWriteGuard};
-use rand::{random, rng, Rng};
+use tokio::sync::{Mutex, RwLock, RwLockWriteGuard};
+use rand::{rng, Rng};
 use twitch_api::types::{GlobalCooldown, Image, Max, Timestamp};
-use crate::comments::{Comment, CommentData, CommonCommentData, Either, RedemptionUnion, RewardUnion, twitch::TwitchCommentData};
-use crate::services::{ServiceEvent};
-use crate::services::twitch::{ForceSendFuture, TwitchServiceAdapter};
+use crate::comments::{NotificationRenderer, RedeemableImage, RedeemableUnit};
+use crate::comments::{Comment, CommentData, CommonCommentData, RedemptionUnion, RewardUnion, twitch::TwitchCommentData};
+use crate::services::twitch::TwitchServiceAdapter;
 use crate::state::ManagerExt;
 
 pub struct DropGuard<F: FnOnce()>(ManuallyDrop<Option<F>>);
@@ -437,6 +437,37 @@ impl HermesServiceHandler {
             vec![]
         };
 
+        let reward = &redemption.reward;
+
+        let unit = if reward.bits_cost > 0 {
+            RedeemableUnit::CheerBits
+        } else {
+            RedeemableUnit::ChannelPoints
+        };
+
+        let cost = if reward.bits_cost > 0 {
+            reward.bits_cost
+        } else {
+            reward.cost
+        };
+
+        let notification = NotificationRenderer::Redeemable { 
+            unit, 
+            amount: cost as u64,
+            title: reward.title.clone(), 
+            image: reward.image.as_ref()
+                .map(|i| RedeemableImage::Colored(i.url_4x.clone()))
+                .or_else(|| reward.default_image.as_ref().map(|i| RedeemableImage::Monochrome(i.url_4x.clone())))
+                .unwrap(), 
+            description: if !reward.prompt.clone().trim().is_empty() {
+                Some(reward.prompt.clone())
+            } else {
+                None
+            }
+        };
+
+        let notification_renderers = vec![notification];
+
         log::debug!("--- Pushing redemption as comment event...");
 
         self.app.push_comment(Comment {
@@ -452,6 +483,7 @@ impl HermesServiceHandler {
                     display_name: redemption.user.display_name.into(),
                     profile_image: chatter.profile_image_url,
                     badges,
+                    notification_renderers,
                     renderers,
                     ..Default::default()
                 },

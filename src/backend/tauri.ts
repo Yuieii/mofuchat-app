@@ -57,6 +57,10 @@ const Commands: ICommands = {
     setPreferences(value: Preferences) {
         return invoke<void>("set_prefs", { value });
     },
+
+    triggerDebug() {
+        return invoke<void>("trigger_debug");
+    },
 };
 
 const eventHandlers = new Map<string, { callback: Function, unlisten: Promise<UnlistenFn> }[]>();

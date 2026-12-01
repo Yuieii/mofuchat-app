@@ -35,6 +35,13 @@ export interface SpeechConfig extends SpeechDictionary {
     volume: number;
     rate: number;
     pitch: number;
+    speechFormat: string;
+    excludeUser: string;
+
+    commentLengthLimit: boolean;
+    commentLength: number;
+    nameLengthLimit: boolean;
+    nameLength: number;
 }
 
 export interface AppConfig { 
@@ -180,7 +187,7 @@ export function useConfig() {
         }
     }
 
-    Backend.addEventListener("mofu://settings/invalidated", handleInvalidated);
+    const unlisten = Backend.addEventListener("mofu://settings/invalidated", handleInvalidated);
 
     const i18n = useI18n();
 
@@ -208,7 +215,8 @@ export function useConfig() {
     });
 
     onUnmounted(async () => { 
-        Backend.removeEventListener("mofu://settings/invalidated", handleInvalidated);
+        // Backend.removeEventListener("mofu://settings/invalidated", handleInvalidated);
+        unlisten();
     });
     
     return { loaded };

@@ -16,21 +16,23 @@ const { icon, label, variant } = defineProps<{
 </script>
 
 <template>
-    <HStack alignment="center" class="@container-[inline-size] justify-between px-5 py-3 gap-1 bg-accent-alpha-40"
+    <HStack alignment="center" class="@container-[inline-size] justify-between gap-1 bg-accent-alpha-40"
         :class="isLight ? 'bg-accent-100 border-accent-200' : 'bg-accent-400 border-accent-500'">
         
-        <HStack alignment="center" :spacing="2" class="min-w-[40cqi]"
+        <div class="min-w-[40cqi]"
             :class="isLight ? 'text-accent-600 fill-accent-600' : 'text-accent-100 fill-accent-100'">
-            <slot name="icon">
-                <component v-if="icon" :is="icon" class="h-6" :variant />
-            </slot>
-            <slot name="label">
-                <span v-if="label">{{ label }}</span>
-            </slot>
-        </HStack>
+            <HStack alignment="center" :spacing="2" class="px-5 py-3">
+                <slot name="icon">
+                    <component v-if="icon" :is="icon" class="h-6" :variant />
+                </slot>
+                <slot name="label">
+                    <span v-if="label">{{ label }}</span>
+                </slot>
+            </HStack>
+        </div>
 
-        <VStack alignment="trailing" grow> 
-            <HStack class="w-full">
+        <VStack alignment="trailing" grow class="shrink! h-full w-full min-w-0"> 
+            <HStack class="w-full h-full min-w-0">
                 <Spacer />
                 <slot />
             </HStack>

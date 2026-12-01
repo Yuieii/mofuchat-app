@@ -27,6 +27,9 @@ const Commands: ICommands = {
     openLogsWindow() {
         return ipcRenderer.invoke("mofu://commands/open-logs-window");
     },
+    triggerDebug() {
+        return ipcRenderer.invoke("mofu://commands/trigger-debug");
+    },
 };
 
 const eventHandlerMap = new Map<Function, (event: Electron.IpcRendererEvent, payload: any) => void>();
