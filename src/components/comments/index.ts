@@ -1,1 +1,1 @@
-export const commonContainerClasses = "self-start py-2 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none!";
+export const commonContainerClasses = "overflow-clip shrink! self-start py-2 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none!";

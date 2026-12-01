@@ -89,6 +89,9 @@ enum TwitchError {
 
     #[error("General error: {0}")]
     General(String),
+
+    #[error("Need authentication")]
+    NeedAuth,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1676,8 +1679,8 @@ impl TwitchServiceAdapter {
         }
         drop(websocket_tx);
 
-        // const EVENTSUB_SERVER_HOST: &str = "wss://eventsub.wss.twitch.tv/ws";
-        const EVENTSUB_SERVER_HOST: &str = "ws://localhost:8000/ws";
+        const EVENTSUB_SERVER_HOST: &str = "wss://eventsub.wss.twitch.tv/ws";
+        // const EVENTSUB_SERVER_HOST: &str = "ws://localhost:8000/ws";
 
         let ws = self.http.get(EVENTSUB_SERVER_HOST)
             .upgrade()

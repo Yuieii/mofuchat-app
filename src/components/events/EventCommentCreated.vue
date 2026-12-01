@@ -146,7 +146,7 @@ function getProcessedComment(comment: MofuComment) {
                         <HStack alignment="center" :spacing="1">
                             <AppAlertDialog.Root>
                                 <AppAlertDialog.Activator>
-                                    <HStack alignment="baseline" :spacing="1">
+                                    <HStack alignment="baseline" :spacing="1" class="cursor-pointer">
                                         <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
                                         <span v-if="comment.data.displayName" class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
                                     </HStack>

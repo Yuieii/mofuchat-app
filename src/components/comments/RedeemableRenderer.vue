@@ -15,7 +15,7 @@ const { renderer } = defineProps<{
             <img v-if="renderer.image.type === 'colored'" :src="renderer.image.url" class="w-10 h-10" alt="Reward" />
             <div v-else class="bg-accent-700 dark:bg-accent-100 mask-(--mofu-reward-image) mask-contain w-10 h-10" :style="{ '--mofu-reward-image': `url(${renderer.image.url})` }" />
         </VStack>
-        <VStack grow class="pr-3 min-w-0">
+        <VStack grow class="shrink! pr-3 min-w-0">
             <span class="text-xs text-nowrap">{{ $t("events.comments.redeemed.hint", [$n(renderer.amount, "decimal"), $t(`events.comments.redeemed.units.${renderer.unit}`)], renderer.amount) }}</span>
             <span class="text-base -my-[1.5px]">{{ renderer.title }}</span>
             <span class="text-xs opacity-70">{{ renderer.description ?? $t("events.comments.redeemed.descriptionFallback") }}</span>
