@@ -1,4 +1,4 @@
-use std::collections::{HashMap, VecDeque};
+use std::{collections::{HashMap, VecDeque}, sync::Arc};
 
 use async_trait::async_trait;
 use eyre::Result;
@@ -9,7 +9,7 @@ use tokio::{
 };
 
 use crate::{
-    comments::Comment, prefs::Prefs, services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
+    comments::Comment, prefs::Prefs, server::onecomme, services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
 };
 
 const COMMENT_LIMIT: usize = 1000;
@@ -21,6 +21,7 @@ pub struct AppState {
     pub comments: Mutex<VecDeque<Comment>>,
     pub prefs: Mutex<Prefs>,
     pub registry: AdapterRegistry,
+    pub server: Arc<onecomme::Server>
 }
 
 pub fn setup(app: &mut App) -> Result<()> {
@@ -29,11 +30,19 @@ pub fn setup(app: &mut App) -> Result<()> {
 
     let handle = app.handle();
     let prefs = Prefs::try_from_local(handle)
-        .or_else(|_| Prefs::try_from_onecomme(handle))
+        // .or_else(|_| Prefs::try_from_onecomme(handle))
         .unwrap_or_else(|err| {
             println!("Error while reading OneComme config: {:?}", err);
             Prefs::default()
         });
+
+    let server = onecomme::Server::new_shared(handle.clone());
+    let server_clone = server.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(err) = server_clone.run().await {
+            log::error!("Error occurred while running the server: {err:?}");
+        }
+    });
 
     let state = AppState {
         service_tx,
@@ -42,6 +51,7 @@ pub fn setup(app: &mut App) -> Result<()> {
         active_tasks: Mutex::new(HashMap::new()),
         registry: AdapterRegistry::new(handle.clone()),
         comments: Mutex::new(VecDeque::with_capacity(1000)),
+        server,
     };
 
     app.manage(state);

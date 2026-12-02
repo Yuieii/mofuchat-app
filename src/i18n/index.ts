@@ -18,7 +18,7 @@ export function fromBackendToJs(lang: string) {
         case "zh_TW":
             return "zh-Hant";
         case "zh_CN":
-            return "zh-Hans";
+            return "zh-Hant"; // For now we just fallback to this
         default:
             return lang.replace(/_/g, "-");
     }

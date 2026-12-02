@@ -8,6 +8,7 @@ mod build_time;
 
 #[cfg(target_os = "macos")]
 use tauri::RunEvent;
+use tauri::image::Image;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
@@ -104,8 +105,8 @@ async fn read_logs(app: AppHandle) -> TauriResult<String> {
 }
 
 #[tauri::command]
-async fn trigger_debug(app: AppHandle) -> TauriResult<()> {
-    Ok(())
+async fn get_onecomme_port(app: AppHandle) -> Option<u16> {
+    app.app_state().server.port().await
 }
 
 fn apply_window_effects(
@@ -134,8 +135,10 @@ fn apply_window_effects(
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
     log::info!("{} v{}", APP_NAME, APP_VERSION);
 
+    let monochrome = Image::from_bytes(include_bytes!("../icons/monochrome.png")).unwrap();
+
     let tray = TrayIconBuilder::new()
-        .icon(app.default_window_icon().unwrap().clone())
+        .icon(monochrome.clone())
         .build(app)?;
 
     tray.on_tray_icon_event(|icon, event| {
@@ -158,6 +161,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
 
     tray.set_menu(Some(
         MenuBuilder::new(app)
+            .item(&MenuItemBuilder::new(APP_NAME).id("app_name").enabled(false).build(app)?)
+            .separator()
             .item(&MenuItemBuilder::new("開啟").id("tray_open").build(app)?)
             .item(&MenuItemBuilder::new("退出").id("tray_quit").build(app)?)
             .build()?,
@@ -232,14 +237,6 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
         }
     });
 
-    let h = handle.clone();
-    tauri::async_runtime::spawn(async move {
-        let server = onecomme::Server::new_shared(h);
-        if let Err(err) = server.run().await {
-            log::error!("Error occurred while running the server: {err:?}");
-        }
-    });
-
     Ok(())
 }
 
@@ -278,10 +275,11 @@ pub fn run() {
             open_settings_window,
             open_logs_window,
             read_logs,
-            trigger_debug,
+            get_onecomme_port,
             get_version,
             prefs::commands::get_prefs,
             prefs::commands::set_prefs,
+            prefs::commands::overwrite_from_onecomme,
             services::commands::fetch_comments_from_memory,
             services::commands::delete_comment,
             services::commands::clear_comments,

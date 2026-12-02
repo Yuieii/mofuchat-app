@@ -12,6 +12,8 @@ export interface FontAwesomeComponentDefinitions {
     ChevronDown: "solid";
     /** FontAwesome SVG icon: `chevron-right-*.svg` */
     ChevronRight: "solid";
+    /** FontAwesome SVG icon: `circle-notch-*.svg` */
+    CircleNotch: "solid";
     /** FontAwesome SVG icon: `circle-question-*.svg` */
     CircleQuestion: "solid";
     /** FontAwesome SVG icon: `circle-stop-*.svg` */
@@ -40,6 +42,8 @@ export interface FontAwesomeComponentDefinitions {
     T: "solid";
     /** FontAwesome SVG icon: `trash-*.svg` */
     Trash: "solid";
+    /** FontAwesome SVG icon: `triangle-exclamation-*.svg` */
+    TriangleExclamation: "solid";
     /** FontAwesome SVG icon: `volume-*.svg` */
     Volume: "solid";
     /** FontAwesome SVG icon: `window-minimize-*.svg` */

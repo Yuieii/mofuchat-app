@@ -42,7 +42,9 @@
             "noReadGifts": "No Read Gifts",
             "emojiOrImageLimit": "Emoji or Image Limit",
             "readSystemMessages": "Read System Messages",
-            "speechReplacement": "読み上げ変換"
+            "speechReplacement": "読み上げ変換",
+            "speechFormat": "読み上げフォーマット",
+            "excludedUser": "読み上げ除外"
         },
         "comments": {},
         "site": {},
@@ -55,6 +57,11 @@
             },
             "accentColor": "アクセントカラー",
             "darkMode": "ダークモード",
+            "mofuTheme": "テーマスタイル",
+            "mofuThemes": {
+                "accent": "アクセント",
+                "leonida": "Vice Cityテーマ"
+            },
             "mofuWindowStyle": "ウィンドウスタイル",
             "mofuWindowStyles": {
                 "normal": "通常",

@@ -11,7 +11,7 @@ use eyre::Result;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use tauri::ipc::RuntimeCapability;
-use tokio::fs;
+use tokio::{fs, sync::Mutex};
 use tower_http::services::ServeDir;
 use crate::{comments::Comment, services::{AppEvent, ServiceEvent}, state::ManagerExt};
 
@@ -46,9 +46,10 @@ pub enum SubMessage {
 
 // - MARK: Server
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Server {
     app: AppHandle,
+    port: Mutex<Option<u16>>,
     weak_self: Weak<Self>,
 }
 
@@ -56,12 +57,18 @@ impl Server {
     pub fn new_shared(app: AppHandle) -> Arc<Self> {
         Arc::new_cyclic(|weak| Server {
             app,
+            port: Mutex::new(None),
             weak_self: weak.clone()
         })
     }
 
     pub fn shared(&self) -> Arc<Self> {
         self.weak_self.upgrade().expect("Shoule be able to upgrade from weak self")
+    }
+
+    pub async fn port(&self) -> Option<u16> {
+        let lock = self.port.lock().await;
+        lock.clone()
     }
 
     pub async fn run(&self) -> Result<()> {
@@ -83,6 +90,8 @@ impl Server {
                 continue;
             };
 
+            let mut lock = self.port.lock().await;
+            *lock = Some(port);
             break listener;
         };
 

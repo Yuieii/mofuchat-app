@@ -86,6 +86,12 @@ export default defineConfig(() => ({
     }
   },
 
+  input: {
+    main: path.resolve(import.meta.dirname, "index.html"),
+    logs: path.resolve(import.meta.dirname, "logs.html"),
+    settings: path.resolve(import.meta.dirname, "settings.html"),
+  },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

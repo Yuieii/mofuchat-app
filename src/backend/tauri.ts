@@ -58,12 +58,16 @@ const Commands: ICommands = {
         return invoke<void>("set_prefs", { value });
     },
 
-    triggerDebug() {
-        return invoke<void>("trigger_debug");
+    getOneCommePort() {
+        return invoke<number | undefined>("get_onecomme_port");
     },
 
     getVersion() {
         return invoke<string>("get_version");
+    },
+
+    overwriteFromOneComme() {
+        return invoke<Preferences>("overwrite_from_onecomme");
     },
 };
 

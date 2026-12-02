@@ -992,7 +992,7 @@ impl TwitchServiceHandler {
             Notification::Raid(raid) => {
                 notification_renderers.push(NotificationRenderer::Raid { 
                     amount: raid.viewer_count as u64,
-                    from_shared: true,
+                    from_shared: false,
                 })
             }
             
@@ -1015,7 +1015,7 @@ impl TwitchServiceHandler {
             Notification::SharedChatRaid(raid) => {
                 notification_renderers.push(NotificationRenderer::Raid { 
                     amount: raid.viewer_count as u64,
-                    from_shared: false,
+                    from_shared: true,
                 })
             }
             

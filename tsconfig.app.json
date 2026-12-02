@@ -14,11 +14,12 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "emitDeclarationOnly": true,
+    "outDir": "./dist",
 
     /* Linting */
     "noFallthroughCasesInSwitch": true,
 
-    "types": ["vite/client"],
+    "types": ["vite/client", "vite-svg-loader"],
 
     "experimentalDecorators": true,
 
@@ -27,9 +28,6 @@
     }
   },
   "include": [
-    "src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"
-  ],
-  "references": [
-    { "path": "./tsconfig.node.json" },
+    "src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue", "src/**/*.json"
   ]
 }

@@ -3,6 +3,7 @@ import { Log } from "@/log";
 import { useI18n } from "vue-i18n";
 import { fromBackendToJs } from "@/i18n";
 import { Backend, Commands } from "@/backend";
+import { Utils } from "@/utils";
 
 export interface RGBColor {
     /** The red component ranged from 0 to 255. */
@@ -55,6 +56,7 @@ export interface MofuConfig {
     theme: string;
     windowStyle: MofuWindowStyles;
     accentProfile: { hue: number, saturation: number };
+    shownLanding: boolean;
 }
 
 export interface Config { 
@@ -79,6 +81,44 @@ export interface Preferences {
 }
 
 const logger = Log.createLogger("ConfigStore");
+
+export async function startImportFromOneComme() {
+    let services = ConfigStore.config(c => c.services);
+    if (!services) return;
+
+    // To safely overwrite settings we need to first disable all services
+    // But first we have to send new config
+    for (const service of services) {
+        service.enabled = false;
+    }
+
+    await ConfigStore.saveConfig();
+
+    // And then we make sure we turn off all of them here
+    for (const service of services) {
+        try {
+            await Commands.toggleChannel(service.id);
+        } catch {
+            // ...
+        }
+    }
+
+    // Then we read config from OneComme.
+    await Commands.overwriteFromOneComme();
+    await ConfigStore.loadConfig();
+
+    // And then we turn on those enabled service here
+    services = ConfigStore.config(c => c.services);
+    if (!services) return;
+
+    for (const service of services) {
+        try {
+            await Commands.toggleChannel(service.id);
+        } catch {
+            // ...
+        }
+    }
+}
 
 export const ConfigStore = reactive({
     data: <Preferences | null>null,

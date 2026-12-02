@@ -23,6 +23,8 @@ if (currentVersion.startsWith(datePrefix)) {
   const parts = currentVersion.split('.');
   const micro = parts[2] ? parseInt(parts[2], 10) : 0;
   nextVersion = `${datePrefix}.${micro}`;
+} else {
+  nextVersion = `${datePrefix}.0`;
 }
 
 pkg.version = nextVersion;

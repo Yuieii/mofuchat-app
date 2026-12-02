@@ -112,16 +112,18 @@ watch(() => item.url, async () => {
     immediate: true
 });
 
-watch(() => item.enabled, async (newValue, oldValue) => {
-    console.log("item.enabled", oldValue, newValue);
-    if (oldValue != newValue && !toBeDeleted.value) {
-        if (newValue) {
-            await checkURLSupport();
+const serviceEnabled = useDebouncedComputed({
+    get() {
+        return item.enabled;
+    },
+    async set(value) {
+        item.enabled = value;
 
-            if (!urlSupported.value) {
-                item.enabled = false;
-                return;
-            }
+        await checkURLSupport();
+        if (!urlSupported.value) {
+            item.enabled = false;
+            await ConfigStore.saveConfig();
+            return;
         }
 
         await ConfigStore.saveConfig();
@@ -135,16 +137,6 @@ const serviceSpeech = useDebouncedComputed({
     },
     set(value) {
         item.speech = value;
-        ConfigStore.saveConfig();
-    }
-}, 500);
-
-const serviceEnabled = useDebouncedComputed({
-    get() {
-        return item.enabled;
-    },
-    set(value) {
-        item.enabled = value;
         ConfigStore.saveConfig();
     }
 }, 500);

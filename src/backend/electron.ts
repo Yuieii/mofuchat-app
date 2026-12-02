@@ -27,9 +27,18 @@ const Commands: ICommands = {
     openLogsWindow() {
         return ipcRenderer.invoke("mofu://commands/open-logs-window");
     },
-    triggerDebug() {
-        return ipcRenderer.invoke("mofu://commands/trigger-debug");
+    getOneCommePort() {
+        return ipcRenderer.invoke("mofu://commands/get-onecomme-port");
     },
+    clearComments() {
+        return Promise.resolve();
+    },
+    readLogs() {
+        return Promise.resolve([]);
+    },
+    getVersion() {
+        return Promise.resolve("");
+    }
 };
 
 const eventHandlerMap = new Map<Function, (event: Electron.IpcRendererEvent, payload: any) => void>();
@@ -75,6 +84,9 @@ export const ElectronBackend: IBackendImpl = {
                 return Promise.resolve();
             },
             close() {
+                return Promise.resolve();
+            },
+            setTitle(title) {
                 return Promise.resolve();
             },
         };

@@ -43,7 +43,9 @@
             "noReadGifts": "No Read Gifts",
             "emojiOrImageLimit": "Emoji or Image Limit",
             "readSystemMessages": "Read System Messages",
-            "speechReplacement": "朗讀內容轉換"
+            "speechReplacement": "朗讀內容轉換",
+            "speechFormat": "朗讀格式",
+            "excludedUser": "朗讀排除"
         },
         "comments": {},
         "site": {},

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { makeConfigRef, makeDictRef } from "@/composables/config.ts";
-import { ConfigModel, ConfigStore, SpeechDictionary, useConfig } from "@/stores/config.ts";
+import { ConfigModel, ConfigStore, SpeechDictionary, startImportFromOneComme, useConfig } from "@/stores/config.ts";
 import { fromBackendToJs, fromJsToBackend } from "@/i18n/index.ts";
 import { Backend } from "@/backend";
 
@@ -22,6 +22,11 @@ import HStack from "@/components/ui/view/HStack.vue";
 import VStack from "@/components/ui/view/VStack.vue";
 import ExperimentalBadge from "@/components/ui/widgets/ExperimentalBadge.vue";
 import Badge from "@/components/ui/widgets/Badge.vue";
+import { AppAlertDialog } from "@/components/ui/dialog";
+import { PRODUCT_NAME } from "@/constants";
+import { FontAwesome } from "@/components/ui/icons";
+import Button from "@/components/ui/widgets/Button.vue";
+import MofuChatBrand from "@/components/ui/MofuChatBrand.vue";
 
 const i18n = useI18n();
 
@@ -370,6 +375,22 @@ watch(() => i18n.locale.value, () => {
 }, {
     immediate: true
 });
+
+const landingImportDialogOpen = ref(false);
+const landingImportInProgressDialogOpen = ref(false);
+const landingStep2DialogOpen = ref(false);
+
+async function importFromOneComme() {
+    let services = ConfigStore.config(c => c.services);
+    if (!services) return;
+
+    landingImportInProgressDialogOpen.value = true;
+
+    await startImportFromOneComme();
+
+    landingImportInProgressDialogOpen.value = false;
+    landingStep2DialogOpen.value = true;
+}
 </script>
 
 <style lang="scss" scoped>
@@ -378,10 +399,12 @@ watch(() => i18n.locale.value, () => {
     order: 2;
 }
 .tab-content-enter-from {
-    transform: translateX(60px);
+    transform: translateY(30px);
 }
 .tab-content-leave-to {
-    transform: translateX(-60px);
+    z-index: -10;
+    filter: blur(5px);
+    transform: scale(0.95);
 }
 .tab-content-enter-to, .tab-content-leave-from {
     opacity: 1;
@@ -389,8 +412,9 @@ watch(() => i18n.locale.value, () => {
     transform: none;
 }
 .tab-content-move, .tab-content-enter-active, .tab-content-leave-active {
-    transition: opacity 0.2s, transform 0.5s;
-    transition-timing-function: cubic-bezier(.06,.83,.42,.99)
+    transition-property: opacity, transform, filter;
+    transition-duration: 0.5s;
+    transition-timing-function: cubic-bezier(.06,.83,.42,.99);
 }
 .tab-content-leave-active {
     position: absolute;
@@ -478,19 +502,6 @@ watch(() => i18n.locale.value, () => {
                         </SettingsGroup>
 
                         <SettingsGroup>
-                            <SettingsItem label="朗讀格式">
-                                <VStack grow class="h-full w-full pr-5">
-                                    <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" v-model="speechFormat" />
-                                </VStack>
-                            </SettingsItem>
-                            <template #footer>
-                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{comment}</code> = 留言 | 
-                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{name}</code> = 名稱 | 
-                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{nickname}</code> = 暱稱 or 名稱
-                            </template>
-                        </SettingsGroup>
-
-                        <SettingsGroup>
                             <SettingsItem :label="$t('settings.speech.commentLengthLimit')">
                                 <VStack v-if="commentLengthLimit">
                                     <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" type="number" :min="0" :max="50" v-model="commentLength" />
@@ -505,8 +516,21 @@ watch(() => i18n.locale.value, () => {
                             </SettingsItem>
                         </SettingsGroup>
 
-                        <SettingsGroup label="朗讀排除">
+                        <SettingsGroup :label="$t('settings.speech.excludedUser')">
                             <textarea class="font-mono bg-white px-5 py-3 outline-none" v-model="excludedUser"></textarea>
+                        </SettingsGroup>
+
+                        <SettingsGroup>
+                            <SettingsItem :label="$t('settings.speech.speechFormat')">
+                                <VStack grow class="h-full w-full pr-5">
+                                    <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" v-model="speechFormat" />
+                                </VStack>
+                            </SettingsItem>
+                            <template #footer>
+                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{comment}</code> = 留言 | 
+                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{name}</code> = 名稱 | 
+                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{nickname}</code> = 暱稱 or 名稱
+                            </template>
                         </SettingsGroup>
 
                         <SettingsGroup :label="$t('settings.speech.speechReplacement')">
@@ -628,6 +652,55 @@ watch(() => i18n.locale.value, () => {
                                 </AppSelect.Root>
                             </SettingsItem>
                         </SettingsGroup>
+
+                        <VStack alignment="leading" class="px-1">
+                            <button class="bg-[#f003] hover:bg-[#f005] text-red-800 text-sm px-3 py-2 rounded-md transition cursor-pointer"
+                                @click="landingImportDialogOpen = true">匯入 OneComme 設定</button>
+                        </VStack>
+
+                        <AppAlertDialog.Root v-model="landingImportDialogOpen">
+                            <AppAlertDialog.Content>
+                                <AppAlertDialog.SubContent>
+                                    <AppAlertDialog.Description class="px-2">
+                                        <MofuChatBrand />
+                                        <p>您確定要從 OneComme 匯入嗎？</p>
+                                        <p>這將會覆蓋目前的 {{ PRODUCT_NAME }} 設定，此動作無法撤銷。</p>
+                                    </AppAlertDialog.Description>
+                                </AppAlertDialog.SubContent>
+                                <AppAlertDialog.ActionBar>
+                                    <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
+                                    <AppAlertDialog.Action @click="importFromOneComme()">匯入</AppAlertDialog.Action>
+                                </AppAlertDialog.ActionBar>
+                            </AppAlertDialog.Content>
+                        </AppAlertDialog.Root>
+
+                        <AppAlertDialog.Root v-model="landingImportInProgressDialogOpen">
+                            <AppAlertDialog.Content>
+                                <AppAlertDialog.SubContent>
+                                    <AppAlertDialog.Description class="px-2">
+                                        <MofuChatBrand />
+                                        <HStack alignment="center" :spacing="2">
+                                            <FontAwesome.CircleNotch class="w-9 animate-spin" />
+                                            <p>正在從 OneComme 匯入...</p>
+                                        </HStack>
+                                    </AppAlertDialog.Description>
+                                </AppAlertDialog.SubContent>
+                            </AppAlertDialog.Content>
+                        </AppAlertDialog.Root>
+
+                        <AppAlertDialog.Root v-model="landingStep2DialogOpen">
+                            <AppAlertDialog.Content>
+                                <AppAlertDialog.SubContent>
+                                    <AppAlertDialog.Description class="px-2">
+                                        <MofuChatBrand />
+                                        <p>已完成匯入。</p>
+                                    </AppAlertDialog.Description>
+                                </AppAlertDialog.SubContent>
+                                <AppAlertDialog.ActionBar>
+                                    <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+                                </AppAlertDialog.ActionBar>
+                            </AppAlertDialog.Content>
+                        </AppAlertDialog.Root>
                     </SettingsPage>
                 </TransitionGroup>
             </VStack>

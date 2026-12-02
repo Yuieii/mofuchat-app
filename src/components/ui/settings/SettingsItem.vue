@@ -32,7 +32,7 @@ const { icon, label, variant } = defineProps<{
         </div>
 
         <VStack alignment="trailing" grow class="shrink! h-full w-full min-w-0"> 
-            <HStack class="w-full h-full min-w-0">
+            <HStack alignment="center" class="w-full h-full min-w-0">
                 <Spacer />
                 <slot />
             </HStack>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PRODUCT_NAME, productVersion } from "@/constants.ts";
-import { ConfigStore, useConfig } from "@/stores/config.ts";
+import { ConfigStore, startImportFromOneComme, useConfig } from "@/stores/config.ts";
 import { Log } from "@/log.ts";
 import { Backend, Commands } from "@/backend";
 import { Utils } from "@/utils.ts";
@@ -24,6 +24,13 @@ import { AppAlertDialog } from "../components/ui/dialog";
 import "@/assets/scss/style.scss";
 import VStack from "@/components/ui/view/VStack.vue";
 import HStack from "@/components/ui/view/HStack.vue";
+
+import MofuChatIcon from "@/assets/mofuchat.svg?component";
+import MofuChatBrand from "@/components/ui/MofuChatBrand.vue";
+import Badge from "@/components/ui/widgets/Badge.vue";
+import LinkText from "@/components/ui/widgets/LinkText.vue";
+import Spacer from "@/components/ui/view/Spacer.vue";
+import IndevNotice from "@/components/ui/widgets/IndevNotice.vue";
 
 useMofuServiceEvents();
 
@@ -73,8 +80,26 @@ function openDebugLogs() {
     Commands.openLogsWindow();
 }
 
-function triggerDebug() {
-    Commands.triggerDebug();
+async function skipImport() {
+    let mofu = ConfigStore.config(c => c.config.mofu);
+    if (!mofu) return;
+
+    mofu.shownLanding = true;
+    await ConfigStore.saveConfig();
+
+    landingStep2DialogOpen.value = true;
+}
+
+async function importFromOneComme() {
+    let services = ConfigStore.config(c => c.services);
+    if (!services) return;
+
+    landingImportInProgressDialogOpen.value = true;
+
+    await startImportFromOneComme();
+
+    landingImportInProgressDialogOpen.value = false;
+    landingStep2DialogOpen.value = true;
 }
 
 async function openFolder() {
@@ -97,6 +122,7 @@ function createNewService() {
     });
 
     logger.log("Created new service");
+    ConfigStore.saveConfig();
 }
 
 function clearComments() {
@@ -127,11 +153,56 @@ const commentsCount = computed(() => {
 });
 
 const aboutDialogOpen = ref(false);
+const landingDialogOpen = ref(false);
+const landingSkipDialogOpen = ref(false);
+const landingImportDialogOpen = ref(false);
+const landingImportInProgressDialogOpen = ref(false);
+
+const landingStep2DialogOpen = ref(false);
+const landingHintPage = ref(0);
+
+const serverPort = ref(0);
 
 onMounted(async () => {
     backendVersion.value = "v" + await Commands.getVersion();
-})
+
+    const landing = ConfigStore.config(c => c.config.mofu.shownLanding) ?? false;
+    if (!landing) {
+        landingDialogOpen.value = true;
+    }
+
+    serverPort.value = (await Commands.getOneCommePort()) ?? 0;
+});
 </script>
+
+<style lang="scss" scoped>
+.tab-content-enter-from, .tab-content-leave-to {
+    opacity: 0;
+    order: 2;
+}
+.tab-content-enter-from {
+    transform: translateY(30px);
+}
+.tab-content-leave-to {
+    z-index: -10;
+    filter: blur(5px);
+    transform: scale(0.95);
+}
+.tab-content-enter-to, .tab-content-leave-from {
+    opacity: 1;
+    order: 1;
+    transform: none;
+}
+.tab-content-move, .tab-content-enter-active, .tab-content-leave-active {
+    transition-property: opacity, transform, filter;
+    transition-duration: 0.15s, 0.5s, 1s;
+    transition-timing-function: cubic-bezier(.06,.83,.42,.99);
+}
+.tab-content-leave-active {
+    position: absolute;
+    width: 100%;
+}
+</style>
 
 <template>
     <VStack alignment="leading" class="min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" 
@@ -139,8 +210,13 @@ onMounted(async () => {
         :style="accentStyle">
         <TitleBar :title="`${PRODUCT_NAME} ${productVersion()}`">
             <template #title>
-                <span data-tauri-drag-region>{{ PRODUCT_NAME }}</span>&nbsp;
-                <span data-tauri-drag-region class="text-xs opacity-50">{{ productVersion() }}</span>
+                <HStack alignment="center" :spacing="1.5">
+                    <MofuChatIcon class="h-5.5 fill-white" />
+                    <VStack alignment="leading" :spacing="0.5">
+                        <span data-tauri-drag-region class="leading-[1]">{{ PRODUCT_NAME }}</span>
+                        <span data-tauri-drag-region class="leading-[1] text-[80%] opacity-50">{{ productVersion() }}</span>
+                    </VStack>
+                </HStack>
             </template>
 
             <template #left>
@@ -250,16 +326,136 @@ onMounted(async () => {
             </template>
         </TitleBar>
 
+        <AppAlertDialog.Root v-model="landingDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2">
+                        <MofuChatBrand />
+                        <p>歡迎使用 {{ PRODUCT_NAME }}！</p>
+                        <p>這似乎是您首次使用本軟體，是否需要匯入現有的 OneComme 設定？</p>
+                        <IndevNotice />
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+                <AppAlertDialog.ActionBar>
+                    <AppAlertDialog.Cancel @click="landingStep2DialogOpen = true">跳過</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="landingImportDialogOpen = true">匯入</AppAlertDialog.Action>
+                </AppAlertDialog.ActionBar>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
+
+        <AppAlertDialog.Root v-model="landingSkipDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2">
+                        <MofuChatBrand />
+                        <p>目前先不從 OneComme 匯入嗎？</p>
+                        <p>您隨時可以開啟 {{ PRODUCT_NAME }} 設定，從那裡重新匯入 OneComme 設定。</p>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+                <AppAlertDialog.ActionBar>
+                    <AppAlertDialog.Cancel @click="landingDialogOpen = true">返回</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="skipImport()">跳過</AppAlertDialog.Action>
+                </AppAlertDialog.ActionBar>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
+
+        <AppAlertDialog.Root v-model="landingImportDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2">
+                        <MofuChatBrand />
+                        <p>您確定要從 OneComme 匯入嗎？</p>
+                        <p>這將會覆蓋目前的 {{ PRODUCT_NAME }} 設定，此動作無法撤銷。</p>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+                <AppAlertDialog.ActionBar>
+                    <AppAlertDialog.Cancel @click="landingDialogOpen = true">返回</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="importFromOneComme()">匯入</AppAlertDialog.Action>
+                </AppAlertDialog.ActionBar>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
+
+        <AppAlertDialog.Root v-model="landingImportInProgressDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2">
+                        <MofuChatBrand />
+                        <HStack alignment="center" :spacing="2">
+                            <FontAwesome.CircleNotch class="w-9 animate-spin" />
+                            <p>正在從 OneComme 匯入...</p>
+                        </HStack>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
+
+        <AppAlertDialog.Root v-model="landingStep2DialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description>
+                        <MofuChatBrand />
+                        <p>首次設定已完成！接下來就可以從上方使用網址新增聊天室了！</p>
+
+                        <TransitionGroup name="tab-content">
+                            <div v-if="landingHintPage === 0" class="border-l-3 pl-3 mt-3 border-accent-700">
+                                <Badge>1 ／ 3</Badge>
+                                <div class="mt-1">
+                                    <p>新增聊天室之後，{{ PRODUCT_NAME }} 可能會要求您登入至直播平台。</p>
+                                    <p>登入之後，{{ PRODUCT_NAME }} 即可從該直播平台取得聊天室的留言等資訊。</p>
+                                    <p>您可以在登入之前詳閱 {{ PRODUCT_NAME }} 請求的權限。</p>
+                                </div>
+                                <div class="mt-1 opacity-50 text-sm">
+                                    <ol class="list-decimal ml-5">
+                                        <li>{{ PRODUCT_NAME }} 會將這份登入資訊存在您本機的安全儲存方式。</li>
+                                        <li>所有直播中的事件（留言、訂閱、兌換等）都是透過直播平台接收後在本機處理。</li>
+                                    </ol>
+                                </div>
+                            </div>
+                            <div v-if="landingHintPage === 1" class="border-l-3 pl-3 mt-3 border-accent-700">
+                                <Badge>2 ／ 3</Badge>
+                                <div class="mt-1">
+                                    <p>{{ PRODUCT_NAME }} 支援大多數現有 OneComme 模板。</p>
+                                    <p>將現有的模板複製到 <code class="bg-accent-subtle-bg-2 px-1 py-0.5 rounded-md select-text">templates</code> 資料夾，即可使用。</p>
+                                    <p>聊天室模板需要您自行提供！</p>
+                                </div>
+                                <div class="mt-1 opacity-50 text-sm">
+                                    <ol class="list-decimal ml-5">
+                                        <li>{{ PRODUCT_NAME }} 目前本身沒有提供聊天室模板。您必須自行提供。</li>
+                                    </ol>
+                                </div>
+                            </div>
+                            <div v-if="landingHintPage === 2" class="border-l-3 pl-3 mt-3 border-accent-700">
+                                <Badge>3 ／ 3</Badge>
+                                <div class="mt-1">
+                                    <IndevNotice />
+                                </div>
+                                <div class="mt-1 opacity-50 text-sm">
+                                    <ol class="list-decimal ml-5">
+                                        <!-- Bug? Typing URL fails to compile -->
+                                        <li>您可以透過 <LinkText :href="`https:/` + `/github.com/Yuieii/mofuchat-app`">GitHub</LinkText> 或是宵野悠依的 Discord 回報問題或錯誤。</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </TransitionGroup>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+                <AppAlertDialog.ActionBar>
+                    <AppAlertDialog.Cancel :disabled="landingHintPage === 0" @click="landingStep2DialogOpen = true; landingHintPage = Math.max(0, landingHintPage - 1)">上一頁</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Cancel v-if="landingHintPage < 2" @click="landingStep2DialogOpen = true; landingHintPage++">下一頁</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Cancel v-if="landingHintPage >= 2">{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+                </AppAlertDialog.ActionBar>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
+
         <AppAlertDialog.Root v-model="aboutDialogOpen">
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
-                    <AppAlertDialog.Title>{{ $t("menu.main.others.about") }}</AppAlertDialog.Title>
                     <AppAlertDialog.Description>
-                        <HStack alignment="top" :spacing="3" class="text-sm min-w-[33vw]">
-                            <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
-                                <span>前端版本</span>
-                                <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ productVersion() }}</span>
-                            </VStack>
+                        <VStack alignment="leading" class="pb-3">
+                            <MofuChatBrand />
+                        </VStack>
+
+                        <HStack alignment="top" :spacing="4" class="text-sm min-w-[33vw]">
                             <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
                                 <span>後端版本</span>
                                 <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ backendVersion }}</span>
@@ -269,9 +465,18 @@ onMounted(async () => {
                                 <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ Backend.name }}</span>
                             </VStack>
                         </HStack>
+
+                        <VStack class="mt-3 border-accent-500 border-accent-alpha-30 text-sm" alignment="leading" :spacing="1">
+                            <span>模板伺服器</span>
+                            <input class="opacity-50 w-full px-3 py-1.5 rounded-md border border-accent-input-border bg-accent-input-bg text-accent-input-text" disabled 
+                                :value="`http://localhost:${serverPort}/templates/`">
+                        </VStack>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
                 <AppAlertDialog.Close />
+                <AppAlertDialog.ActionBar>
+                    <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+                </AppAlertDialog.ActionBar>
             </AppAlertDialog.Content>
         </AppAlertDialog.Root>
 

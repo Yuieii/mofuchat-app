@@ -105,6 +105,8 @@ pub struct MofuConfig {
     pub theme: AppTheme,
     pub window_style: VisualStyle,
     pub accent_profile: AccentProfile,
+
+    pub shown_landing: bool,
 }
 
 impl MofuConfig {

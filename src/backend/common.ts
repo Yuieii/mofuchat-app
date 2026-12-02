@@ -22,8 +22,9 @@ export interface ICommands {
     fetchCommentsFromMemory(): Promise<MofuComment[]>;
     getPreferences(): Promise<Preferences>;
     setPreferences(value: Preferences): Promise<void>;
-    triggerDebug(): Promise<void>;
+    getOneCommePort(): Promise<number | undefined>;
     getVersion(): Promise<string>;
+    overwriteFromOneComme(): Promise<Preferences>;
 }
 
 export interface IWindow {

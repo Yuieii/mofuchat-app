@@ -116,6 +116,12 @@
         --ue-font-family: "Plus Jakarta Sans", "LINE Seed TW", "LINE Seed JP", 
                           "Noto Sans TC", "Noto Sans JP", "Noto Sans SC", var(--ue-system-fonts);
 
+        // CJK variant priority: TC > JP > SC
+        // Font family priority: Plus Jakarta Sans > LINE Seed > Noto Sans CJK > system fonts
+        // TODO: Plus Jakarta Sans has similar design to LINE Seed. Consider using LINE Seed as the primary font for Latin characters?
+        --ue-font-family-zh: "Plus Jakarta Sans", "LINE Seed TW", "LINE Seed JP", 
+                          "Noto Sans TC", "Noto Sans JP", "Noto Sans SC", var(--ue-system-fonts);
+
                           
         // CJK variant priority: JP > TC > SC
         // Font family priority: Plus Jakarta Sans > LINE Seed > Noto Sans CJK > system fonts
@@ -138,16 +144,19 @@ html, body {
 
 html, body {
     font-family: var(--ue-font-family);
-
-    &:where([lang^="ja"] *) {
-        font-family: var(--ue-font-family-jp);
-    }
 }
 
-code {
-    @include utilities.selector-for-all-nested {
-        font-family: "FantasqueSansM Nerd Font Mono", "Monaco", "Cascadia Code", "Consolas", monospace;
-    }        
+[lang^=zh] {
+    font-family: var(--ue-font-family-zh);
+}
+
+[lang^=ja] {
+    font-family: var(--ue-font-family-jp);
+}
+
+@theme {
+    --font-mono: "Fantasque Sans Mono", "FantasqueSansM Nerd Font Mono", "Monaco", "Cascadia Code", "Consolas", 
+                 "LINE Seed TW", "LINE Seed JP", "Noto Sans TC", "Noto Sans JP", "Noto Sans SC", monospace;
 }
 
 $-accent-color: oklch(55% 0.08315 357.952);
