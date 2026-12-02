@@ -23,11 +23,13 @@ export interface ICommands {
     getPreferences(): Promise<Preferences>;
     setPreferences(value: Preferences): Promise<void>;
     triggerDebug(): Promise<void>;
+    getVersion(): Promise<string>;
 }
 
 export interface IWindow {
     label: string;
 
+    setTitle(title: string): Promise<void>;
     isMinimizable(): Promise<boolean>;
     minimize(): Promise<void>;
     isMaximizable(): Promise<boolean>;

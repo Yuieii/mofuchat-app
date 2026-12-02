@@ -33,6 +33,28 @@ const svgTypesPlugin = () => defineVitePlugin({
   }
 });
 
+const calver = () => defineVitePlugin({
+  name: "calver",
+   buildStart() {
+    try {
+      execSync("deno --allow-read --allow-write build/build-time.ts", { stdio: "inherit" });
+    } catch (ex) { 
+      console.error(ex);
+    }
+  },
+  configureServer(server) { 
+    server.watcher.on("all", (event, filePath) => {
+      if (filePath.endsWith(".ts") || filePath.endsWith(".vue")) {
+        try {
+          execSync("deno --allow-read --allow-write build/build-time.ts", { stdio: "inherit" });
+        } catch (ex) {
+          console.error(ex);
+        }
+      }
+    });
+  }
+});
+
 const electronOptions: ElectronSimpleOptions = {
   main: {
     entry: "src-electron/main.ts",
@@ -54,7 +76,7 @@ const electronOptions: ElectronSimpleOptions = {
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [
-    vue(), svgLoader(), svgTypesPlugin(),
+    vue(), svgLoader(), svgTypesPlugin(), calver(),
     // electron(electronOptions)
   ],
 

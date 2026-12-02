@@ -4,7 +4,7 @@ import { ConfigModel, ConfigStore, SpeechDictionary, useConfig } from "@/stores/
 import { fromBackendToJs, fromJsToBackend } from "@/i18n/index.ts";
 import { Backend } from "@/backend";
 
-import { computed, ref, TransitionGroup, watch, WatchHandle, WatchSource } from "vue";
+import { computed, onMounted, ref, TransitionGroup, watch, WatchHandle, WatchSource } from "vue";
 import { useI18n } from "vue-i18n";
 
 import TitleBar from "@/components/TitleBar.vue";
@@ -20,6 +20,8 @@ import SpeechDictionaryList from "@/components/SpeechDictionaryList.vue";
 import "@/assets/scss/style.scss";
 import HStack from "@/components/ui/view/HStack.vue";
 import VStack from "@/components/ui/view/VStack.vue";
+import ExperimentalBadge from "@/components/ui/widgets/ExperimentalBadge.vue";
+import Badge from "@/components/ui/widgets/Badge.vue";
 
 const i18n = useI18n();
 
@@ -37,22 +39,11 @@ const { theme, isLight, isAccentTheme } = useTheme();
 
 const inactiveTabClasses = computed(() => {
     const common = "rounded-lg px-3 py-2 transition duration-100 hover:scale-[1.02] active:scale-[1]".split(" ");
-    let useAccent = false;
-    switch (theme.value) {
-        case "leonida":
-            common.push("text-accent-600 hover:bg-accent-100 hover:bg-accent-alpha-80 active:bg-accent-200");
-            break;
-        default:
-            useAccent = true;
-            break;
-    }
-        
-    if (useAccent && isAccentTheme.value) {
-        if (isLight.value) {
-            common.push("text-accent-600 hover:bg-accent-100 hover:bg-accent-alpha-80 active:bg-accent-200");
-        } else {
-            common.push("text-accent-200 hover:text-white hover:bg-accent-200 hover:bg-accent-alpha-20 active:text-white active:bg-accent-200 active:bg-accent-alpha-50");
-        }
+    
+    if (isLight.value) {
+        common.push("text-accent-600 hover:bg-accent-100 hover:bg-accent-alpha-80 active:bg-accent-200");
+    } else {
+        common.push("text-accent-200 hover:text-white hover:bg-accent-200 hover:bg-accent-alpha-20 active:text-white active:bg-accent-200 active:bg-accent-alpha-50");
     }
 
     return common.join(" ");
@@ -114,7 +105,6 @@ const tabKey = computed(() => tabs[tabIndex.value].translationKey);
 
 // MARK: Category: Speech
 const voices = ref(speechSynthesis.getVoices());
-
 
 const speechVoice = (() => {
     function defaultValue() {
@@ -235,6 +225,31 @@ const speechDict = makeDictRef({
 // MARK: Category: UI
 // const darkMode = ref(false);
 
+interface ThemeDefinition {
+    id: string;
+    criteria?: () => boolean;
+}
+
+const themes: ThemeDefinition[] = [
+    { id: "accent" },
+    { id: "leonida", criteria: () => true }
+].filter(t => !t.criteria || (!!t.criteria && t.criteria()));
+
+const themeConfig = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.mofu.theme;
+    },
+    defaultValue() {
+        return themes[0];
+    },
+    deserialize(data) {
+        return themes.find(t => t.id === data);
+    },
+    serialize(data) {
+        return data.id;
+    },
+});
+
 const darkMode = makeConfigRef({
     getFromConfig(c) {
         return c.config.app.darkMode;
@@ -349,6 +364,12 @@ watchDict(() => speechDict.value, async (data, value) => {
 });
 
 useConfig();
+
+watch(() => i18n.locale.value, () => { 
+    Backend.window.setTitle(i18n.t("general.settings"));
+}, {
+    immediate: true
+});
 </script>
 
 <style lang="scss" scoped>
@@ -458,25 +479,27 @@ useConfig();
 
                         <SettingsGroup>
                             <SettingsItem label="朗讀格式">
-                                <VStack grow class="h-full w-full bg-white dark:bg-accent-700">
-                                    <input class="outline-none border-l-1 border-accent-500 border-accent-alpha-40 p-3" v-model="speechFormat" />
+                                <VStack grow class="h-full w-full pr-5">
+                                    <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" v-model="speechFormat" />
                                 </VStack>
                             </SettingsItem>
                             <template #footer>
-                                <code>{comment}</code> = 留言 | <code>{name}</code> = 名稱 | <code>{nickname}</code> = 暱稱 or 名稱
+                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{comment}</code> = 留言 | 
+                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{name}</code> = 名稱 | 
+                                <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{nickname}</code> = 暱稱 or 名稱
                             </template>
                         </SettingsGroup>
 
                         <SettingsGroup>
                             <SettingsItem :label="$t('settings.speech.commentLengthLimit')">
-                                <VStack v-if="commentLengthLimit" class="bg-white dark:bg-accent-700">
-                                    <input class="outline-none border-x-1 border-accent-500 border-accent-alpha-40 p-3" type="number" :min="0" :max="50" v-model="commentLength" />
+                                <VStack v-if="commentLengthLimit">
+                                    <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" type="number" :min="0" :max="50" v-model="commentLength" />
                                 </VStack>
                                 <Switch v-model="commentLengthLimit" class="mx-5" />
                             </SettingsItem>
                             <SettingsItem :label="$t('settings.speech.nameLengthLimit')">
-                                <VStack v-if="nameLengthLimit" class="bg-white dark:bg-accent-700">
-                                    <input class="outline-none border-x-1 border-accent-500 border-accent-alpha-40 p-3" type="number" :min="0" :max="50" v-model="nameLength" />
+                                <VStack v-if="nameLengthLimit">
+                                    <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" type="number" :min="0" :max="50" v-model="nameLength" />
                                 </VStack>
                                 <Switch v-model="nameLengthLimit" class="mx-5" />
                             </SettingsItem>
@@ -515,11 +538,39 @@ useConfig();
                     <!-- MARK: Tab: UI -->
                     <SettingsPage v-if="tabKey === 'ui'" key="ui">
                         <SettingsGroup :label="$t('settings.ui.settingGroups.theme.heading')" :footer="$t('settings.ui.settingGroups.theme.footer')">
-                            <SettingsItem :label="$t('settings.ui.darkMode')">
+                            <SettingsItem :label="$t('settings.ui.mofuTheme')">
+                                <AppSelect.Root v-model="themeConfig" :mandatory="true" :multiple="false">
+                                    <AppSelect.Activator class="mr-5 min-w-0">
+                                        <AppSelect.Value v-slot="{ selectedValue }">
+                                            <HStack alignment="center" :spacing="1">
+                                                {{ $t(`settings.ui.mofuThemes.${(selectedValue as ThemeDefinition).id}`) }}
+                                                <Badge v-if="(selectedValue as ThemeDefinition).criteria" class="-my-1">限時</Badge>
+                                            </HStack>
+                                        </AppSelect.Value>
+                                        <AppSelect.Placeholder />
+                                        <AppSelect.Cue />
+                                    </AppSelect.Activator>
+
+                                    <AppSelect.Content>
+                                        <AppSelect.Item v-for="theme in themes" :key="theme.id" :value="theme">
+                                            <HStack alignment="center" :spacing="1">
+                                                {{ $t(`settings.ui.mofuThemes.${theme.id}`) }}
+                                                <Badge v-if="theme.criteria" class="-my-1">限時</Badge>
+                                            </HStack>
+                                        </AppSelect.Item>
+                                    </AppSelect.Content>
+                                </AppSelect.Root>
+                            </SettingsItem>
+
+                            <SettingsItem>
+                                <template #label>
+                                    <span>{{ $t("settings.ui.darkMode") }}</span>
+                                    <ExperimentalBadge />
+                                </template>
                                 <Switch v-model="darkMode" class="mr-5" />
                             </SettingsItem>
 
-                            <SettingsItem :label="$t('settings.ui.accentColor')">
+                            <SettingsItem v-if="isAccentTheme" :label="$t('settings.ui.accentColor')">
                                 <div class="flex flex-row gap-2 mr-5">
                                     <div v-for="color in colors"
                                         class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
@@ -529,7 +580,9 @@ useConfig();
                                     </div>
                                 </div>
                             </SettingsItem>
+                        </SettingsGroup>
 
+                        <SettingsGroup>
                             <SettingsItem :label="$t('settings.ui.mofuWindowStyle')">
                                 <AppSelect.Root v-model="visualStyle" :mandatory="true" :multiple="false">
                                     <AppSelect.Activator class="grow mr-5">

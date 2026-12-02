@@ -90,8 +90,19 @@ impl Default for AccentProfile {
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub enum AppTheme {
+    #[default]
+    Accent,
+    Leonida,
+    #[serde(untagged)]
+    Other(String),
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MofuConfig {
+    pub theme: AppTheme,
     pub window_style: VisualStyle,
     pub accent_profile: AccentProfile,
 }

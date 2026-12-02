@@ -61,6 +61,10 @@ const Commands: ICommands = {
     triggerDebug() {
         return invoke<void>("trigger_debug");
     },
+
+    getVersion() {
+        return invoke<string>("get_version");
+    },
 };
 
 const eventHandlers = new Map<string, { callback: Function, unlisten: Promise<UnlistenFn> }[]>();

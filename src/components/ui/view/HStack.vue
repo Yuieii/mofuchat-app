@@ -25,9 +25,9 @@ const alignItemsClass = computed(() => {
     }
 });
 
-const gapClass = computed(() => { 
-    if (typeof spacing === "undefined") return;
-    return `gap-${spacing}`;
+const gapStyle = computed(() => { 
+    if (typeof spacing === "undefined") return {};
+    return { gap: `calc(var(--spacing) * ${spacing})` };
 });
 
 const growClass = computed(() => { 
@@ -40,7 +40,7 @@ const growClass = computed(() => {
 </script>
 
 <template>
-    <component :is="tag ?? 'div'" class="shrink-0 flex flex-row" :class="[growClass, alignItemsClass, gapClass]">
+    <component :is="tag ?? 'div'" class="shrink-0 flex flex-row" :class="[growClass, alignItemsClass]" :style="gapStyle">
         <slot />
     </component>
 </template>

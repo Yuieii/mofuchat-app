@@ -10,8 +10,7 @@ const { isLight } = useTheme();
     <Splitter.Panel :default-size="defaultSize" :min-size="minSize" :max-size="maxSize" v-bind="$attrs">
         <div class="flex w-full h-full max-w-full max-h-full overflow-auto">
             <div class="flex flex-row w-full align-stretch justify-stretch p-1">
-                <div class="flex flex-col w-full align-stretch justify-stretch shadow-[0_0_1em] rounded-lg overflow-hidden bg-accent-alpha-30"
-                    :class="isLight ? 'shadow-accent-200 bg-accent-50' : 'shadow-accent-800 bg-accent-700'">
+                <div class="flex flex-col w-full align-stretch justify-stretch shadow-[0_0_1em] rounded-lg overflow-hidden bg-accent-surface-subtle shadow-accent-surface-subtle-shadow">
                     <slot />
                 </div>
             </div>

@@ -23,17 +23,19 @@ const service = computed(() => ConfigStore.config(c => c.services.find(s => s.id
 const { isLight, theme, isAccentTheme } = useTheme();
 
 const textColor = computed(() => {
-    const defaultValue = isLight.value ? "text-accent-700" : "text-accent-200";
-    if (isAccentTheme.value) {
-        return defaultValue;
-    }
+    return isLight.value ? "text-accent-700" : "text-accent-200";;
+    
+    // const defaultValue = isLight.value ? "text-accent-700" : "text-accent-200";
+    // if (isAccentTheme.value) {
+    //     return defaultValue;
+    // }
 
-    switch (theme.value) {
-        case "leonida":
-            return "text-accent-700";
-        default:
-            return defaultValue;
-    }
+    // switch (theme.value) {
+    //     case "leonida":
+    //         return "text-accent-700";
+    //     default:
+    //         return defaultValue;
+    // }
 });
 </script>
 

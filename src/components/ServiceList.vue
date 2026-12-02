@@ -59,17 +59,19 @@ const indicatorStyle = toRef(() => {
 const { isLight, theme, isAccentTheme } = useTheme();
 
 const textColor = computed(() => {
-    const defaultValue = isLight.value ? "text-accent-600 fill-accent-600" : "text-white fill-white";
-    if (isAccentTheme.value) {
-        return defaultValue;
-    }
+    return isLight.value ? "text-accent-600 fill-accent-600" : "text-white fill-white";
+    
+    // const defaultValue = isLight.value ? "text-accent-600 fill-accent-600" : "text-white fill-white";
+    // if (isAccentTheme.value) {
+    //     return defaultValue;
+    // }
 
-    switch (theme.value) {
-        case "leonida":
-            return "text-accent-600 fill-accent-600";
-        default:
-            return defaultValue;
-    }
+    // switch (theme.value) {
+    //     case "leonida":
+    //         return "text-accent-600 fill-accent-600";
+    //     default:
+    //         return defaultValue;
+    // }
 });
 
 onBeforeUnmount(() => zone.unregister());

@@ -209,6 +209,81 @@ $-property-map: (
         #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
         // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
     }
+
+    @utility #{$key}-accent-select-bg {
+        --mofu-#{$key}-accent-color-l: calc((1000 - 0) / 10 * 1%);
+        --mofu-#{$key}-accent-color-a: 0.5;
+        #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
+        // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
+    }
+
+    @utility #{$key}-accent-select-bg {
+        --mofu-#{$key}-accent-color-l: calc((1000 - 0) / 10 * 1%);
+        --mofu-#{$key}-accent-color-a: 0.5;
+        #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
+        // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
+    }
+}
+
+:where(:not(.scheme-only-dark *)) {
+    --mofu-accent-input-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 100% / 0.7);
+    --mofu-accent-input-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
+    --mofu-accent-input-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 1);
+
+    --mofu-accent-selectmenu-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 100% / 0.7);
+    --mofu-accent-selectmenu-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
+    --mofu-accent-selectmenu-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 1);
+    --mofu-accent-selectmenu-item-hover-bg:     hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.3);
+    --mofu-accent-selectmenu-item-highlight-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 40% / 1);
+    --mofu-accent-selectmenu-item-text:         hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
+
+    --mofu-accent-subtle-bg-1: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 0.3);
+    --mofu-accent-subtle-bg-2: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.2);
+    --mofu-accent-subtle-bg-3: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.5);
+
+    --mofu-accent-surface-subtle: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 95% / 0.3);
+    --mofu-accent-surface-subtle-shadow: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 1);
+}
+
+:where(.scheme-only-dark *) {
+    --mofu-accent-input-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 25% / 0.7);
+    --mofu-accent-input-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 90% / 1);
+    --mofu-accent-input-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 60% / 1);
+
+    --mofu-accent-selectmenu-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 25% / 0.7);
+    --mofu-accent-selectmenu-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 90% / 1);
+    --mofu-accent-selectmenu-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 60% / 1);
+    --mofu-accent-selectmenu-item-hover-bg:     hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.3);
+    --mofu-accent-selectmenu-item-highlight-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 1);
+    --mofu-accent-selectmenu-item-text:         hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 90% / 1);
+
+    --mofu-accent-subtle-bg-1: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 0.1);
+    --mofu-accent-subtle-bg-2: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 70% / 0.3);
+    --mofu-accent-subtle-bg-3: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.5);
+
+    --mofu-accent-surface-subtle: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 0.3);
+    --mofu-accent-surface-subtle-shadow: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 20% / 1);
+}
+
+@theme inline {
+    @mixin define-mofu-color($name) {
+        --color-#{$name}: var(--mofu-#{$name});
+    }
+
+    @include define-mofu-color("accent-input-bg");
+    @include define-mofu-color("accent-input-text");
+    @include define-mofu-color("accent-input-border");
+    @include define-mofu-color("accent-selectmenu-bg");
+    @include define-mofu-color("accent-selectmenu-text");
+    @include define-mofu-color("accent-selectmenu-border");
+    @include define-mofu-color("accent-selectmenu-item-hover-bg");
+    @include define-mofu-color("accent-selectmenu-item-highlight-bg");
+    @include define-mofu-color("accent-selectmenu-item-text");
+    @include define-mofu-color("accent-subtle-bg-1");
+    @include define-mofu-color("accent-subtle-bg-2");
+    @include define-mofu-color("accent-subtle-bg-3");
+    @include define-mofu-color("accent-surface-subtle");
+    @include define-mofu-color("accent-surface-subtle-shadow");
 }
 
 @custom-variant dark {

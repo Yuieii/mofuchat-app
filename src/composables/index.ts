@@ -15,17 +15,18 @@ export function useTheme() {
         return !getDarkMode();
     });
 
-    const isLeonida = isLight;
-    // const isLeonida = false;
-
-    const theme = toRef(() => {
-        if (isLeonida.value) return "leonida";
-        return getDarkMode() ? "dark" : "light";
+    const isAccentTheme = toRef(() => {
+        return (ConfigStore.config(c => c.config.mofu.theme) ?? "accent") === "accent";
     });
 
-    const isAccentTheme = toRef(() => {
-        return !isLeonida.value;
-    })
+    const theme = toRef(() => {
+        const theme = ConfigStore.config(c => c.config.mofu.theme) ?? "accent";
+        if (theme === "accent") {
+            return getDarkMode() ? "dark" : "light";
+        }
+        
+        return theme;
+    });
 
     return { isDark, isLight, theme, isAccentTheme };
 }
@@ -103,7 +104,7 @@ export function useDebouncedRef<T>(value: T, delay: number = 1000) {
 }
 
 export function useWindowStyling() {
-    const { theme } = useTheme();
+    const { theme, isLight } = useTheme();
     
     // const currentStyling = toRef(() => {
     //     // console.log("Query: mofu:", ConfigStore.data );
@@ -165,7 +166,7 @@ export function useWindowStyling() {
             glass: leonida + "bg-[#fff5]"
         };
 
-        return [table[currentStyling.value] ?? table.normal];
+        return [table[currentStyling.value] ?? table.normal, isLight.value ? "scheme-only-light" : "scheme-only-dark"];
     });
 
     const defaultBackground = toRef(() => { 

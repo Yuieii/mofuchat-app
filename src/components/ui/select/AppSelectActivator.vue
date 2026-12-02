@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import { Select } from "@vuetify/v0";
-import { useTheme } from "@/composables";
-
-const { isLight } = useTheme();
 </script>
 
 <template>
     <Select.Activator 
         v-bind="$attrs" 
-        class="flex flex-row items-center justify-between min-w-0 max-w-full rounded-lg border text-sm leading-[1] bg-accent-alpha-70 backdrop-blur-xl"
-        :class="isLight ? 'bg-accent-0 text-accent-700 border-accent-500' : 'bg-accent-750 text-accent-300 border-accent-400'">
-    
+        class="flex flex-row items-center justify-between min-w-0 max-w-full rounded-lg border text-sm leading-[1] text-accent-selectmenu-text border-accent-selectmenu-border bg-accent-selectmenu-bg backdrop-blur-xl">
         <slot />
-
     </Select.Activator>
 </template>

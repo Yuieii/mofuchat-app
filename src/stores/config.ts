@@ -52,6 +52,7 @@ export interface AppConfig {
 export type MofuWindowStyles = "normal" | "mica" | "acrylic" | "vibrancy" | "glass";
 
 export interface MofuConfig { 
+    theme: string;
     windowStyle: MofuWindowStyles;
     accentProfile: { hue: number, saturation: number };
 }

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { PRODUCT_NAME, PRODUCT_VERSION } from "@/constants.ts";
+import { PRODUCT_NAME, productVersion } from "@/constants.ts";
 import { ConfigStore, useConfig } from "@/stores/config.ts";
 import { Log } from "@/log.ts";
 import { Backend, Commands } from "@/backend";
 import { Utils } from "@/utils.ts";
 import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
 
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useAccentStyle, useTheme, useWindowStyling } from "@/composables/index.ts";
 
 import { AppSplitter } from "@/components/ui/splitter/index.ts";
@@ -107,6 +107,8 @@ function stopSpeech() {
     speechSynthesis.cancel();
 }
 
+const backendVersion = ref("...");
+
 const { defaultBackground } = useWindowStyling();
 const { theme } = useTheme();
 const { accentStyle } = useAccentStyle();
@@ -125,16 +127,20 @@ const commentsCount = computed(() => {
 });
 
 const aboutDialogOpen = ref(false);
+
+onMounted(async () => {
+    backendVersion.value = "v" + await Commands.getVersion();
+})
 </script>
 
 <template>
     <VStack alignment="leading" class="min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" 
         :class="defaultBackground"
         :style="accentStyle">
-        <TitleBar :title="`${PRODUCT_NAME} ${PRODUCT_VERSION}`">
+        <TitleBar :title="`${PRODUCT_NAME} ${productVersion()}`">
             <template #title>
                 <span data-tauri-drag-region>{{ PRODUCT_NAME }}</span>&nbsp;
-                <span data-tauri-drag-region class="text-xs opacity-50">{{ PRODUCT_VERSION }}</span>
+                <span data-tauri-drag-region class="text-xs opacity-50">{{ productVersion() }}</span>
             </template>
 
             <template #left>
@@ -249,14 +255,20 @@ const aboutDialogOpen = ref(false);
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Title>{{ $t("menu.main.others.about") }}</AppAlertDialog.Title>
                     <AppAlertDialog.Description>
-                        <VStack alignment="leading" class="min-w-[33vw]">
-                            <span class="text-xs">Frontend Version</span>
-                            <span class="text-lg font-black">{{ PRODUCT_VERSION }}</span>
-                            <span class="text-xs">Backend Version</span>
-                            <span class="text-lg font-black">{{ PRODUCT_VERSION }}</span>
-                            <span class="text-xs">Backend</span>
-                            <span class="text-lg font-black">{{ Backend.name }}</span>
-                        </VStack>
+                        <HStack alignment="top" :spacing="3" class="text-sm min-w-[33vw]">
+                            <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                                <span>前端版本</span>
+                                <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ productVersion() }}</span>
+                            </VStack>
+                            <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                                <span>後端版本</span>
+                                <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ backendVersion }}</span>
+                            </VStack>
+                            <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                                <span>後端種類</span>
+                                <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ Backend.name }}</span>
+                            </VStack>
+                        </HStack>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
                 <AppAlertDialog.Close />

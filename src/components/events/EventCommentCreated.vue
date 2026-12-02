@@ -153,15 +153,48 @@ function getProcessedComment(comment: MofuComment) {
                                 </AppAlertDialog.Activator>
                                 <AppAlertDialog.Content>
                                     <AppAlertDialog.SubContent>
-                                        <AppAlertDialog.Title>{{ comment.data.displayName ?? comment.data.name }}</AppAlertDialog.Title>
+                                        <AppAlertDialog.Title>
+                                            <HStack alignment="center" :spacing="2">
+                                                <div class="shrink-0 py-1">
+                                                    <img :src="comment.data.profileImage" class="w-8 aspect-square rounded-full" alt="" />
+                                                </div>
+
+                                                <HStack alignment="baseline" :spacing="1" class="select-text">
+                                                    <span>{{ comment.data.displayName ?? comment.data.name }}</span>
+                                                    <span v-if="comment.data.displayName" class="text-sm opacity-50 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
+                                                </HStack>
+                                            </HStack>
+                                        </AppAlertDialog.Title>
                                         <AppAlertDialog.Description>
-                                            <VStack alignment="leading" :spacing="1">
-                                                <span>使用者ID</span>
-                                                <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-500 bg-accent-alpha-20">{{ comment.data.userId }}</span>
+                                            <VStack alignment="leading" :spacing="3">
+                                                <HStack alignment="top" class="divide-x-1">
+                                                    <VStack class="pr-3 not-first:pl-3 border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                                                        <span>使用者ID</span>
+                                                        <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ comment.data.userId }}</span>
+                                                    </VStack>
+                                                    <VStack class="pr-3 not-first:pl-3 border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                                                        <span>服務</span>
+                                                        <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ comment.service }}</span>
+                                                    </VStack>
+                                                </HStack>
+
+                                                <VStack :spacing="1" class="min-w-0 self-stretch">
+                                                    <span>留言內容</span>
+
+                                                    <VStack class="px-3 py-2 bg-accent-subtle-bg-1 rounded-xl">
+                                                        <NotificationRenderer v-for="renderer in getProcessedComment(comment).data.notificationRenderers" class="select-text" :renderer />
+                                                        <div class="mr-1">
+                                                            <CommentRenderer v-for="renderer in getProcessedComment(comment).data.renderers" class="select-text" :renderer />
+                                                        </div>
+                                                    </VStack>
+                                                </VStack>
                                             </VStack>
                                         </AppAlertDialog.Description>
                                     </AppAlertDialog.SubContent>
                                     <AppAlertDialog.Close />
+                                    <AppAlertDialog.ActionBar>
+                                        <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+                                    </AppAlertDialog.ActionBar>
                                 </AppAlertDialog.Content>
                             </AppAlertDialog.Root>
                             <div class="inline-flex shrink-0" v-for="badge in comment.data.badges">

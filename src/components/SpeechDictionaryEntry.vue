@@ -90,17 +90,18 @@ const toBeDeleted = ref(false);
 const { isLight, theme, isAccentTheme } = useTheme();
 
 const textColor = computed(() => {
-    const defaultValue = isLight.value ? "text-accent-700" : "text-accent-200";
-    if (isAccentTheme.value) {
-        return defaultValue;
-    }
+    return isLight.value ? "text-accent-700" : "text-accent-200";
+    // const defaultValue = isLight.value ? "text-accent-700" : "text-accent-200";
+    // if (isAccentTheme.value) {
+    //     return defaultValue;
+    // }
 
-    switch (theme.value) {
-        case "leonida":
-            return "text-accent-700";
-        default:
-            return defaultValue;
-    }
+    // switch (theme.value) {
+    //     case "leonida":
+    //         return "text-accent-700";
+    //     default:
+    //         return defaultValue;
+    // }
 });
 
 onBeforeUnmount(() => ticket.unregister());
@@ -109,9 +110,9 @@ onBeforeUnmount(() => ticket.unregister());
 <template>
     <div v-if="!toBeDeleted" :class="getClasses()">
         <div ref="el" class="border-[#0002] flex flex-row items-center px-2 gap-2 border-l-5" :class="getRuleClasses()">
-            <FontAwesome.GripVertical class="fill-accent-500 fill-accent-alpha-50 h-4" />
-            <FontAwesome.Asterisk v-if="isRegex()" class="fill-accent-500 h-4" />
-            <FontAwesome.T v-else class="fill-accent-500 h-4" />
+            <FontAwesome.GripVertical class="fill-accent-300 fill-accent-alpha-50 h-4" />
+            <FontAwesome.Asterisk v-if="isRegex()" class="fill-accent-400 h-4" />
+            <FontAwesome.T v-else class="fill-accent-400 h-4" />
         </div>
         <div class="border-[#0002] flex flex-row justify-stretch items-stretch">
             <input :class="[textColor, 'text-sm', 'grow', 'px-3 py-2 leading-[1]', 'outline-none']" v-model="fromText" />
@@ -136,9 +137,9 @@ onBeforeUnmount(() => ticket.unregister());
                             <AppAlertDialog.Description>
                                 <span>{{ $t("dialogs.speechReplacementRemove.description") }}</span>
                                 <div class="text-center pt-5 pb-3">
-                                    <span class="inline-block text-accent-500 border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1">{{ item[0] }}</span>
+                                    <span class="inline-block border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1" :class="textColor">{{ item[0] }}</span>
                                     <span class="mx-1">→</span>
-                                    <span class="inline-block text-accent-500 border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1">{{ item[1] }}</span>
+                                    <span class="inline-block border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1" :class="textColor">{{ item[1] }}</span>
                                 </div>
                             </AppAlertDialog.Description>
                         </AppAlertDialog.SubContent>

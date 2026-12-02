@@ -21,10 +21,11 @@ type WindowBuilder<'a> = tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
 pub const APP_NAME: &str = "MofuChat";
 
+include!(concat!(env!("OUT_DIR"), "/build_time.rs"));
+
 // Intentionally not using SemVer like how our Cargo crate does because
 // it currently does not make sense due to our current development stage.
-pub const APP_VERSION: &str = "26.1202.0";
-
+pub const APP_VERSION: &str = mofu_build_ver();
 
 async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup: impl for<'a> FnOnce(WindowBuilder<'a>) -> WindowBuilder<'a>) -> TauriResult<()> {
     if let Some(window) = app.get_webview_window(label) {
@@ -62,6 +63,11 @@ async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup:
     window.show()?;
 
     Ok(())
+}
+
+#[tauri::command]
+fn get_version() -> String {
+    APP_VERSION.into()
 }
 
 #[tauri::command]
@@ -127,6 +133,8 @@ fn apply_window_effects(
 }
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    log::info!("{} v{}", APP_NAME, APP_VERSION);
+
     let tray = TrayIconBuilder::new()
         .icon(app.default_window_icon().unwrap().clone())
         .build(app)?;
@@ -272,6 +280,7 @@ pub fn run() {
             open_logs_window,
             read_logs,
             trigger_debug,
+            get_version,
             prefs::commands::get_prefs,
             prefs::commands::set_prefs,
             services::commands::fetch_comments_from_memory,

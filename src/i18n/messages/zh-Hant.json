@@ -10,6 +10,7 @@
     "general": {
         "settings": "設定",
         "actions": {
+            "ok": "確定",
             "add": "新增",
             "remove": "移除",
             "cancel": "取消"
@@ -53,8 +54,13 @@
                     "footer": "搭配喜歡的樣式並套用。"
                 }
             },
-            "accentColor": "主色系",
+            "accentColor": "主色調",
             "darkMode": "暗色模式",
+            "mofuTheme": "主題樣式",
+            "mofuThemes": {
+                "accent": "主色調",
+                "leonida": "罪惡市"
+            },
             "mofuWindowStyle": "視窗樣式",
             "mofuWindowStyles": {
                 "normal": "一般",
