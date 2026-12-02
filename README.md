@@ -1,7 +1,7 @@
-# Tauri + Vue + TypeScript
+<img src="./public/mofuchat.png" width="80" />
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+# MofuChat
 
-## Recommended IDE Setup
-
-- [VS Code](https://code.visualstudio.com/) + [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+> [!WARNING]
+> MofuChat 目前尚處於開發中階段，很有可能出現未預期的錯誤。 \
+> 很有可能遭遇功能不完整或是異常狀況等情形，造成不便敬請見諒。
