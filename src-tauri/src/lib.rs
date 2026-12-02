@@ -13,10 +13,7 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
 use tauri_plugin_log::{FileOpenStrategy, RotationStrategy, TargetKind};
-use crate::comments::{Comment, CommentData, CommonCommentData, twitch};
 use crate::error::{ResultExt, TauriResult};
-use crate::prefs::RgbColor;
-use crate::server::onecomme;
 use crate::{services::commands::toggle_channel, state::ManagerExt};
 
 type WindowBuilder<'a> = tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
@@ -99,7 +96,8 @@ async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
 #[tauri::command]
 async fn read_logs(app: AppHandle) -> TauriResult<String> {
     let mut path = app.path().app_log_dir()?;
-    path.push("mofuchat-app.log");
+    // This needs to match the product name in tauri.conf.json
+    path.push("MofuChat.log");
     let log = tokio::fs::read_to_string(&path).await?;
     Ok(log)
 }

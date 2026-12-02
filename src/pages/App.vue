@@ -337,7 +337,7 @@ onMounted(async () => {
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
                 <AppAlertDialog.ActionBar>
-                    <AppAlertDialog.Cancel @click="landingStep2DialogOpen = true">跳過</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Cancel @click="landingSkipDialogOpen = true">跳過</AppAlertDialog.Cancel>
                     <AppAlertDialog.Action @click="landingImportDialogOpen = true">匯入</AppAlertDialog.Action>
                 </AppAlertDialog.ActionBar>
             </AppAlertDialog.Content>
@@ -390,7 +390,7 @@ onMounted(async () => {
         </AppAlertDialog.Root>
 
         <AppAlertDialog.Root v-model="landingStep2DialogOpen">
-            <AppAlertDialog.Content>
+            <AppAlertDialog.Content class="overflow-clip">
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description>
                         <MofuChatBrand />

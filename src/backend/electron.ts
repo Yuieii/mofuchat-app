@@ -38,7 +38,10 @@ const Commands: ICommands = {
     },
     getVersion() {
         return Promise.resolve("");
-    }
+    },
+    overwriteFromOneComme() {
+        return Promise.reject();
+    },
 };
 
 const eventHandlerMap = new Map<Function, (event: Electron.IpcRendererEvent, payload: any) => void>();

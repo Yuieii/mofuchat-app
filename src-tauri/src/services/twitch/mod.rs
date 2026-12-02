@@ -1897,13 +1897,15 @@ impl TwitchServiceAdapter {
                 }
                 return Ok(token.clone());
             }
+
+            // Invalidate the local token before anyone request the local token again.
+            *lock = None;
         }
 
         log::warn!("No locally stored valid credential, attempt to start authenticate");
 
         let scopes = vec![
             Scope::ChannelReadRedemptions,
-            Scope::ModeratorManageAnnouncements,
             Scope::UserReadChat,
             Scope::ChannelReadSubscriptions,
             Scope::BitsRead,
@@ -1954,10 +1956,14 @@ impl TwitchServiceAdapter {
             }
         }
 
+        log::debug!("Check local token again...");
+
         let mut lock = self.authenticate_lock.lock().await;
         if let Some(token) = &*lock {
             return Ok(token.clone());
         }
+
+        log::debug!("Starting device code auth...");
 
         let mut builder = DeviceUserTokenBuilder::new(CLIENT_ID, scopes);
 
