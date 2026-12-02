@@ -5,11 +5,8 @@ use chrono::{Datelike, Local};
 fn main() {
     dotenv_build::output(dotenv_build::Config::default()).unwrap();
 
-    // let out_dir = env::var_os("CARGO_MANIFEST_DIR").unwrap();
-    // let dest_path = Path::new(&out_dir).join("src").join("build_time.rs");
-
-    let out_dir = env::var_os("OUT_DIR").unwrap();
-    let dest_path = Path::new(&out_dir).join("build_time.rs");
+    let out_dir = env::var_os("CARGO_MANIFEST_DIR").unwrap();
+    let dest_path = Path::new(&out_dir).join("src").join("build_time.rs");
 
     let time = Local::now();
     let major = time.year() - 2000;
@@ -27,7 +24,7 @@ fn main() {
             if let Some((prev_ver, _)) = prev_ver_split.trim().split_once('\"') {
                 let prefix = format!("{}.{}.", major, minor);
                 if prev_ver.starts_with(&prefix) {
-                    patch = prev_ver[prefix.len()..].parse::<u32>().unwrap_or(0) + 1;
+                    patch = prev_ver[prefix.len()..].parse::<u32>().unwrap_or(0);
                 }
             }
         }

@@ -4,6 +4,7 @@ pub mod services;
 mod state;
 mod error;
 mod server;
+mod build_time;
 
 #[cfg(target_os = "macos")]
 use tauri::RunEvent;
@@ -21,11 +22,9 @@ type WindowBuilder<'a> = tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
 pub const APP_NAME: &str = "MofuChat";
 
-include!(concat!(env!("OUT_DIR"), "/build_time.rs"));
-
 // Intentionally not using SemVer like how our Cargo crate does because
 // it currently does not make sense due to our current development stage.
-pub const APP_VERSION: &str = mofu_build_ver();
+pub const APP_VERSION: &str = build_time::mofu_build_ver();
 
 async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup: impl for<'a> FnOnce(WindowBuilder<'a>) -> WindowBuilder<'a>) -> TauriResult<()> {
     if let Some(window) = app.get_webview_window(label) {

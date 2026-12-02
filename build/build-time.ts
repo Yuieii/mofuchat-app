@@ -21,7 +21,7 @@ let nextVersion = datePrefix;
 
 if (currentVersion.startsWith(datePrefix)) {
   const parts = currentVersion.split('.');
-  const micro = parts[2] ? parseInt(parts[2], 10) + 1 : 0;
+  const micro = parts[2] ? parseInt(parts[2], 10) : 0;
   nextVersion = `${datePrefix}.${micro}`;
 }
 
