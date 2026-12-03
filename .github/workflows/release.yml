@@ -2,15 +2,15 @@ name: Bundle App
 on: 
   push:
     branches: 
-      - '**'
-    tags:
-      - 'v*'
+      - 'main'
+      - 'test/ci-pipeline'
 
 permissions:
   contents: write
 
 jobs:
   publish:
+    if: (github.ref_type == 'branch' && github.ref_name == 'test/ci-pipeline') || (github.ref_type == 'tag' && startsWith(github.ref_name, 'v'))
     strategy:
       fail-fast: false
       matrix:
