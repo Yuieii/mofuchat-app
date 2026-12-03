@@ -6,7 +6,7 @@ import { Backend, Commands } from "@/backend";
 import { Utils } from "@/utils.ts";
 import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
 
-import { computed, onMounted, ref } from "vue";
+import { computed, markRaw, onMounted, Raw, ref } from "vue";
 import { useAccentStyle, useTheme, useWindowStyling } from "@/composables/index.ts";
 
 import { AppSplitter } from "@/components/ui/splitter/index.ts";
@@ -170,8 +170,9 @@ const serverPort = ref(0);
 
 const updateDialogOpen = ref(false);
 const updateDownloadDialogOpen = ref(false);
+const updateInstallDialogOpen = ref(false);
 const updateErrorDialogOpen = ref(false);
-const updateCheckResult = ref<UpdateCheckResult | null>(null);
+const updateCheckResult = ref<Raw<UpdateCheckResult> | null>(null);
 const updateProgress = ref(0);
 const updateProgressTotal = ref(0);
 
@@ -193,11 +194,16 @@ async function startUpdate() {
             }
         });
 
+        updateDownloadDialogOpen.value = false;
+        updateInstallDialogOpen.value = true;
+
         await Backend.installUpdate(update);
+        await Backend.relaunch();
     } catch (err) {
         console.error(err);
 
         updateDownloadDialogOpen.value = false;
+        updateInstallDialogOpen.value = false;
         updateErrorDialogOpen.value = true;
     }
 }
@@ -222,11 +228,15 @@ function getUpdateProgressPercent(): number {
 
 async function runCheckUpdate() {
     try {
-        updateCheckResult.value = await Backend.checkUpdate();
+        const update = await Backend.checkUpdate();
+        const raw = update ? markRaw(update) : null;
+        updateCheckResult.value = raw;
     } catch {
-        // ...
+        updateCheckResult.value = null;
     }
 }
+
+let checkUpdateInterval: number | undefined = undefined;
 
 onMounted(async () => {
     backendVersion.value = "v" + await Commands.getVersion();
@@ -238,11 +248,14 @@ onMounted(async () => {
 
     serverPort.value = (await Commands.getOneCommePort()) ?? 0;
 
-    runCheckUpdate();
-    
-    setInterval(async () => {
+    clearInterval(checkUpdateInterval);
+    // @ts-ignore
+    checkUpdateInterval ??= (() => {
         runCheckUpdate();
-    }, 60000);
+        return setInterval(async () => {
+            runCheckUpdate();
+        }, 60000);
+    })();
 });
 </script>
 
@@ -453,6 +466,19 @@ onMounted(async () => {
                                 <div class="h-full transition bg-accent-500 rounded-full" :style="{ width: (getUpdateProgressPercent() * 100) + '%' }"></div>
                             </div>
                         </VStack>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
+
+        <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateInstallDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2 min-w-auto">
+                        <HStack alignment="center" :spacing="2">
+                            <FontAwesome.CircleNotch class="w-8 animate-spin" />
+                            <p>正在安裝更新...</p>
+                        </HStack>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
             </AppAlertDialog.Content>

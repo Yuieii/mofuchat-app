@@ -1831,8 +1831,8 @@ impl TwitchServiceAdapter {
             return websocket_tx.as_ref().unwrap().clone();
         }
 
-        // const EVENTSUB_SERVER_HOST: &str = "wss://eventsub.wss.twitch.tv/ws";
-        const EVENTSUB_SERVER_HOST: &str = "ws://localhost:8000/ws";
+        const EVENTSUB_SERVER_HOST: &str = "wss://eventsub.wss.twitch.tv/ws";
+        // const EVENTSUB_SERVER_HOST: &str = "ws://localhost:8000/ws";
 
         loop {
             log::debug!("Connecting to EventSub WebSocket, url={EVENTSUB_SERVER_HOST}");

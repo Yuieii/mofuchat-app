@@ -162,6 +162,7 @@ export const TauriBackend: IBackendImpl = {
     },
 
     downloadUpdate(update: Update, callback) {
+        console.log(update);
         return update.download(event => {
             const ev = event.event.toLowerCase();
             callback({
