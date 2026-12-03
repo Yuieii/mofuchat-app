@@ -4,6 +4,8 @@ on:
     branches: 
       - 'main'
       - 'test/ci-pipeline'
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
