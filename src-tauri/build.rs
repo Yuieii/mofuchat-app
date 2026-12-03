@@ -1,6 +1,6 @@
 use std::{env, path::Path};
 
-use chrono::{Datelike, FixedOffset, Local, Utc};
+use chrono::{Datelike, FixedOffset, Utc};
 
 fn main() {
     dotenv_build::output(dotenv_build::Config::default()).unwrap();
