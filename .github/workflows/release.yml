@@ -1,6 +1,8 @@
 name: Bundle App
 on: 
   push:
+    branches: 
+      - '**'
     tags:
       - 'v*'
 
