@@ -171,9 +171,7 @@ const serverPort = ref(0);
 const updateDialogOpen = ref(false);
 const updateDownloadDialogOpen = ref(false);
 const updateErrorDialogOpen = ref(false);
-const updateCheckResult = ref<UpdateCheckResult | null>({
-    version: "26.1203.99"
-});
+const updateCheckResult = ref<UpdateCheckResult | null>(null);
 const updateProgress = ref(0);
 const updateProgressTotal = ref(0);
 
@@ -222,6 +220,14 @@ function getUpdateProgressPercent(): number {
     return updateProgress.value / updateProgressTotal.value;
 }
 
+async function runCheckUpdate() {
+    try {
+        updateCheckResult.value = await Backend.checkUpdate();
+    } catch {
+        // ...
+    }
+}
+
 onMounted(async () => {
     backendVersion.value = "v" + await Commands.getVersion();
 
@@ -232,10 +238,10 @@ onMounted(async () => {
 
     serverPort.value = (await Commands.getOneCommePort()) ?? 0;
 
-    updateCheckResult.value = await Backend.checkUpdate();
-
+    runCheckUpdate();
+    
     setInterval(async () => {
-        updateCheckResult.value = await Backend.checkUpdate();
+        runCheckUpdate();
     }, 60000);
 });
 </script>
