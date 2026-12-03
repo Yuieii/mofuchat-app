@@ -13,6 +13,7 @@ use twitch_api::{
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
+#[non_exhaustive]
 pub enum CommentRenderer {
     Text {
         content: String,
@@ -204,6 +205,7 @@ impl CommonCommentData {
                     html.push_str(&content);
                 }
 
+                #[allow(unreachable_patterns)]
                 _ => {}
             }
         }
@@ -242,7 +244,6 @@ pub enum CommentData {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged, rename_all = "camelCase")]
-#[non_exhaustive]
 pub enum Either<L, R> {
     Left(L),
     Right(R),
