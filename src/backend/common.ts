@@ -54,6 +54,34 @@ export interface IBackendImpl extends IBackend {
 
 export type UnlistenTicket = () => void;
 
+export interface UpdaterStartedEvent {
+    event: "started";
+    data: {
+        contentLength: number;
+    }
+};
+
+export interface UpdaterProgressEvent {
+    event: "progress";
+    data: {
+        chunkLength: number;
+    }
+}
+
+export interface UpdaterFinishedEvent {
+    event: "finished";
+    data: undefined
+};
+
+export type UpdaterEvent =
+    | UpdaterStartedEvent
+    | UpdaterProgressEvent
+    | UpdaterFinishedEvent;
+
+export interface UpdateCheckResult {
+    version: string;
+}
+
 export interface IBackend {
     type: BackendType;
     name: string;
@@ -65,6 +93,12 @@ export interface IBackend {
 
     openUrl(url: string): Promise<void>;
     openPath(path: string): Promise<void>;
+
+    checkUpdate(): Promise<UpdateCheckResult | null>;
+
+    downloadUpdate(update: UpdateCheckResult, callback: (event: UpdaterEvent) => void): Promise<void>;
+    installUpdate(update: UpdateCheckResult): Promise<void>;
+    relaunch(): Promise<never>;
 
     addEventListener<K extends keyof EventHandlerTypes>(type: K, callback: (ev: EventHandlerTypes[K]) => void): UnlistenTicket;
     addEventListener<T>(type: string, callback: (ev: T) => void): UnlistenTicket;

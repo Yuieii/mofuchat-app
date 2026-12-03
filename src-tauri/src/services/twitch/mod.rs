@@ -509,7 +509,7 @@ impl TwitchServiceHandler {
 
     pub async fn subscribe(&self) -> Result<()> {
         let client = self.adapter();
-        client.ensure_websocket().await?;
+        client.ensure_websocket().await;
 
         let _lock = self.subscribe_entry.lock().await;
         let id = self.service_id.clone();
@@ -1796,7 +1796,7 @@ impl TwitchServiceAdapter {
             }
 
             reqwest_websocket::Message::Ping(bytes) => {
-                let tx = self.ensure_websocket().await?;
+                let tx = self.ensure_websocket().await;
                 let mut tx = tx.lock().await;
                 tx.send(reqwest_websocket::Message::Pong(bytes)).await?;
                 let _ = self.update_stream_info().await;
@@ -1817,45 +1817,59 @@ impl TwitchServiceAdapter {
         let cloned = handlers.clone();
         drop(handlers);
 
+        log::debug!("Resubscribing for all handlers...");
         for handler in cloned {
             let _ = handler.resubscribe().await;
         }
     }
 
-    pub async fn ensure_websocket(&self) -> Result<Arc<Mutex<SplitSink>>> {
+    pub async fn ensure_websocket(&self) -> Arc<Mutex<SplitSink>> {
         let _lock = self.websocket_lock.lock().await;
 
-        let websocket_tx = self.websocket_tx.read().await;
-        if websocket_tx.is_some() {
-            return Ok(websocket_tx.as_ref().unwrap().clone());
-        }
-        drop(websocket_tx);
-
-        const EVENTSUB_SERVER_HOST: &str = "wss://eventsub.wss.twitch.tv/ws";
-        // const EVENTSUB_SERVER_HOST: &str = "ws://localhost:8000/ws";
-
-        let ws = self
-            .http
-            .get(EVENTSUB_SERVER_HOST)
-            .upgrade()
-            .send()
-            .await?
-            .into_websocket()
-            .await?;
-
-        let (tx, rx) = ws.split();
-
         let mut websocket_tx = self.websocket_tx.write().await;
-        *websocket_tx = Some(Arc::new(Mutex::new(tx)));
-        drop(websocket_tx);
+        if websocket_tx.is_some() {
+            return websocket_tx.as_ref().unwrap().clone();
+        }
 
-        let shared = self.shared();
-        tauri::async_runtime::spawn(ForceSendFuture::new(async move {
-            let _ = shared.run_recv_loop(rx).await;
-        }));
+        // const EVENTSUB_SERVER_HOST: &str = "wss://eventsub.wss.twitch.tv/ws";
+        const EVENTSUB_SERVER_HOST: &str = "ws://localhost:8000/ws";
 
-        let websocket_tx = self.websocket_tx.read().await;
-        Ok(websocket_tx.as_ref().unwrap().clone())
+        loop {
+            log::debug!("Connecting to EventSub WebSocket, url={EVENTSUB_SERVER_HOST}");
+
+            let ws = match self.http.get(EVENTSUB_SERVER_HOST).upgrade().send().await {
+                Ok(ws) => ws,
+                Err(err) => {
+                    log::error!(
+                        "Error occurred while trying to connect to EventSub WebSocket: {err:?}"
+                    );
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                    continue;
+                }
+            };
+
+            let ws = match ws.into_websocket().await {
+                Ok(ws) => ws,
+                Err(err) => {
+                    log::error!(
+                        "Error occurred while trying to create WebSocket from upgrade: {err:?}"
+                    );
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                    continue;
+                }
+            };
+
+            let (tx, rx) = ws.split();
+
+            *websocket_tx = Some(Arc::new(Mutex::new(tx)));
+
+            let shared = self.shared();
+            tauri::async_runtime::spawn(ForceSendFuture::new(async move {
+                let _ = shared.run_recv_loop(rx).await;
+            }));
+
+            break websocket_tx.as_ref().unwrap().clone();
+        }
     }
 
     async fn run_recv_loop(&self, mut rx: SplitStream) -> Result<()> {
@@ -1912,17 +1926,21 @@ impl TwitchServiceAdapter {
         drop(session_id);
         drop(guard);
 
+        let handlers = self.handlers.read().await;
+        for handler in &*handlers {
+            let _ = self
+                .app
+                .service_tx()
+                .send(ServiceEvent::ServiceDisconnected {
+                    id: handler.service_id.clone(),
+                });
+        }
+        drop(handlers);
+
         let shared = self.shared();
         tauri::async_runtime::spawn(ForceSendFuture::new(async move {
             shared.resubscribe_all().await;
         }));
-
-        let _ = self
-            .app
-            .service_tx()
-            .send(ServiceEvent::PlatformDisconnected {
-                platform: CommentPlatform::Twitch,
-            });
 
         Ok(())
     }

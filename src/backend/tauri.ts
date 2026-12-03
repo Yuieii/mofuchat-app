@@ -4,6 +4,8 @@ import { path } from "@tauri-apps/api";
 import { platform, version } from "@tauri-apps/plugin-os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
+import { check, Update } from "@tauri-apps/plugin-updater";
+import { relaunch as relaunchApp } from "@tauri-apps/plugin-process";
 
 import { BackendType, IBackend, IBackendImpl, ICommands, IPath, IPlatformInformation, IWindow } from "./common";
 import { Preferences, Service } from "@/stores/config";
@@ -153,6 +155,32 @@ export const TauriBackend: IBackendImpl = {
 
     async openPath(path: string): Promise<void> {
         await openPath(path);
+    },
+
+    checkUpdate() {
+        return check();
+    },
+
+    downloadUpdate(update: Update, callback) {
+        return update.download(event => {
+            const ev = event.event.toLowerCase();
+            callback({
+                // @ts-ignore
+                event: ev,
+                // @ts-ignore
+                data: event.data
+            })
+        })
+    },
+
+    installUpdate(update: Update) {
+        return update.install({
+            restartAfterInstall: true
+        });
+    },
+
+    async relaunch() {
+        return (await relaunchApp()) as never;
     },
 
     addEventListener(type: string, callback: (ev: any) => void) {

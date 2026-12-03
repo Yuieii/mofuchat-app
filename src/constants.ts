@@ -2,7 +2,8 @@ import { customRef } from "vue";
 
 export const PRODUCT_NAME = "MofuChat";
 
-const buildInfo = require("./build.json");
+// @ts-ignore
+import buildInfo from "@/build.json";
 
 let doTrigger: (() => void) | undefined;
 let innerVersion = `v${buildInfo.version}`;

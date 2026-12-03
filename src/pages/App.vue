@@ -31,6 +31,7 @@ import Badge from "@/components/ui/widgets/Badge.vue";
 import LinkText from "@/components/ui/widgets/LinkText.vue";
 import Spacer from "@/components/ui/view/Spacer.vue";
 import IndevNotice from "@/components/ui/widgets/IndevNotice.vue";
+import { UpdateCheckResult } from "@/backend/common";
 
 useMofuServiceEvents();
 
@@ -167,6 +168,60 @@ const closeAppDialogOpen = ref(false);
 
 const serverPort = ref(0);
 
+const updateDialogOpen = ref(false);
+const updateDownloadDialogOpen = ref(false);
+const updateErrorDialogOpen = ref(false);
+const updateCheckResult = ref<UpdateCheckResult | null>({
+    version: "26.1203.99"
+});
+const updateProgress = ref(0);
+const updateProgressTotal = ref(0);
+
+async function startUpdate() {
+    const update = updateCheckResult.value;
+    if (update === null) return;
+
+    updateDownloadDialogOpen.value = true;
+
+    try {
+        await Backend.downloadUpdate(update, event => {
+            switch (event.event) {
+                case "started":
+                    updateProgressTotal.value = event.data.contentLength;
+                    break;
+                case "progress":
+                    updateProgress.value += event.data.chunkLength;
+                    break;
+            }
+        });
+
+        await Backend.installUpdate(update);
+    } catch (err) {
+        console.error(err);
+
+        updateDownloadDialogOpen.value = false;
+        updateErrorDialogOpen.value = true;
+    }
+}
+
+function getSize(bytes: number): string {
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let num = bytes;
+    let unitIndex = 0;
+    while (num >= 1024) {
+        num /= 1024;
+        unitIndex++;
+    }
+
+    const format = new Intl.NumberFormat("en");
+    return `${format.format(num)} ${units[unitIndex]}`;
+}
+
+function getUpdateProgressPercent(): number {
+    if (updateProgressTotal.value === 0) return 0;
+    return updateProgress.value / updateProgressTotal.value;
+}
+
 onMounted(async () => {
     backendVersion.value = "v" + await Commands.getVersion();
 
@@ -176,6 +231,12 @@ onMounted(async () => {
     }
 
     serverPort.value = (await Commands.getOneCommePort()) ?? 0;
+
+    updateCheckResult.value = await Backend.checkUpdate();
+
+    setInterval(async () => {
+        updateCheckResult.value = await Backend.checkUpdate();
+    }, 60000);
 });
 </script>
 
@@ -212,6 +273,7 @@ onMounted(async () => {
     <VStack alignment="leading" class="min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" 
         :class="defaultBackground"
         :style="accentStyle">
+        <!-- MARK: - Title bar -->
         <TitleBar :title="`${PRODUCT_NAME} ${productVersion()}`">
             <template #title>
                 <HStack alignment="center" :spacing="1.5">
@@ -242,6 +304,21 @@ onMounted(async () => {
             </template>
 
             <template #right>
+                <HStack v-if="updateCheckResult != null" alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
+                    <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                        <AppTooltip.Activator>
+                            <button 
+                                class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] bg-green-600 disabled:opacity-50 enabled:hover:bg-green-400 enabled:active:bg-green-600 transition duration-200"
+                                @click="updateDialogOpen = true">
+                                <FontAwesome.CircleArrowUp class="h-4" />
+                            </button>
+                        </AppTooltip.Activator>
+                        <AppTooltip.Content>
+                            <span>有可用的更新</span>
+                        </AppTooltip.Content>
+                    </AppTooltip.Root>
+                </HStack>
+
                 <HStack alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
                     <!-- <AppTooltip.Root class="group border-accent-400" position-area="bottom">
                         <AppTooltip.Activator>
@@ -329,6 +406,65 @@ onMounted(async () => {
                 </AppMenu.Root>
             </template>
         </TitleBar>
+
+        <!-- MARK: - Dialogs -->
+
+        <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2">
+                        <MofuChatBrand />
+                        <p>有可用的更新！</p>
+                        <p>您目前的版本：<code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">{{ productVersion() }}</code></p>
+                        <p>新版本：<code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">v{{ updateCheckResult.version }}</code></p>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+                <AppAlertDialog.ActionBar>
+                    <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="startUpdate()">開始下載更新</AppAlertDialog.Action>
+                </AppAlertDialog.ActionBar>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
+
+        <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateDownloadDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2">
+                        <VStack :spacing="1">
+                            <VStack>
+                                <p>正在下載並安裝更新</p>
+                                <HStack class="text-sm opacity-50">
+                                    <span>
+                                        {{ getSize(updateProgress) }} / {{ getSize(updateProgressTotal) }}
+                                    </span>
+                                    <Spacer />
+                                    <span>
+                                        {{ Math.round(getUpdateProgressPercent() * 100) }}%
+                                    </span>
+                                </HStack>
+                            </VStack>
+                            <div class="my-1 relative w-full h-1 rounded-full bg-accent-500 bg-accent-alpha-30">
+                                <div class="h-full transition bg-accent-500 rounded-full" :style="{ width: (getUpdateProgressPercent() * 100) + '%' }"></div>
+                            </div>
+                        </VStack>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
+
+        <AppAlertDialog.Root v-model="updateErrorDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2">
+                        <MofuChatBrand />
+                        <p>下載安裝更新的過程中發生錯誤。</p>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+                <AppAlertDialog.ActionBar>
+                    <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+                </AppAlertDialog.ActionBar>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
 
         <AppAlertDialog.Root v-model="closeAppDialogOpen">
             <AppAlertDialog.Content>
@@ -498,6 +634,8 @@ onMounted(async () => {
                 </AppAlertDialog.ActionBar>
             </AppAlertDialog.Content>
         </AppAlertDialog.Root>
+
+        <!-- MARK: - Main UI -->
 
         <VStack alignment="leading" grow class="shrink! min-h-0 min-w-0 max-w-screen">
             <AppSplitter.Root class="p-1" orientation="vertical">

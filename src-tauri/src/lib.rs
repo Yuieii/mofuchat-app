@@ -50,8 +50,8 @@ async fn open_window(
 
     #[cfg(target_os = "macos")]
     let window = window
-            .title_bar_style(tauri::TitleBarStyle::Overlay)
-            .hidden_title(true);
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
 
     let window = setup(window);
 
@@ -252,18 +252,20 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let mut app = tauri::Builder::default();
+    let mut app = tauri::Builder::default().plugin(tauri_plugin_updater::Builder::new().build());
 
     #[cfg(desktop)]
     {
         app = app.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
-            let _ = app.get_webview_window("main")
+            let _ = app
+                .get_webview_window("main")
                 .expect("No main window")
                 .set_focus();
         }));
     }
 
-        let app = app.plugin(
+    let app = app
+        .plugin(
             tauri_plugin_log::Builder::new()
                 .filter(|metadata| {
                     if metadata.target().starts_with("mofuchat_app_lib") {
@@ -289,7 +291,10 @@ pub fn run() {
                     window.hide().unwrap();
 
                     #[cfg(not(target_os = "macos"))]
-                    let _ = window.app_state().event_tx().send(services::AppEvent::CloseRequested);
+                    let _ = window
+                        .app_state()
+                        .event_tx()
+                        .send(services::AppEvent::CloseRequested);
 
                     api.prevent_close();
                 }

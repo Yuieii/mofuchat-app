@@ -9,6 +9,8 @@
     "npm:@tauri-apps/plugin-log@~2.10.2": "2.10.2",
     "npm:@tauri-apps/plugin-opener@2": "2.7.3",
     "npm:@tauri-apps/plugin-os@2.4": "2.4.0",
+    "npm:@tauri-apps/plugin-process@2.4": "2.4.0",
+    "npm:@tauri-apps/plugin-updater@~2.14.1": "2.14.1",
     "npm:@twurple/api@^8.2.0": "8.2.0_@twurple+auth@8.2.0",
     "npm:@twurple/auth@^8.2.0": "8.2.0",
     "npm:@twurple/common@^8.2.0": "8.2.0",
@@ -591,6 +593,18 @@
     },
     "@tauri-apps/plugin-os@2.4.0": {
       "integrity": "sha512-XFQjntNNI3Vlqdy4WUGwiXX8DByzKVvoemAcUVkBm9NJPGmoDtII5i+vfuAzWaJfOE5cUJJLUDqXBnd4reSAIA==",
+      "dependencies": [
+        "@tauri-apps/api"
+      ]
+    },
+    "@tauri-apps/plugin-process@2.4.0": {
+      "integrity": "sha512-GddrmsSLAYrLa/yTXlXK/YRDzUgYeeOnUXTbiyvJWkmI424RmDPD3FVLeqcon7rv6O6ZfhBilcrHWnSo7o6hIQ==",
+      "dependencies": [
+        "@tauri-apps/api"
+      ]
+    },
+    "@tauri-apps/plugin-updater@2.14.1": {
+      "integrity": "sha512-Hr7nlBm1wT6xbwzjZ/S36YULazu8MNlj5vvOwMl47fXI7HTa5Bjl1PbDEwVHaZTAKzE1VZsUy35UqnbrQxmYQw==",
       "dependencies": [
         "@tauri-apps/api"
       ]
@@ -1754,6 +1768,8 @@
         "npm:@tauri-apps/plugin-log@~2.10.2",
         "npm:@tauri-apps/plugin-opener@2",
         "npm:@tauri-apps/plugin-os@2.4",
+        "npm:@tauri-apps/plugin-process@2.4",
+        "npm:@tauri-apps/plugin-updater@~2.14.1",
         "npm:@twurple/api@^8.2.0",
         "npm:@twurple/auth@^8.2.0",
         "npm:@twurple/common@^8.2.0",
