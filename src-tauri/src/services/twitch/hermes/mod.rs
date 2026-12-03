@@ -511,7 +511,7 @@ impl HermesServiceHandler {
                         user_id: format!("tw-{}", redemption.user.id.as_str()),
                         timestamp: timestamp.to_string(),
                         name: redemption.user.login.into(),
-                        display_name: redemption.user.display_name.into(),
+                        display_name: Some(redemption.user.display_name.into()),
                         profile_image: chatter.profile_image_url,
                         badges,
                         notification_renderers,

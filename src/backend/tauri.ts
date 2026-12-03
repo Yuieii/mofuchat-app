@@ -1,13 +1,14 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
-import { path } from "@tauri-apps/api";
+import { app, path } from "@tauri-apps/api";
 import { platform, version } from "@tauri-apps/plugin-os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import { check, Update } from "@tauri-apps/plugin-updater";
 import { relaunch as relaunchApp } from "@tauri-apps/plugin-process";
+import * as logging from "@tauri-apps/plugin-log";
 
-import { BackendType, IBackend, IBackendImpl, ICommands, IPath, IPlatformInformation, IWindow } from "./common";
+import { BackendType, IBackend, IBackendImpl, ICommands, ILogger, IPath, IPlatformInformation, IWindow } from "./common";
 import { Preferences, Service } from "@/stores/config";
 import { MofuComment } from "@/stores/events";
 import { Unsafe } from "@/unsafe";
@@ -25,6 +26,10 @@ const Commands: ICommands = {
 
     openSettingsWindow() {
         return invoke<void>("open_settings_window");
+    },
+
+    openChangelogsWindow() {
+        return invoke<void>("open_changelogs_window");
     },
 
     openLogsWindow() {
@@ -86,7 +91,7 @@ interface TauriLogPayload {
 }
 
 function parseEntry(line: string): LogEntry | undefined {
-    const matches = line.match(/\[(.*?)\]\[(.*?)\]\[(.*?)\]\[(.*?)\]\s(.*)/);
+    const matches = line.match(/\[(\d{4}-\d{2}-\d{2})\]\[(.*?)\]\[(.*?)\]\[(.*?)\]\s(.*)/);
     if (!matches) return undefined;
 
     const date = matches[1];
@@ -149,12 +154,20 @@ export const TauriBackend: IBackendImpl = {
         return Commands;
     },
 
+    get logger(): ILogger {
+        return logging;
+    },
+
     async openUrl(url: string): Promise<void> {
         await openUrl(url);
     },
 
     async openPath(path: string): Promise<void> {
         await openPath(path);
+    },
+
+    appVersion() {
+        return app.getVersion();
     },
 
     checkUpdate() {
@@ -193,6 +206,7 @@ export const TauriBackend: IBackendImpl = {
     },
 
     addLogListener(callback) {
+        logHandler = callback;
         return this.addEventListener("log://log", onLog);
     },
 };

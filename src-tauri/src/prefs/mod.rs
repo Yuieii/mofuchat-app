@@ -226,7 +226,7 @@ pub enum Language {
     #[serde(rename = "zh_TW")]
     TraditionalChinese,
 
-    #[serde(rename = "jp")]
+    #[serde(rename = "ja_JP")]
     Japanese,
 
     #[serde(untagged)]
@@ -409,6 +409,30 @@ pub struct Prefs {
 }
 
 impl Prefs {
+    pub fn make_default(app: &AppHandle) -> Prefs {
+        let mut prefs = Self::default();
+        let Some(locale) = tauri_plugin_os::locale() else {
+            return prefs;
+        };
+
+        let language = if locale.starts_with("ja") {
+            Language::Japanese
+        } else if locale.starts_with("en") {
+            Language::English
+        } else if locale.starts_with("zh-Hant") {
+            Language::TraditionalChinese
+        } else if locale.starts_with("zh-TW") {
+            Language::TraditionalChinese
+        } else if locale.starts_with("zh") {
+            Language::SimplifiedChinese
+        } else {
+            Language::Other(locale)
+        };
+
+        prefs.config.config.app.lang = language;
+        prefs
+    }
+
     pub fn try_from_local(app: &AppHandle) -> Result<Self> {
         let mut path = app.path().app_data_dir()?;
         let dir = path.clone();

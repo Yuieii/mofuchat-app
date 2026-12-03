@@ -5,7 +5,8 @@
   "windows": [
     "main",
     "settings",
-    "logs"
+    "logs",
+    "changelogs"
   ],
   "permissions": [
     "core:app:default",

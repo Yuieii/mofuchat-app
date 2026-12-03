@@ -13,7 +13,11 @@
             "ok": "確定",
             "add": "新增",
             "remove": "移除",
-            "cancel": "取消"
+            "cancel": "取消",
+            "back": "返回",
+            "prevPage": "上一頁",
+            "nextPage": "下一頁",
+            "skip": "跳過"
         },
         "badges": {
             "beta": "Beta"
@@ -94,6 +98,7 @@
             "plugins": "擴充功能",
             "openFolder": "開啟資料夾",
             "notice": "通知",
+            "changelogs": "更新記錄",
             "support": "支援",
             "others": {
                 "about": "關於",
@@ -104,7 +109,54 @@
             "openInBrowser": "在瀏覽器中開啟"
         }
     },
+    "notice": {
+        "indev": {
+            "line1": "{0} 目前尚處於開發中階段，很有可能出現未預期的錯誤。",
+            "line2": "您很有可能遭遇功能不完整或是異常狀況等情形，造成不便敬請見諒。"
+        }
+    },
     "dialogs": {
+        "landing": {
+            "welcome": "歡迎使用 {0}！",
+            "firstTimeImportPromptLine1": "這似乎是您首次使用本軟體，是否需要匯入現有的 OneComme 設定？",
+            "firstTimeImportPromptLine2": "",
+            "import": "匯入",
+            "skipImportMessageLine1": "目前先不從 OneComme 匯入嗎？",
+            "skipImportMessageLine2": "您隨時可以開啟 {0} 設定，從那裡重新匯入 OneComme 設定。"
+        },
+        "importOneCommeConfig": {
+            "line1": "您確定要從 OneComme 匯入嗎？",
+            "line2": "這將會覆蓋目前的 {0} 設定，此動作無法撤銷。",
+            "inProgress": "正在從 OneComme 匯入...",
+            "completed": "已完成匯入。"
+        },
+        "postLanding": {
+            "completed": "首次設定已完成！接下來就可以從上方使用網址新增聊天室了！",
+            "page1": {
+                "line1": "新增聊天室之後，{0} 可能會要求您登入至直播平台。",
+                "line2": "登入之後，{0} 即可從該直播平台取得聊天室的留言等資訊。",
+                "line3": "您可以在登入之前詳閱 {0} 請求的權限。",
+                "hint1": "{0} 會將這份登入資訊存在您本機的安全儲存方式。",
+                "hint2": "所有直播中的事件（留言、訂閱、兌換等）都是透過直播平台接收後在本機處理。"
+            },
+            "page2": {
+                "line1": "{0} 支援大多數現有 OneComme 模板。",
+                "line2": "將現有的模板複製到 {1} 資料夾，即可使用。",
+                "line3": "聊天室模板需要您自行提供！",
+                "hint1": "{0} 目前本身沒有提供聊天室模板。您必須自行提供。"
+            },
+            "page3": {
+                "hint1": "您可以透過 {1} 或是宵野悠依的 Discord 回報問題或錯誤。"
+            }
+        },
+        "update": {
+            "available": "有可用的更新！",
+            "currentVersion": "您目前的版本：{0}",
+            "newVersion": "新版本：{0}",
+            "start": "開始下載更新",
+            "downloading": "正在下載並安裝更新",
+            "installing": "正在安裝更新..."
+        },
         "serviceRemove": {
             "title": "移除聊天室",
             "description": "確定要移除「{0}」嗎？"

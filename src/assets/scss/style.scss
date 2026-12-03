@@ -168,7 +168,13 @@ $-accent-color: oklch(55% 0.08315 357.952);
 // $-accent-color: oklch(55% 0.03148 181.059);
 
 ::selection {
-    background: #{color.change($-accent-color, $alpha: 0.4)};
+    background: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.4); // #{color.change($-accent-color, $alpha: 0.4)};
+}
+
+:where(.scheme-only-dark *) {
+    &::selection {
+        background: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 70% / 0.3);
+    }
 }
 
 :root {
@@ -393,5 +399,13 @@ $-property-map: (
         @include utilities.selector-for-all-nested  {
             -webkit-app-region: no-drag;
         }
+    }
+}
+
+.mofu-color-transition, .mofu-color-transition * {
+    @include utilities.selector-for-all-nested {
+        transition: background-color 0.5s cubic-bezier(.06,.83,.42,.99), 
+                    color 0.5s cubic-bezier(.06,.83,.42,.99),
+                    border-color 0.5s cubic-bezier(.06,.83,.42,.99);
     }
 }

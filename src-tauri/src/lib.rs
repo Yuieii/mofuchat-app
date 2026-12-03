@@ -100,6 +100,17 @@ async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
 }
 
 #[tauri::command]
+async fn open_changelogs_window(app: AppHandle) -> TauriResult<()> {
+    open_window(
+        app,
+        "changelogs",
+        tauri::WebviewUrl::App("/changelogs.html".into()),
+        |window| window.maximizable(false).minimizable(false),
+    )
+    .await
+}
+
+#[tauri::command]
 async fn read_logs(app: AppHandle) -> TauriResult<String> {
     let mut path = app.path().app_log_dir()?;
     // This needs to match the product name in tauri.conf.json
@@ -292,10 +303,14 @@ pub fn run() {
                     window.hide().unwrap();
 
                     #[cfg(not(target_os = "macos"))]
-                    let _ = window
-                        .app_state()
-                        .event_tx()
-                        .send(services::AppEvent::CloseRequested);
+                    {
+                        let _ = window
+                            .app_state()
+                            .event_tx()
+                            .send(services::AppEvent::CloseRequested);
+
+                        let _ = window.set_focus();
+                    }
 
                     api.prevent_close();
                 }
@@ -305,6 +320,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_settings_window,
             open_logs_window,
+            open_changelogs_window,
             read_logs,
             get_onecomme_port,
             get_version,

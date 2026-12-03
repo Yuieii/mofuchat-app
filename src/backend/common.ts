@@ -16,6 +16,7 @@ export interface ICommands {
     deleteComment(id: string): Promise<void>;
     openSettingsWindow(): Promise<void>;
     openLogsWindow(): Promise<void>;
+    openChangelogsWindow(): Promise<void>;
     readLogs(): Promise<LogEntry[]>;
     checkSupportsUrl(service: Service): Promise<boolean>;
     toggleChannel(serviceId: string): Promise<void>;
@@ -42,6 +43,14 @@ export interface IWindow {
 
 export interface IPath { 
     appDataDir(): Promise<string>;
+}
+
+export interface ILogger { 
+    trace(message: string): void;
+    debug(message: string): void;
+    info(message: string): void;
+    warn(message: string): void;
+    error(message: string): void;
 }
 
 export interface EventHandlerTypes { 
@@ -90,6 +99,9 @@ export interface IBackend {
     commands: ICommands;
     window: IWindow;
     path: IPath;
+    logger: ILogger;
+
+    appVersion(): Promise<string>;
 
     openUrl(url: string): Promise<void>;
     openPath(path: string): Promise<void>;

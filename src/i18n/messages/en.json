@@ -5,8 +5,14 @@
     "general": {
         "settings": "Settings",
         "actions": {
+            "ok": "OK",
             "add": "Add",
-            "remove": "Remove"
+            "remove": "Remove",
+            "cancel": "Cancel",
+            "back": "Back",
+            "prevPage": "Previous",
+            "nextPage": "Next",
+            "skip": "Skip"
         },
         "badges": {
             "beta": "Beta"
@@ -59,6 +65,7 @@
             "plugins": "Plugins",
             "openFolder": "Open folder",
             "notice": "Notice",
+            "changelogs": "Release Note",
             "support": "Support",
             "others": {
                 "about": "About",
@@ -67,6 +74,63 @@
         },
         "services": {
             "openInBrowser": "Open in web browser"
+        }
+    },
+    "notice": {
+        "indev": {
+            "line1": "{0} is currently in development, and unexpected errors may occur.",
+            "line2": "You may encounter incomplete features or abnormal behavior. Thank you for your understanding."
+        }
+    },
+    "dialogs": {
+        "landing": {
+            "welcome": "Welcome to {0}!",
+            "firstTimeImportPromptLine1": "It looks like this is your first time using MofuChat.", 
+            "firstTimeImportPromptLine2": "Would you like to import your existing OneComme settings?",
+            "import": "Import",
+            "skipImportMessageLine1": "Skip importing from OneComme for now?",
+            "skipImportMessageLine2": "You can open {0} settings anytime to import your OneComme settings later."
+        },
+        "importOneCommeConfig": {
+            "line1": "Are you sure you want to import from OneComme?",
+            "line2": "This will overwrite your current {0} settings, and this action cannot be undone.",
+            "inProgress": "Importing from OneComme...",
+            "completed": "Import completed."
+        },
+        "postLanding": {
+            "completed": "Initial setup complete! You can now add a chat room from the top using a URL!",
+            "page1": {
+                "line1": "After adding a chat room, {0} may ask you to log in to the streaming platform.",
+                "line2": "Once logged in, {0} can retrieve chat messages and other information from that platform.",
+                "line3": "You can review the permissions requested by {0} before logging in.",
+                "hint1": "{0} stores these login credentials securely on your local device.",
+                "hint2": "All live stream events (messages, subscriptions, redemptions, etc.) are received from the streaming platform and processed locally."
+            },
+            "page2": {
+                "line1": "{0} supports most existing OneComme templates.",
+                "line2": "Simply copy your existing templates into the {1} folder to use them.",
+                "line3": "You will need to provide your own chat templates!",
+                "hint1": "{0} does not currently include any built-in chat templates. You must provide your own."
+            },
+            "page3": {
+                "hint1": "You can report issues or bugs via {1} or Yuieii's Discord."
+            }
+        },
+        "update": {
+            "available": "Update available!",
+            "currentVersion": "Current version: {0}",
+            "newVersion": "Latest version: {0}",
+            "start": "Download update",
+            "downloading": "Downloading and installing update...",
+            "installing": "Installing update..."
+        },
+        "serviceRemove": {
+            "title": "移除聊天室",
+            "description": "確定要移除「{0}」嗎？"
+        },
+        "speechReplacementRemove": {
+            "title": "移除朗讀轉換",
+            "description": "確定要移除嗎？"
         }
     },
     "services": {

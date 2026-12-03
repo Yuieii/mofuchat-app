@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PRODUCT_NAME, productVersion } from "@/constants.ts";
+import { PRODUCT_NAME, productVersion, releaseVersion } from "@/constants.ts";
 import { ConfigStore, startImportFromOneComme, useConfig } from "@/stores/config.ts";
 import { Log } from "@/log.ts";
 import { Backend, Commands } from "@/backend";
@@ -32,6 +32,7 @@ import LinkText from "@/components/ui/widgets/LinkText.vue";
 import Spacer from "@/components/ui/view/Spacer.vue";
 import IndevNotice from "@/components/ui/widgets/IndevNotice.vue";
 import { UpdateCheckResult } from "@/backend/common";
+import ContainerFrame from "@/components/ContainerFrame.vue";
 
 useMofuServiceEvents();
 
@@ -201,6 +202,7 @@ async function startUpdate() {
         await Backend.relaunch();
     } catch (err) {
         console.error(err);
+        Backend.logger.error(`${err}`);
 
         updateDownloadDialogOpen.value = false;
         updateInstallDialogOpen.value = false;
@@ -299,18 +301,12 @@ onMounted(async () => {
 </style>
 
 <template>
-    <VStack alignment="leading" class="min-h-0 min-w-0 w-screen h-screen max-w-screen max-h-screen overscroll-none overflow-hidden" 
-        :class="defaultBackground"
-        :style="accentStyle">
+    <ContainerFrame>
         <!-- MARK: - Title bar -->
-        <TitleBar :title="`${PRODUCT_NAME} ${productVersion()}`">
+        <TitleBar>
             <template #title>
                 <HStack alignment="center" :spacing="1.5">
-                    <MofuChatIcon class="h-5.5 fill-white" />
-                    <VStack alignment="leading" :spacing="0.5">
-                        <span data-tauri-drag-region class="leading-[1]">{{ PRODUCT_NAME }}</span>
-                        <span data-tauri-drag-region class="leading-[1] text-[80%] opacity-50">{{ productVersion() }}</span>
-                    </VStack>
+                    <MofuChatBrand class="fill-white text-white" />
                 </HStack>
             </template>
 
@@ -420,8 +416,8 @@ onMounted(async () => {
                         <AppMenu.Item>{{ $t("menu.main.plugins") }}</AppMenu.Item> -->
                         <AppMenu.Separator />
                         <AppMenu.Item @click="openFolder()">{{ $t("menu.main.openFolder") }}</AppMenu.Item>
-                        <!-- <AppMenu.Item>{{ $t("menu.main.notice") }}</AppMenu.Item>
-                        <AppMenu.Item>{{ $t("menu.main.support") }}</AppMenu.Item> -->
+                        <AppMenu.Item @click="Commands.openChangelogsWindow()">{{ $t("menu.main.changelogs") }}</AppMenu.Item>
+                        <!-- <AppMenu.Item>{{ $t("menu.main.support") }}</AppMenu.Item> -->
 
                         <AppMenu.Sub>
                             <AppMenu.SubActivator>{{ $t("general.others") }}</AppMenu.SubActivator>
@@ -442,15 +438,19 @@ onMounted(async () => {
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description class="px-2">
-                        <MofuChatBrand />
-                        <p>有可用的更新！</p>
-                        <p>您目前的版本：<code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">{{ productVersion() }}</code></p>
-                        <p>新版本：<code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">v{{ updateCheckResult.version }}</code></p>
+                        <MofuChatBrand class="pb-3 pt-1" />
+                        <p>{{ $t("dialogs.update.available") }}</p>
+                        <i18n-t tag="p" keypath="dialogs.update.currentVersion">
+                            <code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">{{ releaseVersion() }}</code>
+                        </i18n-t>
+                        <i18n-t tag="p" keypath="dialogs.update.newVersion">
+                            <code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">v{{ updateCheckResult.version }}</code>
+                        </i18n-t>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
                 <AppAlertDialog.ActionBar>
-                    <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
-                    <AppAlertDialog.Action @click="startUpdate()">開始下載更新</AppAlertDialog.Action>
+                    <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="startUpdate()">{{ $t("dialogs.update.start") }}</AppAlertDialog.Action>
                 </AppAlertDialog.ActionBar>
             </AppAlertDialog.Content>
         </AppAlertDialog.Root>
@@ -461,7 +461,7 @@ onMounted(async () => {
                     <AppAlertDialog.Description class="px-2">
                         <VStack :spacing="1">
                             <VStack>
-                                <p>正在下載並安裝更新</p>
+                                <p>{{ $t("dialogs.update.downloading") }}</p>
                                 <HStack class="text-sm opacity-50">
                                     <span>
                                         {{ getSize(updateProgress) }} / {{ getSize(updateProgressTotal) }}
@@ -487,7 +487,7 @@ onMounted(async () => {
                     <AppAlertDialog.Description class="px-2 min-w-auto">
                         <HStack alignment="center" :spacing="2">
                             <FontAwesome.CircleNotch class="w-8 animate-spin" />
-                            <p>正在安裝更新...</p>
+                            <p>{{ $t("dialogs.update.installing") }}</p>
                         </HStack>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
@@ -498,7 +498,7 @@ onMounted(async () => {
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description class="px-2">
-                        <MofuChatBrand />
+                        <MofuChatBrand class="pb-3 pt-1" />
                         <p>下載安裝更新的過程中發生錯誤。</p>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
@@ -512,7 +512,7 @@ onMounted(async () => {
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description class="px-2">
-                        <MofuChatBrand />
+                        <MofuChatBrand class="pb-3 pt-1" />
                         <p>您確定要關閉嗎？</p>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
@@ -527,15 +527,16 @@ onMounted(async () => {
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description class="px-2">
-                        <MofuChatBrand />
-                        <p>歡迎使用 {{ PRODUCT_NAME }}！</p>
-                        <p>這似乎是您首次使用本軟體，是否需要匯入現有的 OneComme 設定？</p>
+                        <MofuChatBrand class="pb-3 pt-1" />
+                        <p>{{ $t("dialogs.landing.welcome", [PRODUCT_NAME]) }}</p>
+                        <p>{{ $t("dialogs.landing.firstTimeImportPromptLine1") }}</p>
+                        <p>{{ $t("dialogs.landing.firstTimeImportPromptLine2") }}</p>
                         <IndevNotice />
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
                 <AppAlertDialog.ActionBar>
-                    <AppAlertDialog.Cancel @click="landingSkipDialogOpen = true">跳過</AppAlertDialog.Cancel>
-                    <AppAlertDialog.Action @click="landingImportDialogOpen = true">匯入</AppAlertDialog.Action>
+                    <AppAlertDialog.Cancel @click="landingSkipDialogOpen = true">{{ $t("general.actions.skip") }}</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="landingImportDialogOpen = true">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
                 </AppAlertDialog.ActionBar>
             </AppAlertDialog.Content>
         </AppAlertDialog.Root>
@@ -544,14 +545,14 @@ onMounted(async () => {
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description class="px-2">
-                        <MofuChatBrand />
-                        <p>目前先不從 OneComme 匯入嗎？</p>
-                        <p>您隨時可以開啟 {{ PRODUCT_NAME }} 設定，從那裡重新匯入 OneComme 設定。</p>
+                        <MofuChatBrand class="pb-3 pt-1" />
+                        <p>{{ $t("dialogs.landing.skipImportMessageLine1", [PRODUCT_NAME]) }}</p>
+                        <p>{{ $t("dialogs.landing.skipImportMessageLine2", [PRODUCT_NAME]) }}</p>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
                 <AppAlertDialog.ActionBar>
-                    <AppAlertDialog.Cancel @click="landingDialogOpen = true">返回</AppAlertDialog.Cancel>
-                    <AppAlertDialog.Action @click="skipImport()">跳過</AppAlertDialog.Action>
+                    <AppAlertDialog.Cancel @click="landingDialogOpen = true">{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="skipImport()">{{ $t("general.actions.skip") }}</AppAlertDialog.Action>
                 </AppAlertDialog.ActionBar>
             </AppAlertDialog.Content>
         </AppAlertDialog.Root>
@@ -560,14 +561,14 @@ onMounted(async () => {
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description class="px-2">
-                        <MofuChatBrand />
-                        <p>您確定要從 OneComme 匯入嗎？</p>
-                        <p>這將會覆蓋目前的 {{ PRODUCT_NAME }} 設定，此動作無法撤銷。</p>
+                        <MofuChatBrand class="pb-3 pt-1" />
+                        <p>{{ $t("dialogs.importOneCommeConfig.line1", [PRODUCT_NAME]) }}</p>
+                        <p>{{ $t("dialogs.importOneCommeConfig.line2", [PRODUCT_NAME]) }}</p>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
                 <AppAlertDialog.ActionBar>
-                    <AppAlertDialog.Cancel @click="landingDialogOpen = true">返回</AppAlertDialog.Cancel>
-                    <AppAlertDialog.Action @click="importFromOneComme()">匯入</AppAlertDialog.Action>
+                    <AppAlertDialog.Cancel @click="landingDialogOpen = true">{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="importFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
                 </AppAlertDialog.ActionBar>
             </AppAlertDialog.Content>
         </AppAlertDialog.Root>
@@ -576,10 +577,10 @@ onMounted(async () => {
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description class="px-2">
-                        <MofuChatBrand />
+                        <MofuChatBrand class="pb-3 pt-1" />
                         <HStack alignment="center" :spacing="2">
                             <FontAwesome.CircleNotch class="w-9 animate-spin" />
-                            <p>正在從 OneComme 匯入...</p>
+                            <p>{{ $t("dialogs.importOneCommeConfig.inProgress") }}</p>
                         </HStack>
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
@@ -590,34 +591,37 @@ onMounted(async () => {
             <AppAlertDialog.Content class="overflow-clip">
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description>
-                        <MofuChatBrand />
-                        <p>首次設定已完成！接下來就可以從上方使用網址新增聊天室了！</p>
+                        <MofuChatBrand class="pb-3 pt-1" />
+                        <p>{{ $t("dialogs.postLanding.completed") }}</p>
 
                         <TransitionGroup name="tab-content">
                             <div v-if="landingHintPage === 0" class="border-l-3 pl-3 mt-3 border-accent-700">
                                 <Badge>1 ／ 3</Badge>
                                 <div class="mt-1">
-                                    <p>新增聊天室之後，{{ PRODUCT_NAME }} 可能會要求您登入至直播平台。</p>
-                                    <p>登入之後，{{ PRODUCT_NAME }} 即可從該直播平台取得聊天室的留言等資訊。</p>
-                                    <p>您可以在登入之前詳閱 {{ PRODUCT_NAME }} 請求的權限。</p>
+                                    <p>{{ $t("dialogs.postLanding.page1.line1", [PRODUCT_NAME]) }}</p>
+                                    <p>{{ $t("dialogs.postLanding.page1.line2", [PRODUCT_NAME]) }}</p>
+                                    <p>{{ $t("dialogs.postLanding.page1.line3", [PRODUCT_NAME]) }}</p>
                                 </div>
                                 <div class="mt-1 opacity-50 text-sm">
                                     <ol class="list-decimal ml-5">
-                                        <li>{{ PRODUCT_NAME }} 會將這份登入資訊存在您本機的安全儲存方式。</li>
-                                        <li>所有直播中的事件（留言、訂閱、兌換等）都是透過直播平台接收後在本機處理。</li>
+                                        <li>{{ $t("dialogs.postLanding.page1.hint1", [PRODUCT_NAME]) }}</li>
+                                        <li>{{ $t("dialogs.postLanding.page1.hint2", [PRODUCT_NAME]) }}</li>
                                     </ol>
                                 </div>
                             </div>
                             <div v-if="landingHintPage === 1" class="border-l-3 pl-3 mt-3 border-accent-700">
                                 <Badge>2 ／ 3</Badge>
                                 <div class="mt-1">
-                                    <p>{{ PRODUCT_NAME }} 支援大多數現有 OneComme 模板。</p>
-                                    <p>將現有的模板複製到 <code class="bg-accent-subtle-bg-2 px-1 py-0.5 rounded-md select-text">templates</code> 資料夾，即可使用。</p>
-                                    <p>聊天室模板需要您自行提供！</p>
+                                    <p>{{ $t("dialogs.postLanding.page2.line1", [PRODUCT_NAME]) }}</p>
+                                    <i18n-t tag="p" keypath="dialogs.postLanding.page2.line2">
+                                        <span>{{ PRODUCT_NAME }}</span>
+                                        <code class="bg-accent-subtle-bg-2 px-1 py-0.5 rounded-md select-text">templates</code>
+                                    </i18n-t>
+                                    <p>{{ $t("dialogs.postLanding.page2.line3", [PRODUCT_NAME]) }}</p>
                                 </div>
                                 <div class="mt-1 opacity-50 text-sm">
                                     <ol class="list-decimal ml-5">
-                                        <li>{{ PRODUCT_NAME }} 目前本身沒有提供聊天室模板。您必須自行提供。</li>
+                                        <li>{{ $t("dialogs.postLanding.page2.hint1", [PRODUCT_NAME]) }}</li>
                                     </ol>
                                 </div>
                             </div>
@@ -629,7 +633,10 @@ onMounted(async () => {
                                 <div class="mt-1 opacity-50 text-sm">
                                     <ol class="list-decimal ml-5">
                                         <!-- Bug? Typing URL fails to compile -->
-                                        <li>您可以透過 <LinkText :href="`https:/` + `/github.com/Yuieii/mofuchat-app`">GitHub</LinkText> 或是宵野悠依的 Discord 回報問題或錯誤。</li>
+                                        <i18n-t tag="li" keypath="dialogs.postLanding.page3.hint1">
+                                            <span>{{ PRODUCT_NAME }}</span>
+                                            <LinkText :href="'https:/' + '/github.com/Yuieii/mofuchat-app'">GitHub</LinkText>
+                                        </i18n-t>
                                     </ol>
                                 </div>
                             </div>
@@ -637,8 +644,8 @@ onMounted(async () => {
                     </AppAlertDialog.Description>
                 </AppAlertDialog.SubContent>
                 <AppAlertDialog.ActionBar>
-                    <AppAlertDialog.Cancel :disabled="landingHintPage === 0" @click="landingStep2DialogOpen = true; landingHintPage = Math.max(0, landingHintPage - 1)">上一頁</AppAlertDialog.Cancel>
-                    <AppAlertDialog.Cancel v-if="landingHintPage < 2" @click="landingStep2DialogOpen = true; landingHintPage++">下一頁</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Cancel :disabled="landingHintPage === 0" @click="landingStep2DialogOpen = true; landingHintPage = Math.max(0, landingHintPage - 1)">{{ $t("general.actions.prevPage") }}</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Cancel v-if="landingHintPage < 2" @click="landingStep2DialogOpen = true; landingHintPage++">{{ $t("general.actions.nextPage") }}</AppAlertDialog.Cancel>
                     <AppAlertDialog.Cancel v-if="landingHintPage >= 2">{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
                 </AppAlertDialog.ActionBar>
             </AppAlertDialog.Content>
@@ -648,11 +655,15 @@ onMounted(async () => {
             <AppAlertDialog.Content>
                 <AppAlertDialog.SubContent>
                     <AppAlertDialog.Description>
-                        <VStack alignment="leading" class="pb-3">
-                            <MofuChatBrand />
+                        <VStack alignment="leading" class="pb-1">
+                            <MofuChatBrand class="pb-3 pt-1" />
                         </VStack>
 
                         <HStack alignment="top" :spacing="4" class="text-sm min-w-[33vw]">
+                            <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                                <span>前端版本</span>
+                                <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ productVersion() }}</span>
+                            </VStack>
                             <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
                                 <span>後端版本</span>
                                 <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ backendVersion }}</span>
@@ -737,5 +748,5 @@ onMounted(async () => {
             </AppSplitter.Root>
          
         </VStack>
-    </VStack>
+    </ContainerFrame>
 </template>

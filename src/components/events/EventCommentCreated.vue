@@ -148,7 +148,7 @@ function getProcessedComment(comment: MofuComment) {
                                 <AppAlertDialog.Activator>
                                     <HStack alignment="baseline" :spacing="1" class="cursor-pointer">
                                         <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
-                                        <span v-if="comment.data.displayName" class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
+                                        <span v-if="comment.data.displayName && comment.data.displayName != comment.data.name" class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
                                     </HStack>
                                 </AppAlertDialog.Activator>
                                 <AppAlertDialog.Content>
@@ -159,9 +159,9 @@ function getProcessedComment(comment: MofuComment) {
                                                     <img :src="comment.data.profileImage" class="w-8 aspect-square rounded-full" alt="" />
                                                 </div>
 
-                                                <HStack alignment="baseline" :spacing="1" class="select-text">
+                                                <HStack alignment="baseline" :spacing="1" class="select-text mr-10">
                                                     <span>{{ comment.data.displayName ?? comment.data.name }}</span>
-                                                    <span v-if="comment.data.displayName" class="text-sm opacity-50 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
+                                                    <span v-if="comment.data.displayName && comment.data.displayName != comment.data.name" class="text-sm opacity-50 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
                                                 </HStack>
                                             </HStack>
                                         </AppAlertDialog.Title>

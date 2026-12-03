@@ -4,7 +4,7 @@ import { ConfigModel, ConfigStore, SpeechDictionary, startImportFromOneComme, us
 import { fromBackendToJs, fromJsToBackend } from "@/i18n/index.ts";
 import { Backend } from "@/backend";
 
-import { computed, onMounted, ref, TransitionGroup, watch, WatchHandle, WatchSource } from "vue";
+import { computed, ref, TransitionGroup, watch, WatchHandle, WatchSource } from "vue";
 import { useI18n } from "vue-i18n";
 
 import TitleBar from "@/components/TitleBar.vue";
@@ -25,8 +25,8 @@ import Badge from "@/components/ui/widgets/Badge.vue";
 import { AppAlertDialog } from "@/components/ui/dialog";
 import { PRODUCT_NAME } from "@/constants";
 import { FontAwesome } from "@/components/ui/icons";
-import Button from "@/components/ui/widgets/Button.vue";
 import MofuChatBrand from "@/components/ui/MofuChatBrand.vue";
+import ContainerFrame from "@/components/ContainerFrame.vue";
 
 const i18n = useI18n();
 
@@ -423,9 +423,7 @@ async function importFromOneComme() {
 </style>
 
 <template>
-    <div class="flex flex-col min-h-0 min-w-0 h-screen max-h-screen overscroll-none overflow-hidden" 
-        :class="defaultBackground"
-        :style="accentStyle">
+    <ContainerFrame>
         <TitleBar>
             <template #left>
                 <div data-tauri-drag-region class="absolute left-0 top-0 w-screen h-full">
@@ -654,7 +652,7 @@ async function importFromOneComme() {
                         </SettingsGroup>
 
                         <VStack alignment="leading" class="px-1">
-                            <button class="bg-[#f003] hover:bg-[#f005] text-red-800 text-sm px-3 py-2 rounded-md transition cursor-pointer"
+                            <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
                                 @click="landingImportDialogOpen = true">匯入 OneComme 設定</button>
                         </VStack>
 
@@ -662,14 +660,14 @@ async function importFromOneComme() {
                             <AppAlertDialog.Content>
                                 <AppAlertDialog.SubContent>
                                     <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand />
-                                        <p>您確定要從 OneComme 匯入嗎？</p>
-                                        <p>這將會覆蓋目前的 {{ PRODUCT_NAME }} 設定，此動作無法撤銷。</p>
+                                        <MofuChatBrand class="pb-3 pt-1" />
+                                        <p>{{ $t("dialogs.importOneCommeConfig.line1", [PRODUCT_NAME]) }}</p>
+                                        <p>{{ $t("dialogs.importOneCommeConfig.line2", [PRODUCT_NAME]) }}</p>
                                     </AppAlertDialog.Description>
                                 </AppAlertDialog.SubContent>
                                 <AppAlertDialog.ActionBar>
-                                    <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
-                                    <AppAlertDialog.Action @click="importFromOneComme()">匯入</AppAlertDialog.Action>
+                                    <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                                    <AppAlertDialog.Action @click="importFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
                                 </AppAlertDialog.ActionBar>
                             </AppAlertDialog.Content>
                         </AppAlertDialog.Root>
@@ -678,10 +676,10 @@ async function importFromOneComme() {
                             <AppAlertDialog.Content>
                                 <AppAlertDialog.SubContent>
                                     <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand />
+                                        <MofuChatBrand class="pb-3 pt-1" />
                                         <HStack alignment="center" :spacing="2">
                                             <FontAwesome.CircleNotch class="w-9 animate-spin" />
-                                            <p>正在從 OneComme 匯入...</p>
+                                            <p>{{ $t("dialogs.importOneCommeConfig.inProgress") }}</p>
                                         </HStack>
                                     </AppAlertDialog.Description>
                                 </AppAlertDialog.SubContent>
@@ -692,8 +690,8 @@ async function importFromOneComme() {
                             <AppAlertDialog.Content>
                                 <AppAlertDialog.SubContent>
                                     <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand />
-                                        <p>已完成匯入。</p>
+                                        <MofuChatBrand class="pb-3 pt-1" />
+                                        <p>{{ $t("dialogs.importOneCommeConfig.completed") }}</p>
                                     </AppAlertDialog.Description>
                                 </AppAlertDialog.SubContent>
                                 <AppAlertDialog.ActionBar>
@@ -705,5 +703,5 @@ async function importFromOneComme() {
                 </TransitionGroup>
             </VStack>
         </HStack>
-    </div>
+    </ContainerFrame>
 </template>

@@ -6,6 +6,7 @@ use futures_util::future::join_all;
 use tauri::AppHandle;
 
 use crate::prefs::Service;
+use crate::services::youtube;
 use crate::{services::twitch, state::ManagerExt};
 
 #[async_trait]
@@ -26,6 +27,7 @@ impl AdapterRegistry {
         Self {
             adapters: vec![
                 twitch::TwitchServiceAdapter::new_shared(app.clone()),
+                youtube::YouTubeServiceAdapter::new_shared(app.clone()),
                 // Arc::new(yo)
             ],
         }

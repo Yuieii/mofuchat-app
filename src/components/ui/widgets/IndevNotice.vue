@@ -26,8 +26,8 @@ import VStack from '../view/VStack.vue';
                 <FontAwesome.TriangleExclamation class="w-4" />
             </div>
             <div>
-                <p>{{ PRODUCT_NAME }} 目前尚處於開發中階段，很有可能出現未預期的錯誤。</p>
-                <p>您很有可能遭遇功能不完整或是異常狀況等情形，造成不便敬請見諒。</p>
+                <p>{{ $t("notice.indev.line1", [PRODUCT_NAME]) }}</p>
+                <p>{{ $t("notice.indev.line2", [PRODUCT_NAME]) }}</p>
             </div>
         </HStack>
         <div class="h-1 bg-amber-800 bg-amber-stripe"></div>

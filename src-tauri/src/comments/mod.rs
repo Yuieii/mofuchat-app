@@ -1,6 +1,10 @@
 pub mod twitch;
+pub mod youtube;
+
+use std::ops::{Deref, DerefMut};
 
 use crate::comments::twitch::TwitchCommentData;
+use crate::comments::youtube::YouTubeCommentData;
 use crate::prefs::{RgbColor, Service};
 use crate::services::twitch::hermes;
 use serde::{Deserialize, Serialize};
@@ -161,7 +165,7 @@ pub struct CommonCommentData {
     pub user_id: String,
     pub timestamp: String,
     pub name: String,
-    pub display_name: String,
+    pub display_name: Option<String>,
     pub nickname: Option<String>,
     pub has_gift: bool,
     pub profile_image: Option<String>,
@@ -222,7 +226,7 @@ impl Default for CommonCommentData {
             user_id: "".into(),
             timestamp: "".into(),
             name: "".into(),
-            display_name: "".into(),
+            display_name: None,
             nickname: None,
             has_gift: false,
             profile_image: None,
@@ -235,9 +239,10 @@ impl Default for CommonCommentData {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[serde(tag = "service", content = "data", rename_all = "camelCase")]
+#[serde(tag = "service", content = "data", rename_all = "lowercase")]
 #[non_exhaustive]
 pub enum CommentData {
+    YouTube(YouTubeCommentData),
     Twitch(TwitchCommentData),
     External(ExternalCommentData),
 }
@@ -395,6 +400,7 @@ pub struct ExternalCommentData {
 impl CommentData {
     pub fn common_data(&self) -> &CommonCommentData {
         match self {
+            CommentData::YouTube(data) => &data.base,
             CommentData::Twitch(data) => &data.base,
             CommentData::External(data) => &data.base,
         }
@@ -402,6 +408,7 @@ impl CommentData {
 
     pub fn common_data_mut(&mut self) -> &mut CommonCommentData {
         match self {
+            CommentData::YouTube(data) => &mut data.base,
             CommentData::Twitch(data) => &mut data.base,
             CommentData::External(data) => &mut data.base,
         }
@@ -409,6 +416,7 @@ impl CommentData {
 
     pub fn into_common_data(self) -> CommonCommentData {
         match self {
+            CommentData::YouTube(data) => data.base,
             CommentData::Twitch(data) => data.base,
             CommentData::External(data) => data.base,
         }
@@ -426,6 +434,20 @@ impl CommentData {
             CommentData::Twitch(data) => data,
             _ => panic!("Called unwrap_twitch() on non CommentData::Twitch"),
         }
+    }
+}
+
+impl Deref for CommentData {
+    type Target = CommonCommentData;
+
+    fn deref(&self) -> &Self::Target {
+        self.common_data()
+    }
+}
+
+impl DerefMut for CommentData {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.common_data_mut()
     }
 }
 

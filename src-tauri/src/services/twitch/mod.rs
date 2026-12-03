@@ -5,6 +5,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use futures_util::{SinkExt, StreamExt, TryStreamExt, future};
 use keyring::Entry;
 use serde::{Deserialize, Serialize};
+use url::Url;
 use std::pin::Pin;
 use std::sync::Weak;
 use std::task::{Context, Poll};
@@ -240,31 +241,25 @@ async fn get_badges_from_recent_comments(
 }
 
 fn extract_login(url: &str) -> Option<String> {
-    url.trim()
-        .trim_end_matches('/')
-        .split("twitch.tv/")
-        .nth(1)?
-        .split(&['/', '?'][..])
-        .next()
-        .filter(|s| !s.is_empty())
-        .map(|s| s.to_lowercase())
+    let url = Url::parse(url).ok()?;
+
+    if url.scheme() != "https" {
+        return None;
+    }
+
+    if url.host_str() != Some("twitch.tv") && url.host_str() != Some("www.twitch.tv") {
+        return None;
+    }
+
+    url.path_segments()
+        .map(|c| c.collect::<Vec<_>>().first().cloned())
+        .flatten()
+        .map(|s| s.to_string())
 }
 
 type SplitSink =
     futures_util::stream::SplitSink<reqwest_websocket::WebSocket, reqwest_websocket::Message>;
 type SplitStream = futures_util::stream::SplitStream<reqwest_websocket::WebSocket>;
-
-pub struct TwitchServiceHandler {
-    app: AppHandle,
-    service_id: String,
-    user_id: RwLock<String>,
-    subscribe_entry: Mutex<()>,
-    subscriptions: Mutex<Vec<EventSubId>>,
-    failed_subscriptions: Mutex<Vec<String>>,
-    last_reward_comment: Mutex<Option<Comment>>,
-    weak_adapter: Weak<TwitchServiceAdapter>,
-    weak_self: Weak<Self>,
-}
 
 #[derive(Debug, Clone)]
 pub struct CommentState<'a> {
@@ -343,8 +338,24 @@ impl PayloadIrcCommon for ChannelChatNotificationV1Payload {
     }
 }
 
+// MARK: - TwitchServiceHandler
+
+pub struct TwitchServiceHandler {
+    app: AppHandle,
+    service_id: String,
+    user_id: RwLock<String>,
+    subscribe_entry: Mutex<()>,
+    subscriptions: Mutex<Vec<EventSubId>>,
+    failed_subscriptions: Mutex<Vec<String>>,
+    last_reward_comment: Mutex<Option<Comment>>,
+    weak_adapter: Weak<TwitchServiceAdapter>,
+    weak_self: Weak<Self>,
+}
+
+// MARK: Struct management
+
 impl TwitchServiceHandler {
-    pub async fn new_shared(
+    pub fn new_shared(
         app: AppHandle,
         id: String,
         weak_adapter: &Weak<TwitchServiceAdapter>,
@@ -383,7 +394,7 @@ impl TwitchServiceHandler {
             .upgrade()
             .expect("Should be able to upgrade adapter")
     }
-
+    
     async fn lock_write_subscriptions(&self) -> MutexGuard<'_, Vec<EventSubId>> {
         self.subscriptions.lock().await
     }
@@ -395,7 +406,9 @@ impl TwitchServiceHandler {
     pub async fn accepts_subscription(&self, id: EventSubId) -> bool {
         self.subscriptions.lock().await.contains(&id)
     }
+}
 
+impl TwitchServiceHandler {
     async fn wait_get_renderers_from_last_redemption(
         &self,
         user_id: String,
@@ -427,72 +440,11 @@ impl TwitchServiceHandler {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
     }
+}
 
-    async fn process_payload(&self, event: Event) -> Result<()> {
-        match event {
-            Event::ChannelChatMessageV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_comment(payload).await?;
-                }
-                _ => {}
-            },
+// MARK: Subscription lifecycle
 
-            Event::ChannelChatClearV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_clear(payload).await?;
-                }
-                _ => {}
-            },
-
-            Event::ChannelChatMessageDeleteV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => self.process_delete(payload).await?,
-                _ => {}
-            },
-
-            Event::StreamOnlineV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(..) => {
-                    self.adapter().update_stream_info().await?;
-                }
-                _ => {}
-            },
-
-            Event::StreamOfflineV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_stream_offline(payload).await?;
-                }
-                _ => {}
-            },
-
-            Event::ChannelPointsCustomRewardRedemptionAddV1(Payload { message, .. }) => {
-                match message {
-                    eventsub::Message::Notification(payload) => {
-                        self.process_redemption(payload).await?;
-                    }
-                    _ => {}
-                }
-            }
-
-            Event::ChannelCustomPowerUpRedemptionAddV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_power_up(payload).await?;
-                }
-                _ => {}
-            },
-
-            Event::ChannelChatNotificationV1(Payload { message, .. }) => match message {
-                eventsub::Message::Notification(payload) => {
-                    self.process_sys_message(payload).await?;
-                }
-                _ => {}
-            },
-
-            _ => {
-                log::debug!("Event not handled: {event:?}")
-            }
-        }
-        Ok(())
-    }
-
+impl TwitchServiceHandler {
     pub async fn resubscribe(&self) -> Result<()> {
         log::debug!("Resubscribing for service {}", self.service_id);
 
@@ -640,35 +592,11 @@ impl TwitchServiceHandler {
         subs.clear();
         Ok(())
     }
+}
 
-    async fn create_subscription<E: EventSubscription + Send>(
-        &self,
-        subscription: E,
-        token: &UserToken,
-    ) -> bool {
-        match self
-            .adapter()
-            .create_subscription_inner(subscription, token)
-            .await
-        {
-            Ok(sub) => {
-                let mut subs = self.lock_write_subscriptions().await;
-                let sub_id = sub.id.clone();
-                log::debug!("Subscribed {:?}, id={:?}", sub.type_, sub_id);
-                subs.push(sub_id.clone());
-                true
-            }
+// MARK: Building fake IRC
 
-            Err(err) => {
-                let mut failed_subs = self.lock_write_failed_subscriptions().await;
-                let event_type = E::EVENT_TYPE.to_string();
-                log::error!("Failed to subscribe {:?}, err={:?}", event_type, err);
-                failed_subs.push(event_type);
-                false
-            }
-        }
-    }
-
+impl TwitchServiceHandler {
     fn build_fake_irc_common_pre<'a>(
         &self,
         payload: &impl PayloadIrcCommon,
@@ -908,6 +836,38 @@ impl TwitchServiceHandler {
 
         self.build_fake_irc_common_post(irc, &payload, state)
     }
+}
+
+// MARK: Subscriptions
+
+impl TwitchServiceHandler {
+    async fn create_subscription<E: EventSubscription + Send>(
+        &self,
+        subscription: E,
+        token: &UserToken,
+    ) -> bool {
+        match self
+            .adapter()
+            .create_subscription_inner(subscription, token)
+            .await
+        {
+            Ok(sub) => {
+                let mut subs = self.lock_write_subscriptions().await;
+                let sub_id = sub.id.clone();
+                log::debug!("Subscribed {:?}, id={:?}", sub.type_, sub_id);
+                subs.push(sub_id.clone());
+                true
+            }
+
+            Err(err) => {
+                let mut failed_subs = self.lock_write_failed_subscriptions().await;
+                let event_type = E::EVENT_TYPE.to_string();
+                log::error!("Failed to subscribe {:?}, err={:?}", event_type, err);
+                failed_subs.push(event_type);
+                false
+            }
+        }
+    }
 
     pub async fn get_user_subscription(&self, user_id: &str) -> Option<BroadcasterSubscription> {
         let token = self.adapter().authenticate().await.ok()?;
@@ -932,6 +892,75 @@ impl TwitchServiceHandler {
         let Some(user_id) = user_id else { return None };
 
         self.get_user_subscription(&user_id).await
+    }
+}
+
+// MARK: Process received events.
+
+impl TwitchServiceHandler {
+    async fn process_payload(&self, event: Event) -> Result<()> {
+        match event {
+            Event::ChannelChatMessageV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_comment(payload).await?;
+                }
+                _ => {}
+            },
+
+            Event::ChannelChatClearV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_clear(payload).await?;
+                }
+                _ => {}
+            },
+
+            Event::ChannelChatMessageDeleteV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => self.process_delete(payload).await?,
+                _ => {}
+            },
+
+            Event::StreamOnlineV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(..) => {
+                    self.adapter().update_stream_info().await?;
+                }
+                _ => {}
+            },
+
+            Event::StreamOfflineV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_stream_offline(payload).await?;
+                }
+                _ => {}
+            },
+
+            Event::ChannelPointsCustomRewardRedemptionAddV1(Payload { message, .. }) => {
+                match message {
+                    eventsub::Message::Notification(payload) => {
+                        self.process_redemption(payload).await?;
+                    }
+                    _ => {}
+                }
+            }
+
+            Event::ChannelCustomPowerUpRedemptionAddV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_power_up(payload).await?;
+                }
+                _ => {}
+            },
+
+            Event::ChannelChatNotificationV1(Payload { message, .. }) => match message {
+                eventsub::Message::Notification(payload) => {
+                    self.process_sys_message(payload).await?;
+                }
+                _ => {}
+            },
+
+            _ => {
+                log::debug!("Event not handled: {event:?}")
+            }
+        }
+        Ok(())
     }
 
     async fn process_clear(&self, _payload: ChannelChatClearV1Payload) -> Result<()> {
@@ -1150,7 +1179,7 @@ impl TwitchServiceHandler {
                     user_id: format!("tw-{}", chatter_user_id),
                     timestamp,
                     name: chatter_user_login.into(),
-                    display_name: chatter_user_name.into(),
+                    display_name: Some(chatter_user_name.into()),
                     nickname: None,
                     profile_image: chatter.profile_image_url,
                     badges,
@@ -1183,10 +1212,13 @@ impl TwitchServiceHandler {
 
         log::trace!("--- Getting chatter info: needs avatar");
 
-        let (chatter, global_badges, channel_badges, subscription) = tokio::join!(
-            adapter
-                .client
-                .get_user_from_id(&payload.chatter_user_id, &token),
+        let (
+            chatter,
+            global_badges, 
+            channel_badges, 
+            subscription
+        ) = tokio::join!(
+            adapter.client.get_user_from_id(&payload.chatter_user_id, &token),
             adapter.get_global_badges(&token),
             adapter.client.req_get(
                 GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id.clone()),
@@ -1210,12 +1242,15 @@ impl TwitchServiceHandler {
             .badges
             .iter()
             .map(|badge| {
+                // Find the matching badge, first channel badges, then global badges
                 channel_badges
                     .iter()
                     .find(|b| b.set_id == badge.set_id)
                     .or_else(|| global_badges.iter().find(|b| b.set_id == badge.set_id))
+                    // Then get the exact badge by ID, from the badge set
                     .map(|b| b.versions.iter().find(|v| v.id == badge.id))
                     .flatten()
+                    // Extract title, URL, and return
                     .map(|b| (b.title.clone(), b.image_url_4x.clone()))
                     .map(|(title, url)| UserBadge { url, label: title })
                     .unwrap_or_else(|| UserBadge {
@@ -1270,7 +1305,7 @@ impl TwitchServiceHandler {
                     user_id: format!("tw-{}", payload.chatter_user_id.as_str()),
                     timestamp,
                     name: payload.chatter_user_login.into(),
-                    display_name: payload.chatter_user_name.into(),
+                    display_name: Some(payload.chatter_user_name.into()),
                     nickname: None,
                     profile_image: chatter.profile_image_url,
                     reply_comment_id: payload
@@ -1420,7 +1455,7 @@ impl TwitchServiceHandler {
                         user_id: format!("tw-{}", payload.user_id.as_str()),
                         timestamp,
                         name: payload.user_login.into(),
-                        display_name: payload.user_name.into(),
+                        display_name: Some(payload.user_name.into()),
                         profile_image: chatter.profile_image_url,
                         badges,
                         notification_renderers,
@@ -1536,7 +1571,7 @@ impl TwitchServiceHandler {
                         user_id: format!("tw-{}", payload.user_id.as_str()),
                         timestamp,
                         name: payload.user_login.into(),
-                        display_name: payload.user_name.into(),
+                        display_name: Some(payload.user_name.into()),
                         has_gift: true,
                         profile_image: chatter.profile_image_url,
                         badges,
@@ -1561,9 +1596,7 @@ impl TwitchServiceHandler {
     }
 }
 
-fn assert_send<T: Send>(t: T) -> T {
-    t
-}
+// MARK: - TwitchServiceAdapter
 
 pub struct TwitchServiceAdapter {
     app: AppHandle,
@@ -1656,8 +1689,7 @@ impl TwitchServiceAdapter {
         let mut handlers = self.handlers.write().await;
 
         let handler =
-            TwitchServiceHandler::new_shared(self.app.clone(), service_id.clone(), &self.weak_self)
-                .await;
+            TwitchServiceHandler::new_shared(self.app.clone(), service_id.clone(), &self.weak_self);
 
         handlers.push(handler.clone());
         drop(handlers);
@@ -2020,18 +2052,6 @@ impl TwitchServiceAdapter {
         Ok(())
     }
 
-    async fn user_token(&self) -> Result<Option<UserToken>> {
-        let lock = self.authenticate_lock.try_lock();
-
-        if let Ok(lock) = lock {
-            if let Some(token) = &*lock {
-                return Ok(Some(token.clone()));
-            }
-        }
-
-        Ok(None)
-    }
-
     async fn authenticate(&self) -> Result<UserToken> {
         let pending = self.pending_auth.lock().await;
         if let Some(info) = &*pending {
@@ -2256,7 +2276,7 @@ impl ServiceAdapter for TwitchServiceAdapter {
         Ok(())
     }
 
-    /// Called when the user deactivetes the service.
+    /// Called when the user deactivates the service.
     async fn dispose(&self, service_id: String) -> Result<()> {
         self.unsubscribe_eventsub(service_id.clone()).await?;
         self.unsubscribe_hermes(service_id).await?;

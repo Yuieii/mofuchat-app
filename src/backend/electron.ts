@@ -1,5 +1,5 @@
 import { ipcRenderer, shell } from "electron";
-import { BackendType, IBackendImpl, ICommands, IPath, IPlatformInformation, IWindow } from "./common";
+import { BackendType, IBackendImpl, ICommands, ILogger, IPath, IPlatformInformation, IWindow } from "./common";
 import { Service, Preferences } from "@/stores/config";
 
 const Commands: ICommands = {
@@ -23,6 +23,9 @@ const Commands: ICommands = {
     },
     openSettingsWindow() {
         return ipcRenderer.invoke("mofu://commands/open-settings-window");
+    },
+    openChangelogsWindow() {
+        return ipcRenderer.invoke("mofu://commands/open-changelogs-window");
     },
     openLogsWindow() {
         return ipcRenderer.invoke("mofu://commands/open-logs-window");
@@ -113,6 +116,20 @@ export const ElectronBackend: IBackendImpl = {
                 return "";
             }
         };
+    },
+
+    get logger(): ILogger { 
+        return {
+            trace() { },
+            debug() { },
+            info() { },
+            warn() { },
+            error() { },
+        }
+    },
+
+    appVersion() {
+        return Promise.reject();
     },
 
     async openUrl(url) {

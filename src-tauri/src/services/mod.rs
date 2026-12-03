@@ -4,6 +4,7 @@ use twitch_api::eventsub::channel::ChannelPointsCustomRewardRedemptionAddV1Paylo
 use crate::comments::{Comment, CommentPlatform};
 
 pub mod twitch;
+pub mod youtube;
 
 pub mod adapter;
 pub mod commands;

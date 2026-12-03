@@ -37,9 +37,9 @@ pub fn setup(app: &mut App) -> Result<()> {
     let handle = app.handle();
     let prefs = Prefs::try_from_local(handle)
         // .or_else(|_| Prefs::try_from_onecomme(handle))
-        .unwrap_or_else(|err| {
-            println!("Error while reading OneComme config: {:?}", err);
-            Prefs::default()
+        .unwrap_or_else(|_| {
+            log::debug!("Generating fresh config files");
+            Prefs::make_default(handle)
         });
 
     let server = onecomme::Server::new_shared(handle.clone());
