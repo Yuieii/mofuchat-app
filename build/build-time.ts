@@ -10,10 +10,13 @@ const pkg = (() => {
   }
 })();
 
-const now = new Date();
-const year = now.getFullYear() - 2000;
-const month = String(now.getMonth() + 1).padStart(2, '0');
-const day = String(now.getDate()).padStart(2, '0');
+const now = (() => {
+  const emulatedTime = Date.now() + 1000 * 60 * 60 * 8;
+  return new Date(emulatedTime);
+})();
+const year = now.getUTCFullYear() - 2000;
+const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+const day = String(now.getUTCDate()).padStart(2, '0');
 const datePrefix = `${year}.${month}${day}`;
 
 const currentVersion = pkg.version || '';
