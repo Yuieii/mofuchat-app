@@ -452,7 +452,7 @@ async function importFromOneComme() {
             </div>
         </TitleBar>
 
-        <HStack grow class="@container-[inline-size] w-full basis-full min-h-0 min-w-0 mx-auto" :class="maxWSize">
+        <HStack grow class="shrink! @container-[inline-size] w-full basis-full min-h-0 min-w-0 mx-auto" :class="maxWSize">
             <!-- MARK: Tab sidebar -->
             <VStack class="h-full max-h-full overflow-x-hidden overflow-y-auto w-[33cqi] border-r-1 border-[#0002]">
                 <VStack class="gap-1 p-3">

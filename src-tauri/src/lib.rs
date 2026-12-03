@@ -45,12 +45,13 @@ async fn open_window(
         .title(APP_NAME)
         .visible(false);
 
+    #[cfg(target_os = "windows")]
+    let window = window.scroll_bar_style(tauri::webview::ScrollBarStyle::FluentOverlay);
+
     #[cfg(target_os = "macos")]
-    let window = {
-        window
+    let window = window
             .title_bar_style(tauri::TitleBarStyle::Overlay)
-            .hidden_title(true)
-    };
+            .hidden_title(true);
 
     let window = setup(window);
 
