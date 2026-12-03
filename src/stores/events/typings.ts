@@ -30,6 +30,7 @@ export interface MofuAppEventTypeLookup {
     commentDeleted: { id: string };
     streamInfoUpdate: AppEvents.StreamInfoUpdatePayload;
     streamInfoInvalidate: AppEvents.StreamInfoInvalidatePayload;
+    closeRequested: null;
 }
 
 export interface MofuEventTypeLookup {

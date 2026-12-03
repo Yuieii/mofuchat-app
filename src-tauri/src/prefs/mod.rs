@@ -202,7 +202,7 @@ impl MofuConfig {
     }
 
     pub fn replace(&mut self, other: Self, app: &AppHandle) {
-        let original= mem::replace(self, other);
+        let original = mem::replace(self, other);
         self.clear_window_style(original.window_style, app);
     }
 }
@@ -230,7 +230,7 @@ pub enum Language {
     Japanese,
 
     #[serde(untagged)]
-    Other(String)
+    Other(String),
 }
 
 impl AppConfig {
@@ -250,12 +250,13 @@ pub struct Config {
 impl Config {
     pub fn replace(&mut self, other: Self, app: &AppHandle) {
         let dark_dirty = self.app.dark_mode != other.app.dark_mode;
-        
+
         #[cfg(not(target_os = "windows"))]
         let visual_dirty = self.mofu.window_style != other.mofu.window_style;
 
         #[cfg(target_os = "windows")]
-        let visual_dirty = (self.mofu.window_style != other.mofu.window_style) || (self.mofu.window_style == VisualStyle::Mica && dark_dirty);
+        let visual_dirty = (self.mofu.window_style != other.mofu.window_style)
+            || (self.mofu.window_style == VisualStyle::Mica && dark_dirty);
 
         self.speech.replace(other.speech, app);
         self.app.replace(other.app, app);
@@ -263,7 +264,9 @@ impl Config {
 
         if visual_dirty {
             for window in app.webview_windows().values() {
-                let _ = self.mofu.apply_window_style(app, window, self.app.dark_mode);
+                let _ = self
+                    .mofu
+                    .apply_window_style(app, window, self.app.dark_mode);
             }
         }
     }
@@ -420,17 +423,21 @@ impl Prefs {
         let config_json = fs::read_to_string(&config_path)?;
         let config = serde_json::from_str(&config_json)?;
 
-        let dict: SpeechDictionary  = if fs::exists(&dict_path)? {
+        let dict: SpeechDictionary = if fs::exists(&dict_path)? {
             let dict_json = fs::read_to_string(&dict_path)?;
             serde_json::from_str(&dict_json)?
         } else {
             let config_value: serde_json::Value = serde_json::from_str(config_json.as_str())?;
 
             let old_dict = config_value
-                .as_object().ok_or_eyre("Expected config.json to be an object")?
-                .get("config").ok_or_eyre("Expected 'config' to exist in config.json")?
-                .as_object().ok_or_eyre("Expected 'config' to be an object")?
-                .get("speech").ok_or_eyre("Expected 'speech' to exist in 'config'")?
+                .as_object()
+                .ok_or_eyre("Expected config.json to be an object")?
+                .get("config")
+                .ok_or_eyre("Expected 'config' to exist in config.json")?
+                .as_object()
+                .ok_or_eyre("Expected 'config' to be an object")?
+                .get("speech")
+                .ok_or_eyre("Expected 'speech' to exist in 'config'")?
                 .clone();
 
             serde_json::from_value(old_dict)?
@@ -459,17 +466,21 @@ impl Prefs {
         let config_json = fs::read_to_string(&config_path)?;
         let config = serde_json::from_str(&config_json)?;
 
-        let dict: SpeechDictionary  = if fs::exists(&dict_path)? {
+        let dict: SpeechDictionary = if fs::exists(&dict_path)? {
             let dict_json = fs::read_to_string(&dict_path)?;
             serde_json::from_str(&dict_json)?
         } else {
             let config_value: serde_json::Value = serde_json::from_str(config_json.as_str())?;
 
             let old_dict = config_value
-                .as_object().ok_or_eyre("Expected config.json to be an object")?
-                .get("config").ok_or_eyre("Expected 'config' to exist in config.json")?
-                .as_object().ok_or_eyre("Expected 'config' to be an object")?
-                .get("speech").ok_or_eyre("Expected 'speech' to exist in 'config'")?
+                .as_object()
+                .ok_or_eyre("Expected config.json to be an object")?
+                .get("config")
+                .ok_or_eyre("Expected 'config' to exist in config.json")?
+                .as_object()
+                .ok_or_eyre("Expected 'config' to be an object")?
+                .get("speech")
+                .ok_or_eyre("Expected 'speech' to exist in 'config'")?
                 .clone();
 
             serde_json::from_value(old_dict)?
@@ -511,7 +522,10 @@ impl Prefs {
     }
 
     pub fn invalidate_frontend(app: &AppHandle, label: Option<String>) {
-        let _ = app.emit("mofu://settings/invalidated", label.unwrap_or("mofu://internal-backend".into()));
+        let _ = app.emit(
+            "mofu://settings/invalidated",
+            label.unwrap_or("mofu://internal-backend".into()),
+        );
     }
 
     pub fn get_service_by_id(&self, id: &str) -> Option<&Service> {

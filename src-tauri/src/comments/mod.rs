@@ -1,13 +1,15 @@
 pub mod twitch;
 
-use serde::{Deserialize, Serialize};
-use twitch_api::{eventsub::channel::ChannelPointsCustomRewardRedemptionAddV1Payload, helix::points::CustomReward};
-use twitch_api::eventsub::channel::ChannelCustomPowerUpRedemptionAddV1Payload;
-use twitch_api::helix::bits::CustomPowerUp;
-use twitch_api::types::Image;
 use crate::comments::twitch::TwitchCommentData;
 use crate::prefs::{RgbColor, Service};
 use crate::services::twitch::hermes;
+use serde::{Deserialize, Serialize};
+use twitch_api::eventsub::channel::ChannelCustomPowerUpRedemptionAddV1Payload;
+use twitch_api::helix::bits::CustomPowerUp;
+use twitch_api::types::Image;
+use twitch_api::{
+    eventsub::channel::ChannelPointsCustomRewardRedemptionAddV1Payload, helix::points::CustomReward,
+};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -183,11 +185,15 @@ impl CommonCommentData {
                 }
 
                 CommentRenderer::Emote { name, url } => {
-                    html.push_str(&format!("<img class=\"emote\" src=\"{url}\" alt=\"{name}\" />"));
+                    html.push_str(&format!(
+                        "<img class=\"emote\" src=\"{url}\" alt=\"{name}\" />"
+                    ));
                 }
 
                 CommentRenderer::TwitchCheermote { name, url, bits } => {
-                    html.push_str(&format!("<img class=\"emote\" src=\"{url}\" alt=\"{name}\" /> {bits}&nbsp;"));
+                    html.push_str(&format!(
+                        "<img class=\"emote\" src=\"{url}\" alt=\"{name}\" /> {bits}&nbsp;"
+                    ));
                 }
 
                 CommentRenderer::Mention { content } => {
@@ -296,7 +302,7 @@ impl<L, R> Either<L, R> {
 
     pub fn map_left<Ret, F>(self, f: F) -> Either<Ret, R>
     where
-        F: FnOnce(L) -> Ret
+        F: FnOnce(L) -> Ret,
     {
         match self {
             Either::Left(l) => Either::Left(f(l)),
@@ -306,7 +312,7 @@ impl<L, R> Either<L, R> {
 
     pub fn map_right<Ret, F>(self, f: F) -> Either<L, Ret>
     where
-        F: FnOnce(R) -> Ret
+        F: FnOnce(R) -> Ret,
     {
         match self {
             Either::Left(l) => Either::Left(l),
@@ -370,7 +376,9 @@ impl RedemptionUnion {
         match self {
             RedemptionUnion::CustomReward(redemption) => redemption.user_input.clone(),
             RedemptionUnion::CustomPowerUp(redemption) => redemption.user_input.clone(),
-            RedemptionUnion::HermesReward(redemption) => redemption.user_input.clone().unwrap_or_default(),
+            RedemptionUnion::HermesReward(redemption) => {
+                redemption.user_input.clone().unwrap_or_default()
+            }
         }
     }
 }

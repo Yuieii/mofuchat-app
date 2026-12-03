@@ -10,7 +10,7 @@ fn main() {
 
     let time = Local::now();
     let major = time.year() - 2000;
-    
+
     let mut date = format!("{}", time.day());
     if date.len() < 2 {
         date.insert(0, '0');
@@ -34,14 +34,18 @@ fn main() {
 
     std::fs::write(
         &dest_path,
-        format!("// Auto-generated. Do not modify.
+        format!(
+            "// Auto-generated. Do not modify.
 // This file should be included into version control.
 
 /// The build version of this app, using CalVer.
 pub(crate) const fn mofu_build_ver() -> &'static str {{
     \"{}\"
-}}", ver)
-    ).unwrap();
+}}",
+            ver
+        ),
+    )
+    .unwrap();
 
     tauri_build::build();
 

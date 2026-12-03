@@ -27,7 +27,8 @@ pub enum AppEvent {
     },
     StreamInfoInvalidate {
         service: String,
-    }
+    },
+    CloseRequested,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -52,5 +53,5 @@ pub enum ServiceEvent {
         code: Option<String>,
         url: String,
         expires_in: u64,
-    }
+    },
 }

@@ -1,11 +1,13 @@
+mod build_time;
 mod comments;
+mod error;
 mod prefs;
+mod server;
 pub mod services;
 mod state;
-mod error;
-mod server;
-mod build_time;
 
+use crate::error::{ResultExt, TauriResult};
+use crate::{services::commands::toggle_channel, state::ManagerExt};
 #[cfg(target_os = "macos")]
 use tauri::RunEvent;
 use tauri::image::Image;
@@ -13,8 +15,6 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
 use tauri_plugin_log::{FileOpenStrategy, RotationStrategy, TargetKind};
-use crate::error::{ResultExt, TauriResult};
-use crate::{services::commands::toggle_channel, state::ManagerExt};
 
 type WindowBuilder<'a> = tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
@@ -24,23 +24,26 @@ pub const APP_NAME: &str = "MofuChat";
 // it currently does not make sense due to our current development stage.
 pub const APP_VERSION: &str = build_time::mofu_build_ver();
 
-async fn open_window(app: AppHandle, label: &str, url: tauri::WebviewUrl, setup: impl for<'a> FnOnce(WindowBuilder<'a>) -> WindowBuilder<'a>) -> TauriResult<()> {
+async fn open_window(
+    app: AppHandle,
+    label: &str,
+    url: tauri::WebviewUrl,
+    setup: impl for<'a> FnOnce(WindowBuilder<'a>) -> WindowBuilder<'a>,
+) -> TauriResult<()> {
     if let Some(window) = app.get_webview_window(label) {
         window.show()?;
         window.set_focus()?;
         return Ok(());
     }
 
-    let window = tauri::WebviewWindowBuilder::new(
-        &app, label, url,
-    )
-    .fullscreen(false)
-    .resizable(true)
-    .transparent(true)
-    .inner_size(900.0, 600.0)
-    .min_inner_size(900.0, 600.0)
-    .title(APP_NAME)
-    .visible(false);
+    let window = tauri::WebviewWindowBuilder::new(&app, label, url)
+        .fullscreen(false)
+        .resizable(true)
+        .transparent(true)
+        .inner_size(900.0, 600.0)
+        .min_inner_size(900.0, 600.0)
+        .title(APP_NAME)
+        .visible(false);
 
     #[cfg(target_os = "macos")]
     let window = {
@@ -70,27 +73,29 @@ fn get_version() -> String {
 #[tauri::command]
 async fn open_logs_window(app: AppHandle) -> TauriResult<()> {
     open_window(
-        app, "logs",
+        app,
+        "logs",
         tauri::WebviewUrl::App("/logs.html".into()),
         |window| {
-            window.inner_size(400.0, 600.0)
+            window
+                .inner_size(400.0, 600.0)
                 .min_inner_size(400.0, 600.0)
                 .maximizable(false)
                 .minimizable(false)
-        }
-    ).await
+        },
+    )
+    .await
 }
 
 #[tauri::command]
 async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
     open_window(
-        app, "settings",
+        app,
+        "settings",
         tauri::WebviewUrl::App("/settings.html".into()),
-        |window| {
-            window.maximizable(false)
-                .minimizable(false)
-        }
-    ).await
+        |window| window.maximizable(false).minimizable(false),
+    )
+    .await
 }
 
 #[tauri::command]
@@ -107,6 +112,14 @@ async fn get_onecomme_port(app: AppHandle) -> Option<u16> {
     app.app_state().server.port().await
 }
 
+#[tauri::command]
+async fn shutdown(handle: AppHandle) {
+    let adapters = &handle.app_state().registry;
+    adapters.terminate(&handle).await;
+    handle.cleanup_before_exit();
+    handle.exit(0);
+}
+
 fn apply_window_effects(
     app: &AppHandle,
     window: &WebviewWindow,
@@ -117,7 +130,7 @@ fn apply_window_effects(
 
     let window_ = window.clone();
     let handle = app.clone();
-    
+
     tauri::async_runtime::spawn(async move {
         let prefs = handle.lock_prefs().await;
         let _ = prefs
@@ -135,17 +148,13 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
 
     let monochrome = Image::from_bytes(include_bytes!("../icons/monochrome.png")).unwrap();
 
-    let tray = TrayIconBuilder::new()
-        .icon(monochrome.clone())
-        .build(app)?;
+    let tray = TrayIconBuilder::new().icon(monochrome.clone()).build(app)?;
 
     tray.on_tray_icon_event(|icon, event| {
         let main_window = icon.app_handle().get_webview_window("main").unwrap();
         match event {
             #[cfg(target_os = "windows")]
-            TrayIconEvent::DoubleClick {
-                button, ..
-            } => {
+            TrayIconEvent::DoubleClick { button, .. } => {
                 use tauri::tray::MouseButton;
                 if button == MouseButton::Left {
                     let _ = main_window.show();
@@ -159,7 +168,12 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
 
     tray.set_menu(Some(
         MenuBuilder::new(app)
-            .item(&MenuItemBuilder::new(APP_NAME).id("app_name").enabled(false).build(app)?)
+            .item(
+                &MenuItemBuilder::new(APP_NAME)
+                    .id("app_name")
+                    .enabled(false)
+                    .build(app)?,
+            )
             .separator()
             .item(&MenuItemBuilder::new("開啟").id("tray_open").build(app)?)
             .item(&MenuItemBuilder::new("退出").id("tray_quit").build(app)?)
@@ -176,10 +190,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
         "tray_quit" => {
             let handle = app.clone();
             tauri::async_runtime::block_on(async move {
-                let adapters = &handle.app_state().registry;
-                adapters.terminate(&handle).await;
-                handle.cleanup_before_exit();
-                handle.exit(0);
+                shutdown(handle).await;
             });
         }
 
@@ -212,7 +223,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
         }
         log::warn!("emit event out, this is bad");
     });
-    
+
     let mut rx = handle.event_tx().subscribe();
     let h = handle.clone();
     tauri::async_runtime::spawn(async move {
@@ -240,8 +251,18 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let app = tauri::Builder::default()
-        .plugin(
+    let mut app = tauri::Builder::default();
+
+    #[cfg(desktop)]
+    {
+        app = app.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            let _ = app.get_webview_window("main")
+                .expect("No main window")
+                .set_focus();
+        }));
+    }
+
+        let app = app.plugin(
             tauri_plugin_log::Builder::new()
                 .filter(|metadata| {
                     if metadata.target().starts_with("mofuchat_app_lib") {
@@ -263,7 +284,12 @@ pub fn run() {
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
                 if window.label() == "main" {
+                    #[cfg(target_os = "macos")]
                     window.hide().unwrap();
+
+                    #[cfg(not(target_os = "macos"))]
+                    let _ = window.app_state().event_tx().send(services::AppEvent::CloseRequested);
+
                     api.prevent_close();
                 }
             }
@@ -275,6 +301,7 @@ pub fn run() {
             read_logs,
             get_onecomme_port,
             get_version,
+            shutdown,
             prefs::commands::get_prefs,
             prefs::commands::set_prefs,
             prefs::commands::overwrite_from_onecomme,

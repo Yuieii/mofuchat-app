@@ -1,19 +1,33 @@
 //! OneComme-compatible web server.
 
-use std::{collections::VecDeque, net::{Ipv4Addr, SocketAddr, SocketAddrV4}, sync::{Arc, Weak}};
+use std::{
+    collections::VecDeque,
+    net::{Ipv4Addr, SocketAddr, SocketAddrV4},
+    sync::{Arc, Weak},
+};
 
-use axum::{Router, extract::{State, ws::{
-    Message, Utf8Bytes, WebSocket, WebSocketUpgrade
-}}, response::IntoResponse, routing, Json};
+use crate::{
+    comments::Comment,
+    services::{AppEvent, ServiceEvent},
+    state::ManagerExt,
+};
 use axum::extract::ConnectInfo;
 use axum::handler::HandlerWithoutStateExt;
+use axum::{
+    Json, Router,
+    extract::{
+        State,
+        ws::{Message, Utf8Bytes, WebSocket, WebSocketUpgrade},
+    },
+    response::IntoResponse,
+    routing,
+};
 use eyre::Result;
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
 use tauri::ipc::RuntimeCapability;
+use tauri::{AppHandle, Manager};
 use tokio::{fs, sync::Mutex};
 use tower_http::services::ServeDir;
-use crate::{comments::Comment, services::{AppEvent, ServiceEvent}, state::ManagerExt};
 
 // - MARK: Data structure
 
@@ -58,12 +72,14 @@ impl Server {
         Arc::new_cyclic(|weak| Server {
             app,
             port: Mutex::new(None),
-            weak_self: weak.clone()
+            weak_self: weak.clone(),
         })
     }
 
     pub fn shared(&self) -> Arc<Self> {
-        self.weak_self.upgrade().expect("Shoule be able to upgrade from weak self")
+        self.weak_self
+            .upgrade()
+            .expect("Shoule be able to upgrade from weak self")
     }
 
     pub async fn port(&self) -> Option<u16> {
@@ -85,7 +101,10 @@ impl Server {
         let mut port = 11180;
 
         let listener = loop {
-            let Ok(listener) = tokio::net::TcpListener::bind(SocketAddrV4::new(Ipv4Addr::new(0, 0, 0, 0), port)).await else {
+            let Ok(listener) =
+                tokio::net::TcpListener::bind(SocketAddrV4::new(Ipv4Addr::new(0, 0, 0, 0), port))
+                    .await
+            else {
                 port += 1;
                 continue;
             };
@@ -97,16 +116,18 @@ impl Server {
 
         log::info!("OneComme-compatible server is running on {listener:?}");
 
-        axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>()).await?;
+        axum::serve(
+            listener,
+            router.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await?;
 
         // Basically unreachable
         Ok(())
     }
 }
 
-async fn get_comments(
-    State(server): State<Arc<Server>>,
-) -> Json<VecDeque<Comment>> {
+async fn get_comments(State(server): State<Arc<Server>>) -> Json<VecDeque<Comment>> {
     Json(server.app.lock_comments().await.clone())
 }
 
@@ -123,9 +144,8 @@ async fn ws_handler(
 async fn handle_event(server: Arc<Server>, socket: &mut WebSocket, event: AppEvent) -> Result<()> {
     match event {
         AppEvent::CommentDeleted { id } => {
-            let json = serde_json::to_string(&SubMessage::Deleted(vec![
-                SubMessageDeleteEntry { id }
-            ]))?;
+            let json =
+                serde_json::to_string(&SubMessage::Deleted(vec![SubMessageDeleteEntry { id }]))?;
             socket.send(Message::Text(json.into())).await?;
         }
 
@@ -139,11 +159,15 @@ async fn handle_event(server: Arc<Server>, socket: &mut WebSocket, event: AppEve
     Ok(())
 }
 
-async fn handle_service_event(server: Arc<Server>, socket: &mut WebSocket, event: ServiceEvent) -> Result<()> {
+async fn handle_service_event(
+    server: Arc<Server>,
+    socket: &mut WebSocket,
+    event: ServiceEvent,
+) -> Result<()> {
     match event {
         ServiceEvent::CommentCreated(comment) => {
             let json = serde_json::to_string(&&SubMessage::Comments(SubMessageCommentsPayload {
-                comments: vec![comment]
+                comments: vec![comment],
             }))?;
             socket.send(Message::Text(json.into())).await?;
         }
@@ -154,14 +178,18 @@ async fn handle_service_event(server: Arc<Server>, socket: &mut WebSocket, event
     Ok(())
 }
 
-async fn handle_socket(server: Arc<Server>, mut socket: WebSocket, connect_info: ConnectInfo<SocketAddr>) -> Result<()> {
+async fn handle_socket(
+    server: Arc<Server>,
+    mut socket: WebSocket,
+    connect_info: ConnectInfo<SocketAddr>,
+) -> Result<()> {
     let mut event_rx = server.app.event_tx().subscribe();
     let mut service_rx = server.app.service_tx().subscribe();
 
     log::debug!("Sending connected payload to {:?}", connect_info.0);
 
-    let connected = serde_json::to_string(&SubMessage::Connected(SubMessageConnectedPayload { 
-        comments: server.app.lock_comments().await.clone()
+    let connected = serde_json::to_string(&SubMessage::Connected(SubMessageConnectedPayload {
+        comments: server.app.lock_comments().await.clone(),
     }))?;
     socket.send(Message::Text(connected.into())).await?;
 

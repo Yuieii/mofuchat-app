@@ -1,6 +1,9 @@
 use std::mem;
 
-use crate::{error::{ResultExt, TauriResult}, state::ManagerExt};
+use crate::{
+    error::{ResultExt, TauriResult},
+    state::ManagerExt,
+};
 use tauri::{AppHandle, WebviewWindow};
 
 use super::Prefs;

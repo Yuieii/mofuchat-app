@@ -5,11 +5,8 @@ use eyre::Result;
 use futures_util::future::join_all;
 use tauri::AppHandle;
 
-use crate::{
-    services::twitch,
-    state::ManagerExt,
-};
 use crate::prefs::Service;
+use crate::{services::twitch, state::ManagerExt};
 
 #[async_trait]
 pub trait ServiceAdapter: Send + Sync {

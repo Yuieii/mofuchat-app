@@ -1,4 +1,7 @@
-use std::{collections::{HashMap, VecDeque}, sync::Arc};
+use std::{
+    collections::{HashMap, VecDeque},
+    sync::Arc,
+};
 
 use async_trait::async_trait;
 use eyre::Result;
@@ -9,7 +12,10 @@ use tokio::{
 };
 
 use crate::{
-    comments::Comment, prefs::Prefs, server::onecomme, services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
+    comments::Comment,
+    prefs::Prefs,
+    server::onecomme,
+    services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
 };
 
 const COMMENT_LIMIT: usize = 1000;
@@ -21,7 +27,7 @@ pub struct AppState {
     pub comments: Mutex<VecDeque<Comment>>,
     pub prefs: Mutex<Prefs>,
     pub registry: AdapterRegistry,
-    pub server: Arc<onecomme::Server>
+    pub server: Arc<onecomme::Server>,
 }
 
 pub fn setup(app: &mut App) -> Result<()> {
@@ -75,7 +81,7 @@ impl AppState {
     pub fn service_tx(&self) -> &broadcast::Sender<ServiceEvent> {
         &self.service_tx
     }
-    
+
     pub async fn lock_comments(&self) -> MutexGuard<'_, VecDeque<Comment>> {
         self.comments.lock().await
     }
@@ -102,14 +108,15 @@ impl AppState {
 
     pub async fn push_comment(&self, mut comment: Comment) -> Result<()> {
         comment.data.generate_comment_from_renderer();
-        
+
         let mut comments = self.lock_comments().await;
         if comments.len() == COMMENT_LIMIT {
             comments.pop_front();
         }
         comments.push_back(comment.clone());
 
-        self.service_tx().send(ServiceEvent::CommentCreated(comment))?;
+        self.service_tx()
+            .send(ServiceEvent::CommentCreated(comment))?;
         Ok(())
     }
 }

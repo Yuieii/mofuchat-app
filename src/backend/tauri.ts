@@ -69,6 +69,10 @@ const Commands: ICommands = {
     overwriteFromOneComme() {
         return invoke<Preferences>("overwrite_from_onecomme");
     },
+
+    shutdown() {
+        return invoke<never>("shutdown");
+    },
 };
 
 const eventHandlers = new Map<string, { callback: Function, unlisten: Promise<UnlistenFn> }[]>();

@@ -1,21 +1,24 @@
-﻿use std::collections::HashMap;
-use std::mem::{ManuallyDrop};
+use chrono::{Local, SecondsFormat};
+use std::collections::HashMap;
+use std::mem::ManuallyDrop;
 use std::sync::{Arc, Weak};
 use std::time::Duration;
-use chrono::{Local, SecondsFormat};
 use tauri::AppHandle;
 
+use crate::comments::{
+    Comment, CommentData, CommonCommentData, RedemptionUnion, RewardUnion,
+    twitch::TwitchCommentData,
+};
+use crate::comments::{NotificationRenderer, RedeemableImage, RedeemableUnit};
+use crate::services::twitch::TwitchServiceAdapter;
+use crate::state::ManagerExt;
 use eyre::Result;
 use futures_util::{SinkExt, StreamExt, TryStreamExt};
+use rand::{Rng, rng};
 use reqwest_websocket::Upgrade;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex, RwLock, RwLockWriteGuard};
-use rand::{rng, Rng};
 use twitch_api::types::{GlobalCooldown, Image, Max, Timestamp};
-use crate::comments::{NotificationRenderer, RedeemableImage, RedeemableUnit};
-use crate::comments::{Comment, CommentData, CommonCommentData, RedemptionUnion, RewardUnion, twitch::TwitchCommentData};
-use crate::services::twitch::TwitchServiceAdapter;
-use crate::state::ManagerExt;
 
 pub struct DropGuard<F: FnOnce()>(ManuallyDrop<Option<F>>);
 
@@ -115,7 +118,7 @@ pub enum NotificationContent {
 
         #[serde(flatten)]
         data: Option<serde_json::Value>,
-    }
+    },
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -164,9 +167,7 @@ pub struct UnsubscribeRequest {
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum SubscribeKind {
-    Pubsub {
-        pubsub: PubsubRequest
-    },
+    Pubsub { pubsub: PubsubRequest },
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -178,12 +179,8 @@ pub struct PubsubRequest {
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum HermesRequest {
-    Subscribe {
-        subscribe: SubscribeRequest
-    },
-    Unsubscribe {
-        unsubscribe: UnsubscribeRequest
-    }
+    Subscribe { subscribe: SubscribeRequest },
+    Unsubscribe { unsubscribe: UnsubscribeRequest },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -224,7 +221,7 @@ pub struct Redemption {
     pub status: String,
     pub user: RedemptionUser,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub user_input: Option<String>
+    pub user_input: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -233,7 +230,7 @@ pub enum PubsubEvent {
     RewardRedeemed {
         timestamp: Timestamp,
         redemption: Redemption,
-    }
+    },
 }
 
 fn gen_id() -> String {
@@ -263,7 +260,12 @@ pub struct HermesServiceHandler {
 }
 
 impl HermesServiceHandler {
-    pub fn new_shared(app: AppHandle, service_id: String, user_id: String, client: &Arc<HermesClient>) -> Arc<Self> {
+    pub fn new_shared(
+        app: AppHandle,
+        service_id: String,
+        user_id: String,
+        client: &Arc<HermesClient>,
+    ) -> Arc<Self> {
         Arc::new_cyclic(move |weak| Self {
             app,
             service_id,
@@ -271,16 +273,20 @@ impl HermesServiceHandler {
             client: Arc::downgrade(client),
             subscriptions: RwLock::new(vec![]),
             failed_subscriptions: RwLock::new(vec![]),
-            weak_self: weak.clone()
+            weak_self: weak.clone(),
         })
     }
 
     fn shared(&self) -> Arc<Self> {
-        self.weak_self.upgrade().expect("Should be able to upgrade from weak self")
+        self.weak_self
+            .upgrade()
+            .expect("Should be able to upgrade from weak self")
     }
 
     fn client(&self) -> Arc<HermesClient> {
-        self.client.upgrade().expect("Should be able to upgrade client")
+        self.client
+            .upgrade()
+            .expect("Should be able to upgrade client")
     }
 
     fn adapter(&self) -> Arc<TwitchServiceAdapter> {
@@ -291,7 +297,7 @@ impl HermesServiceHandler {
         self.service_id.clone()
     }
 
-    async fn lock_write_subscriptions(&self) -> RwLockWriteGuard<'_,Vec<String>> {
+    async fn lock_write_subscriptions(&self) -> RwLockWriteGuard<'_, Vec<String>> {
         self.subscriptions.write().await
     }
 
@@ -320,18 +326,20 @@ impl HermesServiceHandler {
                     id: sub_id.clone(),
                     kind: SubscribeKind::Pubsub {
                         pubsub: PubsubRequest {
-                            topic: format!("community-points-channel-v1.{}", self.user_id)
-                        }
-                    }
-                }
-            }
+                            topic: format!("community-points-channel-v1.{}", self.user_id),
+                        },
+                    },
+                },
+            },
         };
 
         let json = serde_json::to_string(&frame)?;
 
         {
             let mut websocket_tx = websocket_tx.lock().await;
-            websocket_tx.send(reqwest_websocket::Message::Text(json)).await?;
+            websocket_tx
+                .send(reqwest_websocket::Message::Text(json))
+                .await?;
         }
 
         let mut subs = self.lock_write_subscriptions().await;
@@ -352,15 +360,15 @@ impl HermesServiceHandler {
                 id: gen_id(),
                 timestamp: Local::now().to_rfc3339_opts(SecondsFormat::Millis, true),
                 request: HermesRequest::Unsubscribe {
-                    unsubscribe: UnsubscribeRequest {
-                        id: sub_id.clone()
-                    }
-                }
+                    unsubscribe: UnsubscribeRequest { id: sub_id.clone() },
+                },
             };
 
             let json = serde_json::to_string(&request)?;
             let mut websocket_tx = websocket_tx.lock().await;
-            websocket_tx.send(reqwest_websocket::Message::Text(json)).await?;
+            websocket_tx
+                .send(reqwest_websocket::Message::Text(json))
+                .await?;
         }
 
         Ok(())
@@ -373,7 +381,10 @@ impl HermesServiceHandler {
 
                 if let Ok(event) = serde_json::from_str::<PubsubEvent>(&pubsub) {
                     match event {
-                        PubsubEvent::RewardRedeemed { timestamp, redemption } => {
+                        PubsubEvent::RewardRedeemed {
+                            timestamp,
+                            redemption,
+                        } => {
                             let _ = self.handle_redemption(timestamp, redemption).await;
                         }
                     }
@@ -387,7 +398,11 @@ impl HermesServiceHandler {
         Ok(())
     }
 
-    pub async fn handle_redemption(&self, timestamp: Timestamp, redemption: Redemption) -> Result<()> {
+    pub async fn handle_redemption(
+        &self,
+        timestamp: Timestamp,
+        redemption: Redemption,
+    ) -> Result<()> {
         log::debug!("--- Start processing redemption");
         let token = self.adapter().authenticate().await?;
 
@@ -395,13 +410,15 @@ impl HermesServiceHandler {
 
         log::debug!("--- Getting chatter info: needs avatar");
 
-        let chatter = self.adapter()
+        let chatter = self
+            .adapter()
             .client
             .get_user_from_id(&redemption.user.id, &token)
             .await?
             .unwrap();
 
-        let service = self.app
+        let service = self
+            .app
             .lock_prefs()
             .await
             .get_service_by_id(&self.service_id)
@@ -425,11 +442,17 @@ impl HermesServiceHandler {
             let handler = self.adapter().get_handler(service.id.clone()).await;
             if let Some(handler) = handler {
                 log::debug!("Waiting for the comment providing the renderer...");
-                log::debug!("Redemption: user={}, reward={}", redemption.user.id.clone(), redemption.reward.id.clone());
-                handler.wait_get_renderers_from_last_redemption(
-                    format!("tw-{}", redemption.user.id.clone()),
+                log::debug!(
+                    "Redemption: user={}, reward={}",
+                    redemption.user.id.clone(),
                     redemption.reward.id.clone()
-                ).await
+                );
+                handler
+                    .wait_get_renderers_from_last_redemption(
+                        format!("tw-{}", redemption.user.id.clone()),
+                        redemption.reward.id.clone(),
+                    )
+                    .await
             } else {
                 vec![]
             }
@@ -451,48 +474,57 @@ impl HermesServiceHandler {
             reward.cost
         };
 
-        let notification = NotificationRenderer::Redeemable { 
-            unit, 
+        let notification = NotificationRenderer::Redeemable {
+            unit,
             amount: cost as u64,
-            title: reward.title.clone(), 
-            image: reward.image.as_ref()
+            title: reward.title.clone(),
+            image: reward
+                .image
+                .as_ref()
                 .map(|i| RedeemableImage::Colored(i.url_4x.clone()))
-                .or_else(|| reward.default_image.as_ref().map(|i| RedeemableImage::Monochrome(i.url_4x.clone())))
-                .unwrap(), 
+                .or_else(|| {
+                    reward
+                        .default_image
+                        .as_ref()
+                        .map(|i| RedeemableImage::Monochrome(i.url_4x.clone()))
+                })
+                .unwrap(),
             description: if !reward.prompt.clone().trim().is_empty() {
                 Some(reward.prompt.clone())
             } else {
                 None
-            }
+            },
         };
 
         let notification_renderers = vec![notification];
 
         log::debug!("--- Pushing redemption as comment event...");
 
-        self.app.push_comment(Comment {
-            id: service.id.clone(),
-            url: service.url.clone(),
-            color: service.color.clone(),
-            data: CommentData::Twitch(TwitchCommentData {
-                base: CommonCommentData {
-                    id: format!("tw-{}", redemption.id.as_str()),
-                    user_id: format!("tw-{}", redemption.user.id.as_str()),
-                    timestamp: timestamp.to_string(),
-                    name: redemption.user.login.into(),
-                    display_name: redemption.user.display_name.into(),
-                    profile_image: chatter.profile_image_url,
-                    badges,
-                    notification_renderers,
-                    renderers,
+        self.app
+            .push_comment(Comment {
+                id: service.id.clone(),
+                url: service.url.clone(),
+                color: service.color.clone(),
+                data: CommentData::Twitch(TwitchCommentData {
+                    base: CommonCommentData {
+                        id: format!("tw-{}", redemption.id.as_str()),
+                        user_id: format!("tw-{}", redemption.user.id.as_str()),
+                        timestamp: timestamp.to_string(),
+                        name: redemption.user.login.into(),
+                        display_name: redemption.user.display_name.into(),
+                        profile_image: chatter.profile_image_url,
+                        badges,
+                        notification_renderers,
+                        renderers,
+                        ..Default::default()
+                    },
+                    origin: serde_json::to_string(&payload_clone).unwrap_or_default(),
+                    reward: Some(RewardUnion::HermesReward(redemption.reward.clone())),
+                    redemption: Some(RedemptionUnion::HermesReward(payload_clone)),
                     ..Default::default()
-                },
-                origin: serde_json::to_string(&payload_clone).unwrap_or_default(),
-                reward: Some(RewardUnion::HermesReward(redemption.reward.clone())),
-                redemption: Some(RedemptionUnion::HermesReward(payload_clone)),
-                ..Default::default()
-            }),
-        }).await?;
+                }),
+            })
+            .await?;
 
         Ok(())
     }
@@ -513,7 +545,8 @@ pub struct HermesClient {
     weak_self: Weak<Self>,
 }
 
-type SplitSink = futures_util::stream::SplitSink<reqwest_websocket::WebSocket, reqwest_websocket::Message>;
+type SplitSink =
+    futures_util::stream::SplitSink<reqwest_websocket::WebSocket, reqwest_websocket::Message>;
 type SplitStream = futures_util::stream::SplitStream<reqwest_websocket::WebSocket>;
 
 impl HermesClient {
@@ -534,7 +567,9 @@ impl HermesClient {
     }
 
     fn shared(&self) -> Arc<Self> {
-        self.weak_self.upgrade().expect("Should be able to upgrade from weak self")
+        self.weak_self
+            .upgrade()
+            .expect("Should be able to upgrade from weak self")
     }
 
     pub async fn ensure_websocket(&self) -> Result<Arc<Mutex<SplitSink>>> {
@@ -546,13 +581,15 @@ impl HermesClient {
         }
         drop(websocket_tx);
 
-        let ws = self.http
+        let ws = self
+            .http
             .get("wss://hermes.twitch.tv/v1?clientId=kimne78kx3ncx6brgo4mv6wki5h1ko")
             .header("Origin", "https://www.twitch.tv")
             .upgrade()
             .send()
             .await?
-            .into_websocket().await?;
+            .into_websocket()
+            .await?;
 
         let (tx, rx) = ws.split();
 
@@ -614,10 +651,10 @@ impl HermesClient {
                     };
 
                     match parsed.event {
-                        Event::Notification { notification} => {
+                        Event::Notification { notification } => {
                             log::debug!("Hermes notification: {notification:?}");
                             let _ = shared.dispatch_notification(notification).await?;
-                        },
+                        }
                         _ => {}
                     }
                 }
@@ -651,12 +688,17 @@ impl HermesClient {
 
     async fn get_handler(&self, service_id: String) -> Option<Arc<HermesServiceHandler>> {
         let handlers = self.handlers.read().await;
-        handlers.iter()
+        handlers
+            .iter()
             .find(|h| h.service_id() == service_id)
             .map(|h| h.clone())
     }
 
-    async fn ensure_handler(&self, service_id: String, user_id: String) -> Arc<HermesServiceHandler> {
+    async fn ensure_handler(
+        &self,
+        service_id: String,
+        user_id: String,
+    ) -> Arc<HermesServiceHandler> {
         if let Some(handler) = self.get_handler(service_id.clone()).await {
             return handler;
         }
@@ -686,7 +728,9 @@ impl HermesClient {
     }
 
     pub async fn subscribe(&self, service_id: String, user_id: String) -> Result<()> {
-        let handler = self.ensure_handler(service_id.clone(), user_id.clone()).await;
+        let handler = self
+            .ensure_handler(service_id.clone(), user_id.clone())
+            .await;
         handler.subscribe().await?;
         Ok(())
     }

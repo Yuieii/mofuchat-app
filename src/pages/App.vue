@@ -46,6 +46,10 @@ eventBus.on("commentDeleted", data => {
     EventStore.events.splice(index, 1);
 });
 
+eventBus.on("closeRequested", data => {
+    closeAppDialogOpen.value = true;
+});
+
 const { loaded } = useConfig();
 
 (async () => { 
@@ -157,9 +161,9 @@ const landingDialogOpen = ref(false);
 const landingSkipDialogOpen = ref(false);
 const landingImportDialogOpen = ref(false);
 const landingImportInProgressDialogOpen = ref(false);
-
 const landingStep2DialogOpen = ref(false);
 const landingHintPage = ref(0);
+const closeAppDialogOpen = ref(false);
 
 const serverPort = ref(0);
 
@@ -325,6 +329,21 @@ onMounted(async () => {
                 </AppMenu.Root>
             </template>
         </TitleBar>
+
+        <AppAlertDialog.Root v-model="closeAppDialogOpen">
+            <AppAlertDialog.Content>
+                <AppAlertDialog.SubContent>
+                    <AppAlertDialog.Description class="px-2">
+                        <MofuChatBrand />
+                        <p>您確定要關閉嗎？</p>
+                    </AppAlertDialog.Description>
+                </AppAlertDialog.SubContent>
+                <AppAlertDialog.ActionBar>
+                    <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
+                    <AppAlertDialog.Action @click="Commands.shutdown()">關閉</AppAlertDialog.Action>
+                </AppAlertDialog.ActionBar>
+            </AppAlertDialog.Content>
+        </AppAlertDialog.Root>
 
         <AppAlertDialog.Root v-model="landingDialogOpen">
             <AppAlertDialog.Content>

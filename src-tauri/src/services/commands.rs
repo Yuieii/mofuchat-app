@@ -1,4 +1,4 @@
-use std::{collections::VecDeque};
+use std::collections::VecDeque;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, WebviewWindow};
@@ -6,8 +6,12 @@ use tauri::{AppHandle, WebviewWindow};
 use thiserror::Error;
 
 use super::ServiceEvent;
-use crate::{comments::Comment, error::{FutureExt, ResultExt, TauriResult}, state::ManagerExt};
 use crate::prefs::{Prefs, Service};
+use crate::{
+    comments::Comment,
+    error::{FutureExt, ResultExt, TauriResult},
+    state::ManagerExt,
+};
 
 #[derive(Error, Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,11 +46,7 @@ pub async fn clear_comments(app: AppHandle) -> TauriResult<()> {
 
 #[tauri::command]
 pub async fn check_supports_url(app: AppHandle, service: Service) -> bool {
-    let Some(adapter) = app.app_state()
-        .registry
-        .resolve(&service)
-        .await else
-    {
+    let Some(adapter) = app.app_state().registry.resolve(&service).await else {
         return false;
     };
 
@@ -84,7 +84,7 @@ pub async fn toggle_channel(app: AppHandle, service_id: String) -> TauriResult<(
             .dispose(service_id.clone())
             .await
             .or_else(|_| Err(Error::Unknown))?;
-        
+
         return Ok(());
     }
 

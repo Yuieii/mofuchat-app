@@ -1,5 +1,5 @@
-﻿use serde::{Deserialize, Serialize};
 use crate::comments::{CommonCommentData, RedemptionUnion, RewardUnion};
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -41,7 +41,7 @@ pub enum SubscriberState {
 impl Serialize for SubscriberState {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
-        S: serde::Serializer
+        S: serde::Serializer,
     {
         match self {
             SubscriberState::NotSubscribed => serializer.serialize_str("0"),
@@ -70,7 +70,7 @@ pub struct TwitchCommentData {
     pub effect: Option<MessageEffect>,
 
     #[serde(skip)]
-    pub partial_reward_id: Option<String>
+    pub partial_reward_id: Option<String>,
 }
 
 impl TwitchCommentData {

@@ -25,6 +25,7 @@ export interface ICommands {
     getOneCommePort(): Promise<number | undefined>;
     getVersion(): Promise<string>;
     overwriteFromOneComme(): Promise<Preferences>;
+    shutdown(): Promise<never>;
 }
 
 export interface IWindow {
