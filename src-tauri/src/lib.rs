@@ -283,6 +283,7 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_decorum::init())
+        .plugin(tauri_plugin_process::init())
         .setup(setup)
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {

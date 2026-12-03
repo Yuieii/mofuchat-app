@@ -231,12 +231,21 @@ async function runCheckUpdate() {
         const update = await Backend.checkUpdate();
         const raw = update ? markRaw(update) : null;
         updateCheckResult.value = raw;
+        return update;
     } catch {
         updateCheckResult.value = null;
+        return null;
     }
 }
 
 let checkUpdateInterval: number | undefined = undefined;
+
+// async function runAutoUpdate() {
+//     const update = await runCheckUpdate();
+//     if (!update) return;
+
+//     await startUpdate();
+// }
 
 onMounted(async () => {
     backendVersion.value = "v" + await Commands.getVersion();
@@ -248,10 +257,11 @@ onMounted(async () => {
 
     serverPort.value = (await Commands.getOneCommePort()) ?? 0;
 
+    runCheckUpdate();
+        
     clearInterval(checkUpdateInterval);
     // @ts-ignore
     checkUpdateInterval ??= (() => {
-        runCheckUpdate();
         return setInterval(async () => {
             runCheckUpdate();
         }, 60000);
