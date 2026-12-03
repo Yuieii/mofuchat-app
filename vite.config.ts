@@ -36,7 +36,8 @@ const svgTypesPlugin = () => defineVitePlugin({
 const calver = () => defineVitePlugin({
   name: "calver",
    buildStart() {
-    try {
+     try {
+      console.log("Running build-time.ts");
       execSync("deno --allow-read --allow-write build/build-time.ts", { stdio: "inherit" });
     } catch (ex) { 
       console.error(ex);
