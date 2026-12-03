@@ -123,6 +123,22 @@ export const ElectronBackend: IBackendImpl = {
         
     },
 
+    checkUpdate() {
+        return Promise.reject();
+    },
+
+    downloadUpdate(update, callback) {
+        return Promise.reject();
+    },
+
+    installUpdate(update) {
+        return Promise.reject();
+    },
+
+    relaunch() {
+        return Promise.reject();
+    },
+
     addLogListener(callback) {
         return () => { }
     }
