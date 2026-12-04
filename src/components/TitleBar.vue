@@ -8,7 +8,8 @@ import { onMounted, ref, toRef } from "vue";
 import ZStack from "./ui/view/ZStack.vue";
 import HStack from "./ui/view/HStack.vue";
 
-const { title } = defineProps<{
+const { height, title } = defineProps<{
+    height?: number,
     title?: string,
 }>();
 
@@ -62,7 +63,7 @@ onMounted(async () => {
 <template>
     <header data-tauri-drag-region class="shrink-0 flex flex-col text-white self-stretch" :class="titleBarClasses" >
         <!-- Title bar-->
-        <ZStack alignment="topLeading" class="relative flex flex-col items-stretch text-[95%]" :style="{ height: titleBarHeight }">
+        <ZStack alignment="topLeading" class="relative flex flex-col items-stretch text-[95%]" :style="{ height: (height && `${height}px`) ?? titleBarHeight }">
             <HStack alignment="center" data-tauri-drag-region class="h-full justify-center"> 
                 <!-- Title bar center, floating on top -->
                 <div data-tauri-drag-region class="flex flex-row w-screen items-center justify-center grow">
