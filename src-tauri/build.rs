@@ -2,9 +2,8 @@ use std::{env, path::Path};
 
 use chrono::{Datelike, FixedOffset, Utc};
 
-fn main() {
-    dotenv_build::output(dotenv_build::Config::default()).unwrap();
-
+#[allow(unused)]
+fn update_build_time() {
     let out_dir = env::var_os("CARGO_MANIFEST_DIR").unwrap();
     let dest_path = Path::new(&out_dir).join("src").join("build_time.rs");
 
@@ -46,7 +45,11 @@ pub(crate) const fn mofu_build_ver() -> &'static str {{
         ),
     )
     .unwrap();
+}
 
+fn main() {
+    dotenv_build::output(dotenv_build::Config::default()).unwrap();
+    // update_build_time();
     tauri_build::build();
 
     println!("cargo::rerun-if-changed=build.rs");

@@ -92,6 +92,24 @@ watch(() => i18n.locale.value, () => {
 
         <VStack alignment="center" :spacing="4" class="shrink! py-5 overflow-auto text-accent-700 dark:text-accent-300">
             <div class="version">
+                <h1><MofuChatBrand version="v26.1205.0" /></h1>
+                <h2>新增</h2>
+                <ul>
+                    <li>UX: 調色盤支援 RGB Hex 色碼直接輸入</li>
+                </ul>
+                <h2>調整</h2>
+                <ul>
+                    <li>UX: 調色盤新增色相環，以更直覺的方式設定色相</li>
+                </ul>
+                <h2>修正</h2>
+                <ul>
+                    <li>UI: 修正調色盤使用的色彩空間名稱（HSL → HSV）</li>
+                    <li>UI: 修正調色盤使用拉桿選色時不會即時更新顯示顏色的問題</li>
+                    <li>YouTube: 將聊天室輪詢間隔拉長為 1 秒</li>
+                </ul>
+            </div>
+
+            <div class="version">
                 <h1><MofuChatBrand version="v26.1204.1" /></h1>
                 <h2>調整</h2>
                 <ul>

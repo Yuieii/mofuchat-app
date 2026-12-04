@@ -152,7 +152,7 @@ impl YouTubeServiceHandler {
         let client_clone = client.clone();
         let shared = self.shared();
         *lock = Some(tauri::async_runtime::spawn(async move {
-            let mut interval = tokio::time::interval(Duration::from_millis(500));
+            let mut interval = tokio::time::interval(Duration::from_millis(1000));
             loop {
                 let enabled = shared.is_enabled.read().await;
                 if enabled.is_none() {
@@ -375,6 +375,6 @@ impl ServiceAdapter for YouTubeServiceAdapter {
     }
 
     async fn terminate(&self) {
-
+        
     }
 }
