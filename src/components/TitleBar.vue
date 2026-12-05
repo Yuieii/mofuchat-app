@@ -7,6 +7,7 @@ import { Backend } from "@/backend/index.ts";
 import { onMounted, ref, toRef } from "vue";
 import ZStack from "./ui/view/ZStack.vue";
 import HStack from "./ui/view/HStack.vue";
+import DragRegion from "./utilities/DragRegion.vue";
 
 const { height, title } = defineProps<{
     height?: number,
@@ -61,54 +62,58 @@ onMounted(async () => {
 </script>
 
 <template>
-    <header data-tauri-drag-region class="shrink-0 flex flex-col text-white self-stretch" :class="titleBarClasses" >
-        <!-- Title bar-->
-        <ZStack alignment="topLeading" class="relative flex flex-col items-stretch text-[95%]" :style="{ height: (height && `${height}px`) ?? titleBarHeight }">
-            <HStack alignment="center" data-tauri-drag-region class="h-full justify-center"> 
-                <!-- Title bar center, floating on top -->
-                <div data-tauri-drag-region class="flex flex-row w-screen items-center justify-center grow">
-                    <span data-tauri-drag-region class="opacity-50 text-[85%] leading-[1] text-center font-black">
-                        <slot name="title">{{ title ?? PRODUCT_NAME }}</slot>
-                    </span>
-                </div>
-            </HStack>
+    <DragRegion>
+        <header data-tauri-drag-region class="shrink-0 flex flex-col text-white self-stretch" :class="titleBarClasses" >
+            <!-- Title bar-->
+            <ZStack alignment="topLeading" class="relative flex flex-col items-stretch text-[95%]" :style="{ height: (height && `${height}px`) ?? titleBarHeight }">
+                <HStack alignment="center" data-tauri-drag-region class="h-full justify-center"> 
+                    <!-- Title bar center, floating on top -->
+                    <DragRegion>
+                        <div class="flex flex-row w-screen items-center justify-center grow">
+                            <span class="opacity-50 text-[85%] leading-[1] text-center font-black">
+                                <slot name="title">{{ title ?? PRODUCT_NAME }}</slot>
+                            </span>
+                        </div>
+                    </DragRegion>
+                </HStack>
 
-            <HStack alignment="center" data-tauri-drag-region class="z-1 h-full w-screen justify-between">
-                <div data-tauri-drag-region class="flex flex-row px-3 self-stretch items-center gap-2">
-                    <!-- Title bar left side -->
-                    <div v-if="currentPlatform === 'macos'" data-tauri-drag-region class="opacity-0 flex flex-row items-stretch px-2 bg-green-500">
-                        <div class="w-[55px] h-full bg-red-500"></div>
+                <HStack alignment="center" data-tauri-drag-region class="z-1 h-full w-screen justify-between">
+                    <div data-tauri-drag-region class="flex flex-row px-3 self-stretch items-center gap-2">
+                        <!-- Title bar left side -->
+                        <div v-if="currentPlatform === 'macos'" data-tauri-drag-region class="opacity-0 flex flex-row items-stretch px-2 bg-green-500">
+                            <div class="w-[55px] h-full bg-red-500"></div>
+                        </div>
+
+                        <div data-tauri-drag-region class="flex flex-row gap-2">
+                            <slot name="left" />
+                        </div>
                     </div>
 
-                    <div data-tauri-drag-region class="flex flex-row gap-2">
-                        <slot name="left" />
-                    </div>
-                </div>
+                    <div data-tauri-drag-region class="flex flex-row h-full self-stretch items-center">
+                        <!-- Title bar right side -->
+                        <div data-tauri-drag-region class="flex flex-row gap-2 px-3 py-0">
+                            <slot name="right" />
+                        </div>
 
-                <div data-tauri-drag-region class="flex flex-row h-full self-stretch items-center">
-                    <!-- Title bar right side -->
-                    <div data-tauri-drag-region class="flex flex-row gap-2 px-3 py-0">
-                        <slot name="right" />
+                        <div v-if="currentPlatform !== 'macos'" data-tauri-drag-region class="flex flex-row self-stretch items-stretch">
+                            <button v-if="minimizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="Backend.window.minimize()">
+                                <FontAwesome.WindowMinimize class="h-4 fill-white" />
+                            </button>
+                            <button v-if="maximizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="toggleMaximize()">
+                                <FontAwesome.WindowRestore v-if="maximized" class="h-4 fill-white" />
+                                <FontAwesome.Square v-else class="h-4 fill-white" />
+                            </button>
+                            <button class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-red-500 transition" @click="Backend.window.close()">
+                                <FontAwesome.Xmark class="h-4 fill-white" />
+                            </button>
+                        </div>
                     </div>
+                </HStack>
+            </ZStack>
 
-                    <div v-if="currentPlatform !== 'macos'" data-tauri-drag-region class="flex flex-row self-stretch items-stretch">
-                        <button v-if="minimizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="Backend.window.minimize()">
-                            <FontAwesome.WindowMinimize class="h-4 fill-white" />
-                        </button>
-                        <button v-if="maximizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="toggleMaximize()">
-                            <FontAwesome.WindowRestore v-if="maximized" class="h-4 fill-white" />
-                            <FontAwesome.Square v-else class="h-4 fill-white" />
-                        </button>
-                        <button class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-red-500 transition" @click="Backend.window.close()">
-                            <FontAwesome.Xmark class="h-4 fill-white" />
-                        </button>
-                    </div>
-                </div>
-            </HStack>
-        </ZStack>
-
-        <div>
-            <slot />
-        </div>
-    </header>
+            <div>
+                <slot />
+            </div>
+        </header>
+    </DragRegion>
 </template>

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="tsx">
 import { Backend } from '@/backend';
 import ContainerFrame from '@/components/ContainerFrame.vue';
 import TitleBar from '@/components/TitleBar.vue';
@@ -6,7 +6,7 @@ import CollapsedPanel from '@/components/ui/CollapsedPanel.vue';
 import MofuChatBrand from '@/components/ui/MofuChatBrand.vue';
 import VStack from '@/components/ui/view/VStack.vue';
 import { PRODUCT_NAME } from '@/constants';
-import { watch } from 'vue';
+import { defineComponent, h, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const i18n = useI18n();
@@ -15,6 +15,14 @@ watch(() => i18n.locale.value, () => {
     Backend.window.setTitle(i18n.t("menu.main.changelogs"));
 }, {
     immediate: true
+});
+
+const Version = defineComponent({
+    render() {
+        return h("div", {
+            class: "version"
+        }, () => this.$slots.default && this.$slots.default());
+    }
 });
 </script>
 
@@ -91,7 +99,19 @@ watch(() => i18n.locale.value, () => {
         <TitleBar :title="$t('menu.main.changelogs')" />
 
         <VStack alignment="center" :spacing="4" class="shrink! py-5 overflow-auto text-accent-700 dark:text-accent-300">
-            <div class="version">
+            <Version>
+                <h1><MofuChatBrand version="v26.1205.1" /></h1>
+                <h2>調整</h2>
+                <ul>
+                    <li>UI 介面元素微調</li>
+                </ul>
+                <h2>修正</h2>
+                <ul>
+                    <li>UX: 修正調色盤按下去若沒有移動滑鼠則不會觸發選色的問題</li>
+                </ul>
+            </Version>
+            
+            <Version>
                 <h1><MofuChatBrand version="v26.1205.0" /></h1>
                 <h2>新增</h2>
                 <ul>
@@ -107,9 +127,9 @@ watch(() => i18n.locale.value, () => {
                     <li>UI: 修正調色盤使用拉桿選色時不會即時更新顯示顏色的問題</li>
                     <li>YouTube: 將聊天室輪詢間隔拉長為 1 秒</li>
                 </ul>
-            </div>
+            </Version>
 
-            <div class="version">
+            <Version>
                 <h1><MofuChatBrand version="v26.1204.1" /></h1>
                 <h2>調整</h2>
                 <ul>
@@ -119,9 +139,9 @@ watch(() => i18n.locale.value, () => {
                 <ul>
                     <li>UI: 修正一些暗色模式未套用正確顏色的問題</li>
                 </ul>
-            </div>
+            </Version>
 
-            <div class="version">
+            <Version>
                 <h1><MofuChatBrand version="v26.1204.0" /></h1>
                 <h2>新增</h2>
                 <ul>
@@ -140,9 +160,9 @@ watch(() => i18n.locale.value, () => {
                 <ul>
                     <li>UI: 切換暗色模式、主色調時，現在會在切換過程讓顏色漸變</li>
                 </ul>
-            </div>
+            </Version>
 
-            <div class="version">
+            <Version>
                 <h1><MofuChatBrand version="v26.1203.6" /></h1>
                 <h2>新增</h2>
                 <ul>
@@ -154,9 +174,9 @@ watch(() => i18n.locale.value, () => {
                     <li>UX: 在 macOS 以外平台，關閉視窗現在會詢問是否關閉程式，而非常駐後台</li>
                     <li>UX: 現在不會讓多個 {{ PRODUCT_NAME }} 同時運行</li>
                 </ul>
-            </div>
+            </Version>
             
-            <div class="version">
+            <Version>
                 <h1><MofuChatBrand version="v26.1203.0" /></h1>
                 <h2>新增</h2>
                 <ul>
@@ -173,20 +193,20 @@ watch(() => i18n.locale.value, () => {
                 <ul>
                     <li>首次於 GitHub 釋出開發版</li>
                 </ul>
-            </div>
+            </Version>
 
             <CollapsedPanel label="釋出前更新記錄" class="pre-beta-panel">
                 <VStack :spacing="4" class="py-4">
-                    <div class="version">
+                    <Version>
                         <h1><MofuChatBrand version="v26.1201.0" /></h1>
                         <h2>新增</h2>
                         <ul>
                             <li>Twitch: 初步支援 Twitch 公告、訂閱、揪團等通知</li>
                             <li>將前端 Tauri 代碼抽象化；初步實作 Electron 版後端</li>
                         </ul>
-                    </div>
+                    </Version>
 
-                    <div class="version">
+                    <Version>
                         <h1><MofuChatBrand version="v26.1126.0" /></h1>
                         <h2>新增</h2>
                         <ul>
@@ -201,9 +221,9 @@ watch(() => i18n.locale.value, () => {
                         <ul>
                             <li>macOS: 修正讀取記錄後出現 <code>Invalid Date</code> 錯誤的問題</li>
                         </ul>
-                    </div>
+                    </Version>
                     
-                    <div class="version">
+                    <Version>
                         <h1><MofuChatBrand version="v26.1125.0" /></h1>
                         <h2>新增</h2>
                         <ul>
@@ -211,9 +231,9 @@ watch(() => i18n.locale.value, () => {
                             <li>Twitch: 初步支援 Twitch 頻道觀眾、追隨者數量等資訊顯示</li>
                             <li>初步支援 OneComme 模板相容伺服器</li>
                         </ul>
-                    </div>
+                    </Version>
 
-                    <div class="version">
+                    <Version>
                         <h1><MofuChatBrand version="v26.1123.0" /></h1>
                         <h2>新增</h2>
                         <ul>
@@ -229,9 +249,9 @@ watch(() => i18n.locale.value, () => {
                         <ul>
                             <li>Twitch: 嘗試修正 token 過期或無效後無法重新登入的問題</li>
                         </ul>
-                    </div>
+                    </Version>
 
-                    <div class="version">
+                    <Version>
                         <h1><MofuChatBrand version="v0.0.1" /></h1>
                         <p>2026-11-21</p>
                         <h2>新增</h2>
@@ -239,9 +259,9 @@ watch(() => i18n.locale.value, () => {
                             <li>UI: 主色調設定初步支援</li>
                             <li>Twitch: 初步支援 Twitch 聊天室</li>
                         </ul>
-                    </div>
+                    </Version>
 
-                    <div class="version">
+                    <Version>
                         <h1><MofuChatBrand version="初始版本" /></h1>
                         <p>2026-11-18</p>
                         <ul>
@@ -254,7 +274,7 @@ watch(() => i18n.locale.value, () => {
                             <li>Twitch: 初步支援 Twitch 登入流程</li>
                             <li>開發首日</li>
                         </ul>
-                    </div>
+                    </Version>
                 </VStack>
             </CollapsedPanel>
         </VStack>

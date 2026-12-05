@@ -12,9 +12,11 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
     "emitDeclarationOnly": true,
     "outDir": "./dist",
+
+    "jsx": "preserve",
+    "jsxImportSource": "vue",
 
     /* Linting */
     "noFallthroughCasesInSwitch": true,

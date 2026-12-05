@@ -10,6 +10,7 @@ import { isNull } from "@vuetify/v0";
 import NumberInput from "./NumberInput.vue";
 import VStack from "../view/VStack.vue";
 import HStack from "../view/HStack.vue";
+import Switch from "./Switch.vue";
 
 const { isLight } = useTheme();
 
@@ -221,6 +222,8 @@ function collectColor() {
     };
 }
 
+const hueAlwaysVisible = ref(true);
+
 function getGradient(slider: SliderSpecification): string { 
     switch (slider.id) {
         case "h":
@@ -228,7 +231,11 @@ function getGradient(slider: SliderSpecification): string {
             const stopsCount = 16;
             for (let i = 0; i <= stopsCount; i++) { 
                 const deg = i / stopsCount * 360;
-                const color = Utils.hsvToRgb(deg / 360, models.s.value[0] / 100, models.v.value[0] / 100);
+                const color = Utils.hsvToRgb(
+                    deg / 360,
+                    (hueAlwaysVisible.value ? 100 : models.s.value[0]) / 100,
+                    (hueAlwaysVisible.value ? 100 : models.v.value[0]) / 100
+                );
                 stops.push(`rgb(${color[0]} ${color[1]} ${color[2]})`);
             }
 
@@ -256,6 +263,9 @@ function getGradient(slider: SliderSpecification): string {
 }
 
 function getThumbColor(slider: SliderSpecification): string { 
+    if (hueAlwaysVisible.value && slider.id === "h") {
+        return `hsl(${models.h.value[0]}deg 100% 50%)`;
+    }
     return `rgb(${models.r.value[0]} ${models.g.value[0]} ${models.b.value[0]})`;
 }
 
@@ -299,7 +309,7 @@ function handlePickerMouseMove(event: MouseEvent) {
     const outer = preview.value;
     const point = picker.value;
     if (isNull(outer) || isNull(point)) return undefined;
-
+    
     if ((event.buttons & 1) === 1) {
         const rect = outer.getBoundingClientRect();
 
@@ -344,6 +354,8 @@ function handlePickerMouseDown(event: MouseEvent) {
         return;
     }
     
+    handlePickerMouseMove(event);
+
     document.body.addEventListener("mousemove", handlePickerMouseMove);
     document.body.addEventListener("mouseup", handlePickerMouseUp);
     document.addEventListener("mouseleave", handlePickerMouseOut);
@@ -369,6 +381,8 @@ function handleHuePickerMouseDown(event: MouseEvent) {
     if (0 <= x && x <= 1 && 0 <= y && y <= 1) {
         return;
     }
+
+    handleHuePickerMouseMove(event);
 
     document.body.addEventListener("mousemove", handleHuePickerMouseMove);
     document.body.addEventListener("mouseup", handleHuePickerMouseUp);
@@ -425,23 +439,23 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-    const outer = preview.value;
-    const point = picker.value;
-    if (isNull(outer) || isNull(point)) return;
-
-    const ring = hueRing.value;
-    const hueP = huePicker.value;
-    if (isNull(ring) || isNull(hueP)) return;
-
-    outer.removeEventListener("mousedown", handlePickerMouseDown);
     document.body.removeEventListener("mousemove", handlePickerMouseMove);
     document.body.removeEventListener("mouseup", handlePickerMouseUp);
     document.removeEventListener("mouseleave", handlePickerMouseOut);
 
-    ring.removeEventListener("mousedown", handleHuePickerMouseDown);
     document.body.removeEventListener("mousemove", handleHuePickerMouseMove);
     document.body.removeEventListener("mouseup", handleHuePickerMouseUp);
     document.removeEventListener("mouseleave", handleHuePickerMouseOut);
+
+    const outer = preview.value;
+    const point = picker.value;
+    if (isNull(outer) || isNull(point)) return;
+    outer.removeEventListener("mousedown", handlePickerMouseDown);
+
+    const ring = hueRing.value;
+    const hueP = huePicker.value;
+    if (isNull(ring) || isNull(hueP)) return;
+    ring.removeEventListener("mousedown", handleHuePickerMouseDown);
 });
 </script>
 
@@ -470,11 +484,17 @@ onUnmounted(() => {
         border-radius: calc(infinity * 1em);
         background: conic-gradient(from -60deg in hsl,
             hsl(0deg 100% 50%),
+            hsl(30deg 100% 50%),
             hsl(60deg 100% 50%),
+            hsl(90deg 100% 50%),
             hsl(120deg 100% 50%),
+            hsl(150deg 100% 50%),
             hsl(180deg 100% 50%),
+            hsl(210deg 100% 50%),
             hsl(240deg 100% 50%),
+            hsl(270deg 100% 50%),
             hsl(300deg 100% 50%),
+            hsl(330deg 100% 50%),
             hsl(360deg 100% 50%),
         );
         filter: drop-shadow(0 0 0.2em hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 50%));
@@ -513,10 +533,13 @@ onUnmounted(() => {
             <div class="flex flex-col gap-1 bg-white dark:bg-accent-800 m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
                 <div class="flex flex-col" v-for="slider in specs[currentColorMode]" :key="slider.id">
                     <div class="flex flex-row mx-3 text-accent-500 dark:text-accent-200 text-sm justify-between">
-                        <span>{{ slider.label }}</span>
+                        <span class="inline-flex flex-row gap-2 items-center">
+                            {{ slider.label }}
+                            <Switch v-if="slider.id === 'h'" v-model="hueAlwaysVisible" />
+                        </span>
                         <span>
                             {{ slider.valuePrefix ?? "" }}
-                            <NumberInput :min="slider.min" :max="slider.max"  v-model="model(slider).value[0]" />
+                            <NumberInput :min="slider.min" :max="slider.max" v-model="model(slider).value[0]" />
                             {{ slider.valueSuffix ?? "" }}
                         </span>
                     </div>
