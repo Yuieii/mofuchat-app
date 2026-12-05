@@ -101,13 +101,23 @@ const Version = defineComponent({
         <VStack alignment="center" :spacing="4" class="shrink! py-5 overflow-auto text-accent-700 dark:text-accent-300">
             <Version>
                 <h1><MofuChatBrand version="v26.1205.1" /></h1>
-                <h2>調整</h2>
+                <h2>新增</h2>
                 <ul>
-                    <li>UI 介面元素微調</li>
+                    <li>UX: 調色盤下方的色相拉桿新增開關
+                        <ul>
+                            <li>可以切換拉桿上顯示的色相「是否套用目前飽和度和明度設定」</li>
+                            <li>舉例來說，若關閉此開關，當飽和度為 0，則色相拉桿會呈現單一灰階色</li>
+                            <li>舉例來說，若開啟此開關，當飽和度為 0，則色相拉桿會呈現彩色</li>
+                        </ul>
+                    </li>
                 </ul>
                 <h2>修正</h2>
                 <ul>
                     <li>UX: 修正調色盤按下去若沒有移動滑鼠則不會觸發選色的問題</li>
+                </ul>
+                <h2>調整</h2>
+                <ul>
+                    <li>其他 UI 介面元素微調</li>
                 </ul>
             </Version>
             
@@ -116,9 +126,6 @@ const Version = defineComponent({
                 <h2>新增</h2>
                 <ul>
                     <li>UX: 調色盤支援 RGB Hex 色碼直接輸入</li>
-                </ul>
-                <h2>調整</h2>
-                <ul>
                     <li>UX: 調色盤新增色相環，以更直覺的方式設定色相</li>
                 </ul>
                 <h2>修正</h2>
