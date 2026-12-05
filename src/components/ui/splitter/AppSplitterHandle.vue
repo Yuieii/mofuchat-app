@@ -4,7 +4,7 @@ import { Contexts } from "@/context";
 import { inject } from "vue";
 
 const { orientation } = defineProps<{
-    orientation: "vertical" | "horizontal"
+    orientation?: "vertical" | "horizontal"
 }>();
 
 const contextOrientation = inject(Contexts.splitterOrientation);
