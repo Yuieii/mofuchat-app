@@ -40,14 +40,14 @@ interface SliderSpecifications {
 
 const specs: SliderSpecifications = {
     rgb: [
-        { id: "r", label: "R", min: 0, max: 255, step: 1 },
-        { id: "g", label: "G", min: 0, max: 255, step: 1 },
-        { id: "b", label: "B", min: 0, max: 255, step: 1 },
+        { id: "r", label: "red", min: 0, max: 255, step: 1 },
+        { id: "g", label: "green", min: 0, max: 255, step: 1 },
+        { id: "b", label: "blue", min: 0, max: 255, step: 1 },
     ],
     hsv: [
-        { id: "h", label: "色相", min: 0, max: 360, valueSuffix: "º" },
-        { id: "s", label: "飽和度", min: 0, max: 100, valueSuffix: "%" },
-        { id: "v", label: "明度", min: 0, max: 100, valueSuffix: "%" },
+        { id: "h", label: "hue", min: 0, max: 360, valueSuffix: "º" },
+        { id: "s", label: "saturation", min: 0, max: 100, valueSuffix: "%" },
+        { id: "v", label: "value", min: 0, max: 100, valueSuffix: "%" },
     ],
 };
 
@@ -534,7 +534,7 @@ onUnmounted(() => {
                 <div class="flex flex-col" v-for="slider in specs[currentColorMode]" :key="slider.id">
                     <div class="flex flex-row mx-3 text-accent-500 dark:text-accent-200 text-sm justify-between">
                         <span class="inline-flex flex-row gap-2 items-center">
-                            {{ slider.label }}
+                            {{ $t(`components.colorPicker.sliders.${slider.label}`) }}
                             <Switch v-if="slider.id === 'h'" v-model="hueAlwaysVisible" />
                         </span>
                         <span>

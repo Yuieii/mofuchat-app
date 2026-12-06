@@ -1,0 +1,121 @@
+use serde::{Deserialize, Serialize};
+
+use crate::prefs::models::onecomme;
+
+mod platform;
+pub use platform::PlatformConfig;
+
+pub use super::onecomme::{
+    SpeechConfig,
+    app::Language,
+    service::RgbColor,
+    Service,
+};
+
+#[cfg(target_os = "windows")]
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum WindowsVisualStyle {
+    Normal,
+    #[default]
+    Mica,
+    Acrylic,
+}
+
+#[cfg(target_os = "macos")]
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum MacOsVisualStyle {
+    Normal,
+    #[default]
+    Vibrancy,
+    Glass,
+}
+
+#[cfg(target_os = "windows")]
+pub type VisualStyle = WindowsVisualStyle;
+
+#[cfg(target_os = "macos")]
+pub type VisualStyle = MacOsVisualStyle;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AccentProfile {
+    pub hue: f64,
+    pub saturation: f64,
+}
+
+impl Default for AccentProfile {
+    fn default() -> Self {
+        Self {
+            hue: 340.0,
+            saturation: 27.0,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub enum AppTheme {
+    #[default]
+    Accent,
+    Leonida,
+    #[serde(untagged)]
+    Other(String),
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MofuConfig {
+    pub theme: AppTheme,
+    pub window_style: VisualStyle,
+    pub accent_profile: AccentProfile,
+    pub shown_landing: bool,
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AppConfig {
+    pub lang: Language,
+    pub test_comments: String,
+    pub dark_mode: bool,
+}
+
+impl From<onecomme::AppConfig> for AppConfig {
+    fn from(value: onecomme::AppConfig) -> Self {
+        Self {
+            lang: value.lang,
+            test_comments: value.test_comments,
+            dark_mode: false,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Config {
+    pub speech: SpeechConfig,
+    pub app: AppConfig,
+    pub platform: PlatformConfig,
+    pub mofu: MofuConfig,
+}
+
+#[derive(Default, Serialize, Deserialize, Clone, Debug)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ConfigFile {
+    pub config: Config,
+    pub services: Vec<Service>,
+}
+
+impl From<onecomme::ConfigFile> for ConfigFile {
+    fn from(value: onecomme::ConfigFile) -> Self {
+        Self {
+            config: Config {
+                speech: value.config.speech,
+                app: value.config.app.into(),
+                platform: value.config.platform.into(),
+                mofu: MofuConfig::default(),
+            },
+            services: value.services,
+        }
+    }
+}

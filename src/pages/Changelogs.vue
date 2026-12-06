@@ -98,7 +98,23 @@ const Version = defineComponent({
     <ContainerFrame>
         <TitleBar :title="$t('menu.main.changelogs')" />
 
-        <VStack alignment="center" :spacing="4" class="shrink! py-5 overflow-auto text-accent-700 dark:text-accent-300">
+        <VStack lang="zh-Hant" alignment="center" :spacing="4" class="shrink! select-text py-5 overflow-auto text-accent-700 dark:text-accent-300">
+            <Version>
+                <h1><MofuChatBrand version="v26.1206.0" /></h1>
+                <h2>新增</h2>
+                <ul>
+                    <li>Twitch/UX: 在共享聊天室的時候，若非自己台的留言則會顯示留言的聊天室</li>
+                </ul>
+                <h2>修正</h2>
+                <ul>
+                    <li>UX: 調色盤 UI 在地化</li>
+                </ul>
+                <h2>調整</h2>
+                <ul>
+                    <li>設定 .json 檔案格式調整，版本號遞增為 2</li>
+                </ul>
+            </Version>
+
             <Version>
                 <h1><MofuChatBrand version="v26.1205.1" /></h1>
                 <h2>新增</h2>

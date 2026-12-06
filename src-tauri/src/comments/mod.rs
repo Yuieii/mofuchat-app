@@ -95,12 +95,29 @@ pub enum NotificationRenderer {
     },
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CommentPlatform {
+    Bilibili,
+    Chzzk,
+    Kick,
+    Mirrativ,
+    Niconama,
+    Showroom,
+    Snn,
+    Streamlabs,
+    System,
+    Tiktok,
+    Twicas,
     Twitch,
-    External,
+    Unknown,
+    WhoWatch,
     YouTube,
+    
+    External,
+    
+    #[serde(untagged)]
+    Other(String),
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -174,6 +191,58 @@ pub struct CommonCommentData {
     pub renderers: Vec<CommentRenderer>,
     pub reply_comment_id: Option<String>,
 }
+
+pub trait AsCommentData {
+    fn as_data(&self) -> &CommonCommentData;
+}
+
+pub trait AsCommentDataMut {
+    fn as_data_mut(&mut self) -> &mut CommonCommentData;
+}
+
+pub trait CommentDataBuilder: AsCommentDataMut + Sized {
+    fn with_id(mut self, id: String) -> Self {
+        self.as_data_mut().id = id;
+        self
+    }
+
+    fn with_user_id(mut self, user_id: String) -> Self {
+        self.as_data_mut().user_id = user_id;
+        self
+    }
+
+    fn with_comment(mut self, comment: String) -> Self {
+        self.as_data_mut().comment = comment;
+        self
+    }
+
+    fn with_notification_renderers(mut self, renderers: Vec<NotificationRenderer>) -> Self {
+        self.as_data_mut().notification_renderers = renderers;
+        self
+    }
+
+    fn with_renderers(mut self, renderers: Vec<CommentRenderer>) -> Self {
+        self.as_data_mut().renderers = renderers;
+        self
+    }
+
+    fn with_prepended_renderer(mut self, renderer: CommentRenderer) -> Self {
+        self.as_data_mut().renderers.insert(0, renderer);
+        self
+    }
+
+    fn with_reply_comment_id(mut self, id: Option<String>) -> Self {
+        self.as_data_mut().reply_comment_id = id;
+        self
+    }
+
+    fn with_gift(mut self, has_gift: bool) -> Self {
+        self.as_data_mut().has_gift = has_gift;
+        self
+    }
+}
+
+impl<T: AsCommentDataMut + Sized> CommentDataBuilder for T {}
 
 impl CommonCommentData {
     pub fn generate_comment_from_renderer(&mut self) {

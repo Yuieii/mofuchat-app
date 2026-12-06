@@ -166,6 +166,18 @@
             "description": "確定要移除嗎？"
         }
     },
+    "components": {
+        "colorPicker": {
+            "sliders": {
+                "red": "R",
+                "green": "G",
+                "blue": "B",
+                "hue": "色相",
+                "saturation": "飽和度",
+                "value": "明度"
+            }
+        }
+    },
     "services": {
         "gifts": {
             "heading": "禮物/超級留言"
@@ -197,6 +209,10 @@
             "copyComment": "複製留言",
             "block": "封鎖",
             "replySourceUnavailable": "無法取得原訊息",
+
+            "sharedChat": {
+                "source": "來自 {0} 的聊天室"
+            },
 
             "raid": {
                 "title": "揪團！",

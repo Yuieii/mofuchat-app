@@ -3,5 +3,5 @@
 
 /// The build version of this app, using CalVer.
 pub(crate) const fn mofu_build_ver() -> &'static str {
-    "26.1204.1"
+    "26.1206.0"
 }

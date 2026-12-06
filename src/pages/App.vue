@@ -87,7 +87,7 @@ function openDebugLogs() {
 }
 
 async function skipImport() {
-    let mofu = ConfigStore.config(c => c.config.mofu);
+    let mofu = ConfigStore.config(c => c.config.ui);
     if (!mofu) return;
 
     mofu.shownLanding = true;
@@ -252,7 +252,7 @@ let checkUpdateInterval: number | undefined = undefined;
 onMounted(async () => {
     backendVersion.value = "v" + await Commands.getVersion();
 
-    const landing = ConfigStore.config(c => c.config.mofu.shownLanding) ?? false;
+    const landing = ConfigStore.config(c => c.config.ui.shownLanding) ?? false;
     if (!landing) {
         landingDialogOpen.value = true;
     }

@@ -166,6 +166,18 @@
             "description": "削除してもよろしいですか？"
         }
     },
+    "components": {
+        "colorPicker": {
+            "sliders": {
+                "red": "R",
+                "green": "G",
+                "blue": "B",
+                "hue": "色相",
+                "saturation": "彩度",
+                "value": "明度"
+            }
+        }
+    },
     "services": {
         "gifts": {
             "heading": "ギフト/スパチャ"
@@ -197,6 +209,11 @@
             "copyComment": "コメントをコピー",
             "block": "ブロック",
             "replySourceUnavailable": "元のメッセージを読み込めませんでした",
+
+            "sharedChat": {
+                "source": "{0} のチャットから"
+            },
+
             "twitch": {
                 "redeemedBits": "{0}ビッツで引き換えました",
                 "redeemedChannelPoints": "{0}チャネポで引き換えました",

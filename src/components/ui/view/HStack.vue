@@ -6,6 +6,7 @@ export type VerticalAlignment = "top" | "center" | "bottom" | "stretch" | "basel
 const { tag, alignment, spacing, grow } = defineProps<{
     tag?: string | Component,
     alignment?: VerticalAlignment,
+    /** The spacing between elements. */
     spacing?: number,
     grow?: boolean,
 }>();

@@ -11,7 +11,7 @@ const { version } = defineProps<{
 </script>
 
 <template>
-    <HStack alignment="center" :style="{ gap: '0.33em' }" class="text-accent-700 fill-accent-700 dark:text-accent-100 dark:fill-accent-100">
+    <HStack alignment="center" :style="{ gap: '0.33em' }" class="select-none text-accent-700 fill-accent-700 dark:text-accent-100 dark:fill-accent-100">
         <MofuChatIcon class="h-[1.8em]" />
         <VStack alignment="leading" :style="{ gap: '0.15em' }">
             <span class="leading-[1]">{{ PRODUCT_NAME }}</span>

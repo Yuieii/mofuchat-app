@@ -27,13 +27,14 @@ import { PRODUCT_NAME } from "@/constants";
 import { FontAwesome } from "@/components/ui/icons";
 import MofuChatBrand from "@/components/ui/MofuChatBrand.vue";
 import ContainerFrame from "@/components/ContainerFrame.vue";
+import CollapsedPanel from "@/components/ui/CollapsedPanel.vue";
 
 const i18n = useI18n();
 
 const tabs = [
     { icon: "", translationKey: "speech" },
     // { icon: "", translationKey: "comments" },
-    // { icon: "", translationKey: "site" },
+    { icon: "", translationKey: "site" },
     { icon: "", translationKey: "ui" },
     // { icon: "", translationKey: "notification" },
     // { icon: "", translationKey: "api" },
@@ -242,7 +243,7 @@ const themes: ThemeDefinition[] = [
 
 const themeConfig = makeConfigRef({
     getFromConfig(c) {
-        return c.config.mofu.theme;
+        return c.config.ui.theme;
     },
     defaultValue() {
         return themes[0];
@@ -257,7 +258,7 @@ const themeConfig = makeConfigRef({
 
 const darkMode = makeConfigRef({
     getFromConfig(c) {
-        return c.config.app.darkMode;
+        return c.config.ui.darkMode;
     },
     defaultValue() {
         return false;
@@ -272,7 +273,7 @@ const visualStyle = (() => {
     }
     return makeConfigRef({
         getFromConfig(c) {
-            return c.config.mofu.windowStyle;
+            return c.config.ui.windowStyle;
         },
         defaultValue() {
             return defaultValue();
@@ -294,13 +295,7 @@ const languageConfig = makeConfigRef({
     },
     defaultValue() {
         return "?";
-    },
-    serialize(data) {
-        return fromJsToBackend(data);
-    },
-    deserialize(data) {
-        return fromBackendToJs(data);
-    },
+    }
 });
 
 // - MARK: Utilities + Setup
@@ -324,7 +319,7 @@ const colors = [
 
 const accentProfile = makeConfigRef({
     getFromConfig(c) {
-        return c.config.mofu.accentProfile;
+        return c.config.ui.accentProfile;
     },
     defaultValue() {
         return { hue: 340, saturation: 27 };
@@ -536,6 +531,43 @@ async function importFromOneComme() {
                         </SettingsGroup>
                     </SettingsPage>
                     
+                    <!-- MARK: Tab: Sites -->
+                    <SettingsPage v-if="tabKey === 'site'" key="site">
+                        <CollapsedPanel label="Twitch" class="my-0">
+                            <VStack class="gap-5 p-3">
+                                <SettingsGroup>
+                                    <SettingsItem label="接收忠誠點數訊息">
+                                        <Switch class="mr-5" />
+                                    </SettingsItem>
+                                </SettingsGroup>
+                                <SettingsGroup>
+                                    <SettingsItem label="顯示忠誠點數訊息">
+                                        <Switch class="mr-5" />
+                                    </SettingsItem>
+                                </SettingsGroup>
+
+                                <SettingsGroup>
+                                    <SettingsItem label="標示共享聊天室非本台留言">
+                                        <Switch class="mr-5" />
+                                    </SettingsItem>
+                                    <SettingsItem label="朗讀共享聊天室非本台留言">
+                                        <Switch class="mr-5" />
+                                    </SettingsItem>
+                                </SettingsGroup>
+                            </VStack>
+                        </CollapsedPanel>
+                        
+                        <CollapsedPanel label="YouTube" class="my-0">
+                            <VStack class="gap-5 p-3">
+                                <SettingsGroup>
+                                    <SettingsItem label="從帳號代碼中刪除開頭的 @">
+                                        <Switch class="mr-5" />
+                                    </SettingsItem>
+                                </SettingsGroup>
+                            </VStack>
+                        </CollapsedPanel>
+                    </SettingsPage>
+
                     <!-- MARK: Tab: Comments -->
                     <SettingsPage v-if="tabKey === 'comments'" key="comments">
                         <SettingsGroup>

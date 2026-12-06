@@ -133,6 +133,18 @@
             "description": "確定要移除嗎？"
         }
     },
+    "components": {
+        "colorPicker": {
+            "sliders": {
+                "red": "R",
+                "green": "G",
+                "blue": "B",
+                "hue": "Hue",
+                "saturation": "Saturation",
+                "value": "Value"
+            }
+        }
+    },
     "services": {
         "gifts": {
             "heading": "Gifts / Superchat"
@@ -164,6 +176,11 @@
             "copyComment": "Copy comment",
             "block": "Block",
             "replySourceUnavailable": "Original message unavailable",
+
+            "sharedChat": {
+                "source": "From {0} chat"
+            },
+
             "twitch": {
                 "redeemedChannelPoints": "Redeemed with {0} channel point | Redeemed with {0} channel points",
                 "rewardPromptFallback": "Reward redeemed"

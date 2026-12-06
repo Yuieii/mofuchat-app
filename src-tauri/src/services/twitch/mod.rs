@@ -15,7 +15,7 @@ use tauri::async_runtime::JoinHandle;
 use tokio::sync::{Mutex, MutexGuard, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use twitch_api::common::chat::{Fragment, Message};
-use twitch_api::eventsub::channel::chat::message::{MessageType, Reply};
+use twitch_api::eventsub::channel::chat::message::{Badge, MessageType, Reply};
 use twitch_api::eventsub::channel::chat::notification::{self, Notification};
 use twitch_api::eventsub::channel::custom_power_up_redemption::{
     ChannelCustomPowerUpRedemptionAddV1, ChannelCustomPowerUpRedemptionAddV1Payload,
@@ -41,12 +41,12 @@ use twitch_api::{
     types::Nickname,
 };
 
-use crate::comments::twitch::{MessageEffect, SubscriberState};
+use crate::comments::twitch::{MessageEffect, SourceRoom, SubscriberState};
 use crate::comments::{
     CommentPlatform, CommonCommentData, RedemptionUnion, RewardUnion, UserBadge,
     twitch::TwitchCommentData,
 };
-use crate::comments::{NotificationRenderer, RedeemableImage, RedeemableUnit, SubscriptionTier};
+use crate::comments::{CommentDataBuilder, NotificationRenderer, RedeemableImage, RedeemableUnit, SubscriptionTier};
 use crate::prefs::Service;
 use crate::services::AppEvent;
 use crate::services::twitch::hermes::{DropGuard, HermesClient};
@@ -62,7 +62,7 @@ use thiserror::Error;
 use tokio::time::Instant;
 use twitch_api::helix::channels::ChannelInformation;
 use twitch_api::helix::eventsub::CreateEventSubSubscription;
-use twitch_api::helix::users::GetUsersRequest;
+use twitch_api::helix::users::{GetUsersRequest, User};
 
 const CLIENT_ID: &str = env!("TWITCH_CLIENT_ID");
 
@@ -276,15 +276,26 @@ impl Default for CommentState<'_> {
     }
 }
 
-pub trait PayloadIrcCommon {
+pub trait MessagePayload {
+    fn badges(&self) -> Vec<Badge>;
     fn message(&self) -> Message;
     fn message_id(&self) -> types::MsgId;
     fn chatter_user_id(&self) -> types::UserId;
     fn chatter_user_login(&self) -> types::Nickname;
+    fn broadcaster_user_id(&self) -> types::UserId;
     fn broadcaster_user_login(&self) -> types::Nickname;
+    fn source_broadcaster_user_id(&self) -> Option<types::UserId>;
+    fn source_broadcaster_user_login(&self) -> Option<types::Nickname>;
+    fn reply(&self) -> Option<Reply>;
+
+    fn build_fake_irc(&self, handler: &TwitchServiceHandler, state: CommentState<'_>) -> String;
 }
 
-impl PayloadIrcCommon for ChannelChatMessageV1Payload {
+impl MessagePayload for ChannelChatMessageV1Payload {
+    fn badges(&self) -> Vec<Badge> {
+        self.badges.clone()
+    }
+
     fn message(&self) -> Message {
         self.message.clone()
     }
@@ -301,12 +312,42 @@ impl PayloadIrcCommon for ChannelChatMessageV1Payload {
         self.chatter_user_login.clone()
     }
 
+    fn broadcaster_user_id(&self) -> types::UserId {
+        self.broadcaster_user_id.clone()
+    }
+
     fn broadcaster_user_login(&self) -> types::Nickname {
         self.broadcaster_user_login.clone()
     }
+
+    fn source_broadcaster_user_id(&self) -> Option<types::UserId> {
+        self.source_broadcaster_user_id.clone()
+    }
+
+    fn source_broadcaster_user_login(&self) -> Option<types::Nickname> {
+        self.source_broadcaster_user_login.clone()
+    }
+
+    fn reply(&self) -> Option<Reply> {
+        self.reply.clone()
+    }
+
+    fn build_fake_irc(&self, handler: &TwitchServiceHandler, state: CommentState<'_>) -> String {
+        handler.build_fake_irc(self.clone(), state)
+    }
 }
 
-impl PayloadIrcCommon for ChannelChatNotificationV1Payload {
+impl MessagePayload for ChannelChatNotificationV1Payload {
+    fn badges(&self) -> Vec<Badge> {
+        self.badges
+            .iter()
+            .map(|b| {
+                let b = serde_json::to_string(b).unwrap();
+                serde_json::from_str(&b).unwrap()
+            })
+            .collect()
+    }
+
     fn message(&self) -> Message {
         self.message.clone()
     }
@@ -333,8 +374,28 @@ impl PayloadIrcCommon for ChannelChatNotificationV1Payload {
         }
     }
 
+    fn broadcaster_user_id(&self) -> types::UserId {
+        self.broadcaster_user_id.clone()
+    }
+
     fn broadcaster_user_login(&self) -> types::Nickname {
         self.broadcaster_user_login.clone()
+    }
+
+    fn source_broadcaster_user_id(&self) -> Option<types::UserId> {
+        self.source_broadcaster_user_id.clone()
+    }
+
+    fn source_broadcaster_user_login(&self) -> Option<types::Nickname> {
+        self.source_broadcaster_user_login.clone()
+    }
+
+    fn reply(&self) -> Option<Reply> {
+        None
+    }
+
+    fn build_fake_irc(&self, handler: &TwitchServiceHandler, state: CommentState<'_>) -> String {
+        handler.build_fake_irc_sys(self.clone(), state)
     }
 }
 
@@ -599,7 +660,7 @@ impl TwitchServiceHandler {
 impl TwitchServiceHandler {
     fn build_fake_irc_common_pre<'a>(
         &self,
-        payload: &impl PayloadIrcCommon,
+        payload: &impl MessagePayload,
         state: CommentState<'a>,
     ) -> String {
         // @badge-info=subscriber/30;badges=broadcaster/1,subscriber/3000,ditto/1;client-nonce=93f3a69797af4fe9a99beb27ac191086;color=#FF69B4;display-name=宵野悠依;emote-only=1;emotes=emotesv2_ad65b41241374ae9b1aff02978062b7f:0-14/emotesv2_0a10a776e05749c78374b0faa075c4d2:16-29;first-msg=0;flags=;id=dbe3c8e9-0cd6-4560-bf84-f563ece2e827;mod=0;returning-chatter=0;room-id=1034516996;subscriber=1;tmi-sent-ts=1795637598014;turbo=0;user-id=1034516996;user-type= :yuieii_!yuieii_@yuieii_.tmi.twitch.tv PRIVMSG #yuieii_ :yuieiiDinoDance yuieiiWaveHand
@@ -657,7 +718,7 @@ impl TwitchServiceHandler {
     fn build_fake_irc_common_post<'a>(
         &self,
         mut irc: String,
-        payload: &impl PayloadIrcCommon,
+        payload: &impl MessagePayload,
         state: CommentState<'a>,
     ) -> String {
         irc.push_str(&format!("id={};", payload.message_id().to_string()));
@@ -884,15 +945,6 @@ impl TwitchServiceHandler {
 
         subscription.first().map(|s| s.clone())
     }
-
-    async fn get_user_subscription_if_chatter(
-        &self,
-        user_id: Option<String>,
-    ) -> Option<BroadcasterSubscription> {
-        let Some(user_id) = user_id else { return None };
-
-        self.get_user_subscription(&user_id).await
-    }
 }
 
 // MARK: Process received events.
@@ -976,66 +1028,40 @@ impl TwitchServiceHandler {
         Ok(())
     }
 
-    pub async fn process_sys_message(
+    async fn process_common_message<T: MessagePayload>(
         &self,
-        payload: ChannelChatNotificationV1Payload,
-    ) -> Result<()> {
+        payload: T,
+        token: &UserToken,
+    ) -> Result<TwitchCommentData> {
         let timestamp = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-        let app = &self.app;
         let start_time = Instant::now();
-
-        log::debug!("--- Start processing system message");
-
-        let id = self.service_id.clone();
         let adapter = self.adapter();
-        let token = adapter.authenticate().await?;
 
-        log::trace!("--- Getting chatter info: needs avatar");
+        let chatter_user_id = payload.chatter_user_id();
 
-        let (chatter_user_id, chatter_user_name, chatter_user_login, is_chatter) =
-            match payload.chatter.clone() {
-                notification::Chatter::Chatter {
-                    chatter_user_id,
-                    chatter_user_name,
-                    chatter_user_login,
-                    ..
-                } => (
-                    chatter_user_id.to_string(),
-                    chatter_user_name.to_string(),
-                    chatter_user_login.to_string(),
-                    Some(chatter_user_id.to_string()),
-                ),
-                _ => (
-                    "274598607".into(),
-                    "AnAnonymousGifter".into(),
-                    "ananonymousgifter".into(),
-                    Option::<String>::None,
-                ),
-            };
-
-        let (chatter, global_badges, channel_badges, subscription) = tokio::join!(
-            adapter.client.get_user_from_id(&chatter_user_id, &token),
-            adapter.get_global_badges(&token),
+        let (
+            chatter,
+            global_badges, 
+            channel_badges, 
+            subscription,
+            source_room,
+        ) = tokio::join!(
+            adapter.client.get_user_from_id(&chatter_user_id, token),
+            adapter.get_global_badges(token),
             adapter.client.req_get(
-                GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id.clone()),
-                &token,
+                GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id()),
+                token,
             ),
-            self.get_user_subscription_if_chatter(is_chatter),
+            self.get_user_subscription(chatter_user_id.as_str()),
+            self.get_source_room_from_option_id(token, Some(payload.broadcaster_user_id()))
         );
-
-        let service = app
-            .lock_prefs()
-            .await
-            .get_service_by_id(&id)
-            .unwrap()
-            .clone();
 
         let chatter = chatter?.unwrap();
         let global_badges = global_badges?;
         let channel_badges = channel_badges?.data;
 
         let badges = payload
-            .badges
+            .badges()
             .iter()
             .map(|badge| {
                 channel_badges
@@ -1052,20 +1078,66 @@ impl TwitchServiceHandler {
                     })
             })
             .collect();
-
+        
         let delta_time = Instant::now() - start_time;
         log::debug!("Fetching comment info took {:?}", delta_time);
 
         log::trace!("--- Transforming fragments into renderer");
 
-        let mut renderers = build_renderers(&payload.message, None);
+        let reply = payload.reply();
+        let renderers = build_renderers(&payload.message(), reply.as_ref());
 
-        renderers.insert(
-            0,
-            CommentRenderer::System {
-                content: payload.system_message.clone(),
+        let irc = payload.build_fake_irc(
+            &self,
+            CommentState {
+                subscription: subscription.as_ref(),
+                message_type: None,
             },
         );
+
+        Ok(TwitchCommentData {
+            base: CommonCommentData {
+                id: format!("tw-{}", payload.message_id().as_str()),
+                user_id: format!("tw-{}", chatter.id.to_string()),
+                timestamp,
+                name: chatter.login.to_string(),
+                display_name: Some(chatter.display_name.to_string()),
+                nickname: None,
+                profile_image: chatter.profile_image_url,
+                badges,
+                renderers,
+                ..Default::default()
+            },
+            origin: irc,
+            source_room,
+            subscriber: subscription.map(|_| SubscriberState::Subscribed),
+            ..Default::default()
+        })
+    }
+
+    pub async fn process_sys_message(
+        &self,
+        payload: ChannelChatNotificationV1Payload,
+    ) -> Result<()> {
+        let app = &self.app;
+        let start_time = Instant::now();
+
+        log::debug!("--- Start processing system message");
+
+        let id = self.service_id.clone();
+        let adapter = self.adapter();
+        let token = adapter.authenticate().await?;
+
+        let service = app
+            .lock_prefs()
+            .await
+            .get_service_by_id(&id)
+            .unwrap()
+            .clone();
+
+        log::trace!("--- Getting chatter info: needs avatar");
+
+        let builder = self.process_common_message(payload.clone(), &token).await?;
 
         let mut notification_renderers = vec![];
 
@@ -1161,36 +1233,17 @@ impl TwitchServiceHandler {
             _ => {}
         }
 
-        let irc = self.build_fake_irc_sys(
-            payload.clone(),
-            CommentState {
-                subscription: subscription.as_ref(),
-                message_type: None,
-            },
-        );
+        let builder = builder
+            .with_prepended_renderer(CommentRenderer::System {
+                content: payload.system_message.clone(),
+            })
+            .with_notification_renderers(notification_renderers);
 
         let comment = Comment {
             id: service.id.clone(),
             url: service.url.clone(),
             color: service.color.clone(),
-            data: CommentData::Twitch(TwitchCommentData {
-                base: CommonCommentData {
-                    id: format!("tw-{}", payload.message_id.as_str()),
-                    user_id: format!("tw-{}", chatter_user_id),
-                    timestamp,
-                    name: chatter_user_login.into(),
-                    display_name: Some(chatter_user_name.into()),
-                    nickname: None,
-                    profile_image: chatter.profile_image_url,
-                    badges,
-                    notification_renderers,
-                    renderers,
-                    ..Default::default()
-                },
-                origin: irc,
-                subscriber: subscription.map(|_| SubscriberState::Subscribed),
-                ..Default::default()
-            }),
+            data: builder.into_data(),
         };
 
         log::debug!("--- Pushing comment event...");
@@ -1199,33 +1252,35 @@ impl TwitchServiceHandler {
         Ok(())
     }
 
-    pub async fn process_comment(&self, payload: ChannelChatMessageV1Payload) -> Result<()> {
-        let timestamp = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-        let app = &self.app;
-        let start_time = Instant::now();
+    async fn get_source_room_from_option_id(&self, token: &UserToken, id: Option<UserId>) -> Option<SourceRoom> {
+        let Some(id) = id else {
+            return None;
+        };
 
-        log::debug!("--- Start processing comment");
+        let adapter = self.adapter();
+        let user = adapter.client.get_user_from_id(&id, token).await;
+
+        let Ok(Some(user)) = user else {
+            return None;
+        };
+
+        Some(SourceRoom {
+            id: user.id.to_string(),
+            login: user.login.to_string(),
+            name: user.display_name.to_string(),
+            profile_image: user.profile_image_url.clone(),
+            is_own: user.id.to_string() == self.user_id().await
+        })
+    }
+
+    pub async fn process_comment(&self, payload: ChannelChatMessageV1Payload) -> Result<()> {
+        let app = &self.app;
 
         let id = self.service_id.clone();
         let adapter = self.adapter();
         let token = adapter.authenticate().await?;
 
-        log::trace!("--- Getting chatter info: needs avatar");
-
-        let (
-            chatter,
-            global_badges, 
-            channel_badges, 
-            subscription
-        ) = tokio::join!(
-            adapter.client.get_user_from_id(&payload.chatter_user_id, &token),
-            adapter.get_global_badges(&token),
-            adapter.client.req_get(
-                GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id.clone()),
-                &token,
-            ),
-            self.get_user_subscription(payload.chatter_user_id.as_str()),
-        );
+        let builder = self.process_common_message(payload.clone(), &token).await?;
 
         let service = app
             .lock_prefs()
@@ -1233,47 +1288,6 @@ impl TwitchServiceHandler {
             .get_service_by_id(&id)
             .unwrap()
             .clone();
-
-        let chatter = chatter?.unwrap();
-        let global_badges = global_badges?;
-        let channel_badges = channel_badges?.data;
-
-        let badges = payload
-            .badges
-            .iter()
-            .map(|badge| {
-                // Find the matching badge, first channel badges, then global badges
-                channel_badges
-                    .iter()
-                    .find(|b| b.set_id == badge.set_id)
-                    .or_else(|| global_badges.iter().find(|b| b.set_id == badge.set_id))
-                    // Then get the exact badge by ID, from the badge set
-                    .map(|b| b.versions.iter().find(|v| v.id == badge.id))
-                    .flatten()
-                    // Extract title, URL, and return
-                    .map(|b| (b.title.clone(), b.image_url_4x.clone()))
-                    .map(|(title, url)| UserBadge { url, label: title })
-                    .unwrap_or_else(|| UserBadge {
-                        url: "".into(),
-                        label: "Unknown".into(),
-                    })
-            })
-            .collect();
-
-        let delta_time = Instant::now() - start_time;
-        log::debug!("Fetching comment info took {:?}", delta_time);
-
-        log::trace!("--- Transforming fragments into renderer");
-
-        let renderers = build_renderers(&payload.message, &payload.reply);
-
-        let irc = self.build_fake_irc(
-            payload.clone(),
-            CommentState {
-                subscription: subscription.as_ref(),
-                message_type: None,
-            },
-        );
 
         let effect = match payload.message_type {
             MessageType::PowerUpsGigantifiedEmote => Some(MessageEffect::Gigantified),
@@ -1295,37 +1309,23 @@ impl TwitchServiceHandler {
 
         let bits = payload.cheer.map(|c| c.bits);
 
+        let builder = builder
+            .with_reply_comment_id(payload
+                .reply
+                .map(|r| format!("tw-{}", r.parent_message_id.to_string())))
+            .with_gift(bits.is_some())
+            .with_effect(effect)
+            .with_bits(bits)
+            .with_partial_reward_id(payload
+                .channel_points_custom_reward_id
+                .clone()
+                .map(|r| r.to_string()));
+
         let comment = Comment {
             id: service.id.clone(),
             url: service.url.clone(),
             color: service.color.clone(),
-            data: CommentData::Twitch(TwitchCommentData {
-                base: CommonCommentData {
-                    id: format!("tw-{}", payload.message_id.as_str()),
-                    user_id: format!("tw-{}", payload.chatter_user_id.as_str()),
-                    timestamp,
-                    name: payload.chatter_user_login.into(),
-                    display_name: Some(payload.chatter_user_name.into()),
-                    nickname: None,
-                    profile_image: chatter.profile_image_url,
-                    reply_comment_id: payload
-                        .reply
-                        .map(|r| format!("tw-{}", r.parent_message_id.to_string())),
-                    badges,
-                    renderers,
-                    has_gift: bits.is_some(),
-                    ..Default::default()
-                },
-                origin: irc,
-                bits,
-                effect,
-                subscriber: subscription.map(|_| SubscriberState::Subscribed),
-                partial_reward_id: payload
-                    .channel_points_custom_reward_id
-                    .clone()
-                    .map(|r| r.to_string()),
-                ..Default::default()
-            }),
+            data: builder.into_data(),
         };
 
         match payload.channel_points_custom_reward_id {

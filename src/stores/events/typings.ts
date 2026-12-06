@@ -171,6 +171,14 @@ type RewardType = "channelPoint" | "powerUp";
 
 export type MofuTwitchMessageEffects = "gigantified" | "simmer" | "rainbow-eclipse" | "cosmic-abyss";
 
+interface MofuTwitchSourceRoom {
+    id: string;
+    login: string;
+    name: string;
+    profileImage: string;
+    isOwn: boolean;
+}
+
 export interface MofuTwitchCommentData<R extends RewardType = RewardType> extends MofuCommentData {
     bits?: number;
     reward?: R extends "channelPoint" ? Twitch.Reward : Twitch.CustomPowerUp;
@@ -178,6 +186,7 @@ export interface MofuTwitchCommentData<R extends RewardType = RewardType> extend
     /** @deprecated */
     origin: string;
     effect?: MofuTwitchMessageEffects;
+    sourceRoom?: MofuTwitchSourceRoom;
 }
 
 export interface MofuComment<

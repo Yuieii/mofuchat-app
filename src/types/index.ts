@@ -1,4 +1,5 @@
 import { type Comment } from "@onecomme.com/onesdk/types/Comment";
+import { Component } from "vue";
 
 export type Prettify<T> = {
     [K in keyof T]: T[K] extends infer V ? V : never;
@@ -33,6 +34,15 @@ export type CommentOf<T extends Comment["service"]> = Comment extends infer C
         ? T extends S ? C : never
         : never
     : never;
+
+// The only part we want.
+interface ComponentPublicInstance<P> {
+    $props: P
+}
+
+export type ComponentProps<T> = T extends Component<infer P> ? P extends ComponentPublicInstance<infer V> ? V : never : {};
+
+// ---
 
 export type Split<S extends string, D extends string = ""> = //string extends S ? string[] :
     S extends `${infer A}${D}${infer B}`

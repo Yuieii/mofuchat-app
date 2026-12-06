@@ -25,8 +25,8 @@ pub async fn set_prefs(value: Prefs, window: WebviewWindow, app: AppHandle) {
 pub async fn overwrite_from_onecomme(window: WebviewWindow, app: AppHandle) -> TauriResult<Prefs> {
     let mut onecomme = Prefs::try_from_onecomme(&app).tauri()?;
     let prefs = app.lock_prefs().await.clone();
-    let _ = mem::replace(&mut onecomme.config.config.mofu, prefs.config.config.mofu);
-    onecomme.config.config.mofu.shown_landing = true;
+    let _ = mem::replace(&mut onecomme.config.config.app, prefs.config.config.app);
+    onecomme.config.config.ui.shown_landing = true;
     set_prefs(onecomme, window, app.clone()).await;
     Ok(get_prefs(app).await)
 }

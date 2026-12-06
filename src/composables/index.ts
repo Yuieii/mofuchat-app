@@ -3,7 +3,7 @@ import { ConfigStore, MofuWindowStyles } from "@/stores/config";
 
 function getDarkMode() {
     // console.log("Query: dark mode:", ConfigStore.data );
-    return ConfigStore.config(c => c.config.app.darkMode) ?? false;
+    return ConfigStore.config(c => c.config.ui.darkMode) ?? false;
 }
 
 export function useTheme() {
@@ -16,11 +16,11 @@ export function useTheme() {
     });
 
     const isAccentTheme = toRef(() => {
-        return (ConfigStore.config(c => c.config.mofu.theme) ?? "accent") === "accent";
+        return (ConfigStore.config(c => c.config.ui.theme) ?? "accent") === "accent";
     });
 
     const theme = toRef(() => {
-        const theme = ConfigStore.config(c => c.config.mofu.theme) ?? "accent";
+        const theme = ConfigStore.config(c => c.config.ui.theme) ?? "accent";
         if (theme === "accent") {
             return getDarkMode() ? "dark" : "light";
         }
@@ -117,7 +117,7 @@ export function useWindowStyling() {
         const data = value.data;
         if (!data) return;
 
-        currentStyling.value = ConfigStore.config(c => c.config.mofu.windowStyle)!;
+        currentStyling.value = ConfigStore.config(c => c.config.ui.windowStyle)!;
     }, {
         deep: true,
         immediate: true,
@@ -189,7 +189,7 @@ export function useAccentStyle() {
     const { theme } = useTheme();
 
     const accentStyle = computed(() => { 
-        const config = ConfigStore.config(c => c.config.mofu);
+        const config = ConfigStore.config(c => c.config.ui);
         if (!config) return {};
 
         if (theme.value == "leonida") {

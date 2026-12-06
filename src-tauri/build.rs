@@ -49,7 +49,7 @@ pub(crate) const fn mofu_build_ver() -> &'static str {{
 
 fn main() {
     dotenv_build::output(dotenv_build::Config::default()).unwrap();
-    // update_build_time();
+    update_build_time();
     tauri_build::build();
 
     println!("cargo::rerun-if-changed=build.rs");

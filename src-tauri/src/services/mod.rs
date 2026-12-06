@@ -1,5 +1,4 @@
 use serde::Serialize;
-use twitch_api::eventsub::channel::ChannelPointsCustomRewardRedemptionAddV1Payload;
 
 use crate::comments::{Comment, CommentPlatform};
 

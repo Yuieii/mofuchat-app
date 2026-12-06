@@ -46,13 +46,13 @@ export interface SpeechConfig extends SpeechDictionary {
 }
 
 export interface AppConfig { 
-    darkMode: boolean;
     lang: string;
 }
 
 export type MofuWindowStyles = "normal" | "mica" | "acrylic" | "vibrancy" | "glass";
 
-export interface MofuConfig { 
+export interface UIConfig { 
+    darkMode: boolean;
     theme: string;
     windowStyle: MofuWindowStyles;
     accentProfile: { hue: number, saturation: number };
@@ -62,7 +62,8 @@ export interface MofuConfig {
 export interface Config { 
     speech: SpeechConfig;
     app: AppConfig;
-    mofu: MofuConfig;
+    ui: UIConfig;
+    mofu: {};
 }
 
 export interface ConfigModel { 

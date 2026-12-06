@@ -56,7 +56,7 @@ async fn open_window(
     let window = setup(window);
 
     let prefs = app.lock_prefs().await;
-    let dark_mode = prefs.config.config.app.dark_mode;
+    let dark_mode = prefs.config.config.ui.dark_mode;
     drop(prefs);
 
     let window = window.build()?;
@@ -148,7 +148,7 @@ fn apply_window_effects(
         let _ = prefs
             .config
             .config
-            .mofu
+            .ui
             .apply_window_style(&handle, &window_, dark_mode);
     });
 
@@ -218,7 +218,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let handle = app.handle().clone();
     let dark_mode = tauri::async_runtime::block_on(async move {
         let prefs = handle.lock_prefs().await;
-        prefs.config.config.app.dark_mode
+        prefs.config.config.ui.dark_mode
     });
 
     let window = app.get_webview_window("main").unwrap();
