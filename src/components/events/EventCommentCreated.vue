@@ -214,7 +214,7 @@ function getProcessedComment(comment: MofuComment) {
                             <I18n keypath="events.comments.sharedChat.source" :tag="HStack" alignment="center" :spacing="1" 
                                 class="overflow-clip shrink! self-start mb-1 px-3 py-2 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none!" 
                                 v-if="comment.service === 'twitch' && comment.data.sourceRoom" 
-                                v-for="sourceRoom in [comment.data.sourceRoom].filter(r => r.isOwn)">
+                                v-for="sourceRoom in [comment.data.sourceRoom].filter(r => !r.isOwn)">
                                 <HStack alignment="center" :spacing="1">
                                     <div class="shrink-0">
                                         <img :src="sourceRoom.profileImage" class="w-6 aspect-square rounded-full" alt="" />
