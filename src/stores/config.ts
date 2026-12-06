@@ -51,6 +51,24 @@ export interface AppConfig {
 
 export type MofuWindowStyles = "normal" | "mica" | "acrylic" | "vibrancy" | "glass";
 
+export interface TwitchConfig {
+    getChannelPointMessage: boolean;
+    exportChannelPointMessage: boolean;
+    sharedChatGetForeignComment: boolean;
+    sharedChatExportForeignComment: boolean;
+    sharedChatMarkForeignComment: boolean;
+    sharedChatSpeechForeignComment: boolean;
+}
+
+export interface YouTubeConfig {
+    cutHandleAt: boolean;
+}
+
+export interface PlatformConfig {
+    twitch: TwitchConfig;
+    youtube: YouTubeConfig;
+}
+
 export interface UIConfig { 
     darkMode: boolean;
     theme: string;
@@ -62,8 +80,8 @@ export interface UIConfig {
 export interface Config { 
     speech: SpeechConfig;
     app: AppConfig;
+    platform: PlatformConfig;
     ui: UIConfig;
-    mofu: {};
 }
 
 export interface ConfigModel { 

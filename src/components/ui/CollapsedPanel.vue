@@ -9,7 +9,19 @@ const { label } = defineProps<{
     label?: string;
 }>();
 
-const collapsed = ref(true);
+const model = defineModel<boolean>();
+
+const innerCollapsed = ref(true);
+
+const collapsed = computed({
+    get() {
+        return typeof model.value === "boolean" ? !model.value : innerCollapsed.value;
+    },
+    set(value) {
+        model.value = !value;
+        innerCollapsed.value = value;
+    }
+});
 
 const element = useTemplateRef<HTMLElement>("el");
 const containerElement = useTemplateRef<HTMLElement>("container");

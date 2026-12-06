@@ -132,7 +132,8 @@ function transformRendererToSpeech(r: MofuCommentRenderer) {
 
 function speechComment(comment: MofuComment) {
     const config = ConfigStore.config(c => c.config.speech);
-    if (!config) return;
+    const platform = ConfigStore.config(c => c.config.platform);
+    if (!config || !platform) return;
 
     const service = ConfigStore.config(c => c.services.find(s => s.id === comment.id));
     if (!service) return;
@@ -141,6 +142,13 @@ function speechComment(comment: MofuComment) {
     for (const excludedUser of config.excludeUser.split("\n")) {
         const id = excludedUser.replaceAll(":", "");
         if (comment.data.userId === id) {
+            return;
+        }
+    }
+
+    if (comment.service === "twitch") {
+        const sourceRoom = comment.data.sourceRoom;
+        if (sourceRoom && !sourceRoom.isOwn && !platform.twitch.sharedChatSpeechForeignComment) {
             return;
         }
     }

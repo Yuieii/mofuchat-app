@@ -1,0 +1,231 @@
+<script setup lang="ts">
+import SpeechDictionaryList from '@/components/SpeechDictionaryList.vue';
+import { AppSelect } from '@/components/ui/select';
+import SettingsGroup from '@/components/ui/settings/SettingsGroup.vue';
+import SettingsItem from '@/components/ui/settings/SettingsItem.vue';
+import VStack from '@/components/ui/view/VStack.vue';
+import Slider from '@/components/ui/widgets/Slider.vue';
+import Switch from '@/components/ui/widgets/Switch.vue';
+import { makeConfigRef, makeDictRef } from '@/composables/config';
+import { ConfigStore, SpeechDictionary } from '@/stores/config';
+import { ref, watch, WatchHandle, WatchSource } from 'vue';
+
+const voices = ref(speechSynthesis.getVoices());
+
+const speechVoice = (() => {
+    function defaultValue() {
+        return voices.value.find(c => c.default);
+    }
+
+    return makeConfigRef({
+        getFromConfig(c) {
+            return c.config.speech.voice;
+        },
+        defaultValue() {
+            return defaultValue();
+        },
+        deserialize(data) {
+            return voices.value.find(c => c.name === data) ?? defaultValue();
+        },
+        serialize(data) {
+            return data.name;
+        },
+    });
+})();
+
+// const speechVoice = ref(voices.value.filter(c => c.default)[0] ?? voices.value[0]);
+const speechVolume = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.volume;
+    },
+    defaultValue() {
+        return 1;
+    },
+    debounce: true,
+});
+
+const speechRate = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.rate;
+    },
+    defaultValue() {
+        return 1;
+    },
+    debounce: true,
+});
+
+const speechPitch = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.pitch;
+    },
+    defaultValue() {
+        return 1;
+    },
+    debounce: true,
+});
+
+const speechFormat = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.speechFormat;
+    },
+    defaultValue() {
+        return "{comment}"
+    },
+    debounce: true,
+});
+
+const commentLengthLimit = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.commentLengthLimit;
+    },
+    defaultValue() {
+        return true;
+    },
+});
+
+const commentLength = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.commentLength;
+    },
+    defaultValue() {
+        return 50;
+    },
+});
+
+const nameLengthLimit = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.nameLengthLimit;
+    },
+    defaultValue() {
+        return true;
+    },
+});
+
+const nameLength = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.nameLength;
+    },
+    defaultValue() {
+        return 10;
+    },
+});
+
+const excludedUser = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.speech.excludeUser;
+    },
+    defaultValue() {
+        return "";
+    },
+});
+
+const speechDict = makeDictRef({
+    getFromConfig(container) {
+        return container.dictionary;
+    },
+    defaultValue() {
+        return [] as [from: string, to: string][];
+    },
+});
+
+const initialized = ref(false);
+
+function watchDict<S>(watcher: WatchSource<S>, cb: (data: SpeechDictionary, value: S) => void): WatchHandle {
+    return watch(watcher, async value => { 
+        if (!initialized.value) return;
+
+        const data = ConfigStore.dict(d => d);
+        if (!data) return;
+
+        cb(data, value);
+        await ConfigStore.saveConfig();
+    }, {
+        deep: true
+    });
+}
+
+watchDict(() => speechDict.value, async (data, value) => {
+    data.dictionary = value;
+});
+
+speechSynthesis.addEventListener("voiceschanged", _ => {
+    voices.value = speechSynthesis.getVoices();
+
+    const def = voices.value.find(c => c.default)!;
+
+    const config = ConfigStore.config(c => c.config.speech);
+    if (!config) return;
+
+    speechVoice.value = voices.value.find(c => c.name === config.voice) ?? def;
+});
+</script>
+
+<template>
+    <SettingsGroup>
+        <SettingsItem :label="$t('settings.speech.voice')">
+            <AppSelect.Root v-model="speechVoice" :mandatory="true" :multiple="false">
+                <AppSelect.Activator class="mr-5 min-w-0">
+                    <AppSelect.Value v-slot="{ selectedValue }">
+                        {{ `(${(selectedValue as SpeechSynthesisVoice)?.lang}) ${(selectedValue as SpeechSynthesisVoice)?.name}` }}
+                    </AppSelect.Value>
+                    <AppSelect.Placeholder />
+                    <AppSelect.Cue />
+                </AppSelect.Activator>
+
+                <AppSelect.Content>
+                    <AppSelect.Item v-for="voice in voices" :key="voice.voiceURI" :value="voice">
+                        {{ `(${voice.lang}) ${voice.name}` }}
+                    </AppSelect.Item>
+                </AppSelect.Content>
+            </AppSelect.Root>
+        </SettingsItem>
+    </SettingsGroup>
+
+    <SettingsGroup>
+        <SettingsItem :label="$t('settings.speech.volume')">
+            <Slider :min="0" :max="1" :step="0.01" v-model="speechVolume" class="mr-5 w-full" />
+        </SettingsItem>
+        <SettingsItem :label="$t('settings.speech.rate')">
+            <Slider :min="0" :max="10" :step="0.1" v-model="speechRate" class="mr-5 w-full" />
+        </SettingsItem>
+        <SettingsItem :label="$t('settings.speech.pitch')">
+            <Slider :min="0" :max="2" :step="0.1" v-model="speechPitch" class="mr-5 w-full" />
+        </SettingsItem>
+    </SettingsGroup>
+
+    <SettingsGroup>
+        <SettingsItem :label="$t('settings.speech.commentLengthLimit')">
+            <VStack v-if="commentLengthLimit">
+                <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" type="number" :min="0" :max="50" v-model="commentLength" />
+            </VStack>
+            <Switch v-model="commentLengthLimit" class="mx-5" />
+        </SettingsItem>
+        <SettingsItem :label="$t('settings.speech.nameLengthLimit')">
+            <VStack v-if="nameLengthLimit">
+                <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" type="number" :min="0" :max="50" v-model="nameLength" />
+            </VStack>
+            <Switch v-model="nameLengthLimit" class="mx-5" />
+        </SettingsItem>
+    </SettingsGroup>
+
+    <SettingsGroup :label="$t('settings.speech.excludedUser')">
+        <textarea class="font-mono bg-white px-5 py-3 outline-none" v-model="excludedUser"></textarea>
+    </SettingsGroup>
+
+    <SettingsGroup>
+        <SettingsItem :label="$t('settings.speech.speechFormat')">
+            <VStack grow class="h-full w-full pr-5">
+                <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" v-model="speechFormat" />
+            </VStack>
+        </SettingsItem>
+        <template #footer>
+            <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{comment}</code> = 留言 | 
+            <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{name}</code> = 名稱 | 
+            <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{nickname}</code> = 暱稱 or 名稱
+        </template>
+    </SettingsGroup>
+
+    <SettingsGroup :label="$t('settings.speech.speechReplacement')">
+        <SpeechDictionaryList :entries="speechDict" />
+    </SettingsGroup>
+</template>

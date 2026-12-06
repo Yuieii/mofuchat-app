@@ -12,7 +12,6 @@ use crate::{
     state::ManagerExt,
 };
 use axum::extract::ConnectInfo;
-use axum::handler::HandlerWithoutStateExt;
 use axum::{
     Json, Router,
     extract::{
@@ -24,7 +23,6 @@ use axum::{
 };
 use eyre::Result;
 use serde::Serialize;
-use tauri::ipc::RuntimeCapability;
 use tauri::{AppHandle, Manager};
 use tokio::{fs, sync::Mutex};
 use tower_http::services::ServeDir;
@@ -166,9 +164,29 @@ async fn handle_service_event(
 ) -> Result<()> {
     match event {
         ServiceEvent::CommentCreated(comment) => {
+            let prefs = server.app.lock_prefs().await;
+            let config = &prefs.config.config;
+
+            if let Some(twitch) = comment.data.try_as_twitch() {
+                if let Some(source_room) = &twitch.source_room {
+                    if !source_room.is_own && !config.platform.twitch.shared_chat_export_foreign_comment {
+                        return Ok(());
+                    }
+                }
+
+                if twitch.redemption.is_some() {
+                    if !config.platform.twitch.export_channel_point_message {
+                        return Ok(());
+                    }
+                }
+            }
+
+            drop(prefs);
+
             let json = serde_json::to_string(&&SubMessage::Comments(SubMessageCommentsPayload {
                 comments: vec![comment],
             }))?;
+
             socket.send(Message::Text(json.into())).await?;
         }
 

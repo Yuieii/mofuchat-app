@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ConfigStore } from "@/stores/config.ts";
+import { ConfigStore, useConfig } from "@/stores/config.ts";
 import { EventStore, MofuComment, MofuEvent, MofuEventTypeLookup } from "@/stores/events";
 import { Commands } from "@/backend/index.ts";
 
@@ -20,6 +20,10 @@ const { t } = useI18n();
 const { comment } = defineProps<{
     comment: MofuComment
 }>();
+
+const markSharedChatComment = toRef(() => {
+    return ConfigStore.config(c => c.config.platform.twitch.sharedChatMarkForeignComment) ?? true;
+});
 
 function serviceCssColor() {
     const color = comment.color;
@@ -212,12 +216,12 @@ function getProcessedComment(comment: MofuComment) {
 
                         <VStack :spacing="1" class="min-w-0">
                             <I18n keypath="events.comments.sharedChat.source" :tag="HStack" alignment="center" :spacing="1" 
-                                class="overflow-clip shrink! self-start mb-1 px-3 py-2 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none!" 
-                                v-if="comment.service === 'twitch' && comment.data.sourceRoom" 
+                                class="overflow-clip shrink! self-start mb-1 px-3 py-1.5 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none! text-xs" 
+                                v-if="markSharedChatComment && comment.service === 'twitch' && comment.data.sourceRoom" 
                                 v-for="sourceRoom in [comment.data.sourceRoom].filter(r => !r.isOwn)">
                                 <HStack alignment="center" :spacing="1">
                                     <div class="shrink-0">
-                                        <img :src="sourceRoom.profileImage" class="w-6 aspect-square rounded-full" alt="" />
+                                        <img :src="sourceRoom.profileImage" class="w-5 aspect-square rounded-full" alt="" />
                                     </div>
                                     <HStack alignment="baseline" :spacing="1">
                                         <span class="shrink-0 select-text">{{ sourceRoom.name }}</span>

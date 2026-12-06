@@ -230,7 +230,7 @@ impl YouTubeServiceHandler {
             .flatten()
             .collect();
 
-        let _ = self.app_handle().push_comment(Comment {
+        let _ = self.push_comment(Comment {
             id: service.id.clone(),
             url: service.url.clone(),
             color: service.color.clone(),
@@ -247,6 +247,24 @@ impl YouTubeServiceHandler {
                 }
             })
         }).await;
+    }
+
+    async fn push_comment(&self, mut comment: Comment) -> Result<()> {
+        let app = self.app_handle();
+        let prefs = app.lock_prefs().await;
+        let config = &prefs.config.config;
+
+        if config.platform.youtube.cut_handle_at {
+            if comment.data.name.starts_with("@") {
+                comment.data.name.remove(0);
+            }
+
+            if let Some(name) = &mut comment.data.display_name && name.starts_with("@") {
+                name.remove(0);
+            }
+        }
+        
+        self.app_handle().push_comment(comment).await
     }
 }
 

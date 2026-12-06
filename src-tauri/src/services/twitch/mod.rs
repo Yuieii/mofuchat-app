@@ -945,6 +945,22 @@ impl TwitchServiceHandler {
 
         subscription.first().map(|s| s.clone())
     }
+
+    async fn push_comment(&self, comment: Comment) -> Result<()> {
+        let data = comment.data
+            .try_as_twitch()
+            .expect("Twitch handler can only produce Twitch comments");
+
+        if let Some(source_room) = &data.source_room {
+            let prefs = self.app.lock_prefs().await;
+            let allow_foreign = prefs.config.config.platform.twitch.shared_chat_get_foreign_comment;
+            if !allow_foreign && !source_room.is_own {
+                return Ok(());
+            }
+        }
+
+        self.app.push_comment(comment).await
+    }
 }
 
 // MARK: Process received events.
@@ -1053,7 +1069,7 @@ impl TwitchServiceHandler {
                 token,
             ),
             self.get_user_subscription(chatter_user_id.as_str()),
-            self.get_source_room_from_option_id(token, Some(payload.broadcaster_user_id()))
+            self.get_source_room_from_option_id(token, payload.source_broadcaster_user_id())
         );
 
         let chatter = chatter?.unwrap();
@@ -1247,7 +1263,7 @@ impl TwitchServiceHandler {
         };
 
         log::debug!("--- Pushing comment event...");
-        app.push_comment(comment).await?;
+        self.push_comment(comment).await?;
 
         Ok(())
     }
@@ -1337,7 +1353,7 @@ impl TwitchServiceHandler {
 
             None => {
                 log::debug!("--- Pushing comment event...");
-                app.push_comment(comment).await?;
+                self.push_comment(comment).await?;
             }
         }
 
@@ -1444,31 +1460,30 @@ impl TwitchServiceHandler {
 
         log::trace!("--- Pushing redemption as comment event...");
 
-        self.app
-            .push_comment(Comment {
-                id: service.id.clone(),
-                url: service.url.clone(),
-                color: service.color.clone(),
-                data: CommentData::Twitch(TwitchCommentData {
-                    base: CommonCommentData {
-                        id: format!("tw-{}", payload.id.as_str()),
-                        user_id: format!("tw-{}", payload.user_id.as_str()),
-                        timestamp,
-                        name: payload.user_login.into(),
-                        display_name: Some(payload.user_name.into()),
-                        profile_image: chatter.profile_image_url,
-                        badges,
-                        notification_renderers,
-                        renderers,
-                        ..Default::default()
-                    },
-                    origin: serde_json::to_string(&payload_clone)?,
-                    reward: Some(RewardUnion::CustomReward(reward)),
-                    redemption: Some(RedemptionUnion::CustomReward(payload_clone)),
+        self.push_comment(Comment {
+            id: service.id.clone(),
+            url: service.url.clone(),
+            color: service.color.clone(),
+            data: CommentData::Twitch(TwitchCommentData {
+                base: CommonCommentData {
+                    id: format!("tw-{}", payload.id.as_str()),
+                    user_id: format!("tw-{}", payload.user_id.as_str()),
+                    timestamp,
+                    name: payload.user_login.into(),
+                    display_name: Some(payload.user_name.into()),
+                    profile_image: chatter.profile_image_url,
+                    badges,
+                    notification_renderers,
+                    renderers,
                     ..Default::default()
-                }),
-            })
-            .await?;
+                },
+                origin: serde_json::to_string(&payload_clone)?,
+                reward: Some(RewardUnion::CustomReward(reward)),
+                redemption: Some(RedemptionUnion::CustomReward(payload_clone)),
+                ..Default::default()
+            }),
+        })
+        .await?;
 
         // app.service_tx().send(ServiceEvent::TwitchRedemptionCreated {
         //     service: id,
@@ -1560,33 +1575,32 @@ impl TwitchServiceHandler {
 
         log::trace!("--- Pushing redemption as comment event...");
 
-        self.app
-            .push_comment(Comment {
-                id: service.id.clone(),
-                url: service.url.clone(),
-                color: service.color.clone(),
-                data: CommentData::Twitch(TwitchCommentData {
-                    base: CommonCommentData {
-                        id: format!("tw-{}", payload.id.as_str()),
-                        user_id: format!("tw-{}", payload.user_id.as_str()),
-                        timestamp,
-                        name: payload.user_login.into(),
-                        display_name: Some(payload.user_name.into()),
-                        has_gift: true,
-                        profile_image: chatter.profile_image_url,
-                        badges,
-                        notification_renderers,
-                        renderers,
-                        ..Default::default()
-                    },
-                    origin: serde_json::to_string(&payload_clone)?,
-                    bits: Some(payload.custom_power_up.bits as usize),
-                    reward: Some(RewardUnion::CustomPowerUp(reward)),
-                    redemption: Some(RedemptionUnion::CustomPowerUp(payload_clone)),
+        self.push_comment(Comment {
+            id: service.id.clone(),
+            url: service.url.clone(),
+            color: service.color.clone(),
+            data: CommentData::Twitch(TwitchCommentData {
+                base: CommonCommentData {
+                    id: format!("tw-{}", payload.id.as_str()),
+                    user_id: format!("tw-{}", payload.user_id.as_str()),
+                    timestamp,
+                    name: payload.user_login.into(),
+                    display_name: Some(payload.user_name.into()),
+                    has_gift: true,
+                    profile_image: chatter.profile_image_url,
+                    badges,
+                    notification_renderers,
+                    renderers,
                     ..Default::default()
-                }),
-            })
-            .await?;
+                },
+                origin: serde_json::to_string(&payload_clone)?,
+                bits: Some(payload.custom_power_up.bits as usize),
+                reward: Some(RewardUnion::CustomPowerUp(reward)),
+                redemption: Some(RedemptionUnion::CustomPowerUp(payload_clone)),
+                ..Default::default()
+            }),
+        })
+        .await?;
 
         // app.service_tx().send(ServiceEvent::TwitchRedemptionCreated {
         //     service: id,
@@ -2188,13 +2202,14 @@ impl TwitchServiceAdapter {
             .wait_for_code(&self.client, async |duration| {
                 tokio::time::sleep(duration).await;
             })
-            .await?;
-
-        log::debug!("Device code finished");
+            .await;
 
         let mut pending = self.pending_auth.lock().await;
         *pending = None;
         drop(pending);
+
+        let result = result?;
+        log::debug!("Device code finished");
 
         let save = UserTokenModel::new(&result);
         entry.set_password(&serde_json::to_string(&save)?)?;

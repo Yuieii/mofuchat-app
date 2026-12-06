@@ -225,6 +225,7 @@ impl Config {
         self.speech.replace(other.speech, app);
         self.app.replace(other.app, app);
         self.ui.replace(other.ui, app);
+        self.platform.replace(other.platform, app);
     }
 }
 

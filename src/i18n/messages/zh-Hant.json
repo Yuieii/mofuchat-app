@@ -52,7 +52,19 @@
             "excludedUser": "朗讀排除"
         },
         "comments": {},
-        "site": {},
+        "site": {
+            "twitch": {
+                "getChannelPointMessage": "接收忠誠點數訊息",
+                "exportChannelPointMessage": "顯示忠誠點數訊息",
+                "sharedChatGetForeignComment": "接收共享聊天室非本台留言",
+                "sharedChatExportForeignComment": "顯示共享聊天室非本台留言",
+                "sharedChatMarkForeignComment": "標示共享聊天室非本台留言",
+                "sharedChatSpeechForeignComment": "朗讀共享聊天室非本台留言"
+            },
+            "youtube": {
+                "cutHandleAt": "從帳號代碼中刪除開頭的 \\@"
+            }
+        },
         "ui": {
             "settingGroups": {
                 "theme": {

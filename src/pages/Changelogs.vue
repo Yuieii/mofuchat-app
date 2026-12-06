@@ -104,6 +104,7 @@ const Version = defineComponent({
                 <h2>新增</h2>
                 <ul>
                     <li>Twitch/UX: 在共享聊天室的時候，若非自己台的留言則會顯示留言的聊天室</li>
+                    <li>UX: 新增了Twitch/YT相關設定</li>
                 </ul>
                 <h2>修正</h2>
                 <ul>

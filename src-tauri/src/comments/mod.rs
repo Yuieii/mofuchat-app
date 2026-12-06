@@ -498,6 +498,27 @@ impl CommentData {
         }
     }
 
+    pub fn try_as_youtube(&self) -> Option<&YouTubeCommentData> {
+        match self {
+            CommentData::YouTube(data) => Some(data),
+            _ => None,
+        }
+    }
+
+    pub fn try_as_twitch(&self) -> Option<&TwitchCommentData> {
+        match self {
+            CommentData::Twitch(data) => Some(data),
+            _ => None,
+        }
+    }
+
+    pub fn try_into_twitch(self) -> std::result::Result<TwitchCommentData, CommentData> {
+        match self {
+            CommentData::Twitch(data) => Ok(data),
+            _ => Err(self)
+        }
+    }
+
     pub fn unwrap_twitch(self) -> TwitchCommentData {
         match self {
             CommentData::Twitch(data) => data,

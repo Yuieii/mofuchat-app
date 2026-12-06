@@ -1,24 +1,24 @@
 use serde::{Deserialize, Serialize};
 
-mod niconama;
+pub mod niconama;
 pub use niconama::NicoNamaConfig;
 
-mod bilibili;
+pub mod bilibili;
 pub use bilibili::BilibiliConfig;
 
-mod twitch;
+pub mod twitch;
 pub use twitch::TwitchConfig;
 
-mod mirrativ;
+pub mod mirrativ;
 pub use mirrativ::MirrativConfig;
 
-mod tiktok;
+pub mod tiktok;
 pub use tiktok::TiktokConfig;
 
-mod mixch;
+pub mod mixch;
 pub use mixch::MixchConfig;
 
-mod youtube;
+pub mod youtube;
 pub use youtube::YouTubeConfig;
 
 use crate::comments::CommentPlatform;
