@@ -14,6 +14,7 @@ import HStack from "../ui/view/HStack.vue";
 import NotificationRenderer from "../comments/NotificationRenderer.vue";
 import { AppAlertDialog } from "../ui/dialog/index.ts";
 import I18n from "../i18n.ts";
+import Image from "../ui/widgets/Image.vue";
 
 const { t } = useI18n();
 
@@ -144,7 +145,7 @@ function getProcessedComment(comment: MofuComment) {
 
                 <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2">
                     <div class="shrink-0 py-1">
-                        <img :src="comment.data.profileImage" class="w-10 aspect-square rounded-full" alt="" />
+                        <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
                     </div>
 
                     <VStack grow :spacing="1" class="shrink! relative min-w-0">
@@ -161,7 +162,7 @@ function getProcessedComment(comment: MofuComment) {
                                         <AppAlertDialog.Title>
                                             <HStack alignment="center" :spacing="2">
                                                 <div class="shrink-0 py-1">
-                                                    <img :src="comment.data.profileImage" class="w-8 aspect-square rounded-full" alt="" />
+                                                    <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 8)" class="aspect-square rounded-full" alt="" />
                                                 </div>
 
                                                 <HStack alignment="baseline" :spacing="1" class="select-text mr-10">
@@ -205,7 +206,7 @@ function getProcessedComment(comment: MofuComment) {
                             <div class="inline-flex shrink-0" v-for="badge in comment.data.badges">
                                 <AppTooltip.Root>
                                     <AppTooltip.Activator>
-                                        <img class="w-4 aspect-square rounded-sm" :src="badge.url" :alt="badge.label" />
+                                        <Image width="calc(var(--spacing) * 4)" class="aspect-square rounded-sm" :src="badge.url" :alt="badge.label" />
                                     </AppTooltip.Activator>
                                     <AppTooltip.Content>
                                         <span>{{ badge.label }}</span>
@@ -221,7 +222,7 @@ function getProcessedComment(comment: MofuComment) {
                                 v-for="sourceRoom in [comment.data.sourceRoom].filter(r => !r.isOwn)">
                                 <HStack alignment="center" :spacing="1">
                                     <div class="shrink-0">
-                                        <img :src="sourceRoom.profileImage" class="w-5 aspect-square rounded-full" alt="" />
+                                        <Image width="calc(var(--spacing) * 5)" :src="sourceRoom.profileImage" class="aspect-square rounded-full" alt="" />
                                     </div>
                                     <HStack alignment="baseline" :spacing="1">
                                         <span class="shrink-0 select-text">{{ sourceRoom.name }}</span>

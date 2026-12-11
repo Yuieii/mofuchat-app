@@ -4,6 +4,7 @@ import { MofuCommentRenderer } from "@/stores/events";
 import { AppTooltip } from "../ui/tooltip";
 import LinkIcon from "@/assets/link.svg?component";
 import { Backend } from "@/backend";
+import Image from "../ui/widgets/Image.vue";
 
 const { renderer } = defineProps<{
     renderer: MofuCommentRenderer
@@ -48,8 +49,10 @@ function render(): VNode | null {
                 class: ["group", "align-middle"]
             }, () => [
                 h(AppTooltip.Activator, null, () => [
-                    h("img", {
-                        class: [commonClasses, "w-6 h-6 rounded-sm", ...(renderer.gigantified ? ["group-last:flex group-last:mt-1 group-last:w-15 group-last:h-15"] : [])].join(" ").trim(),
+                    h(Image, {
+                        width: "calc(var(--spacing) * 6)",
+                        height: "calc(var(--spacing) * 6)",
+                        class: [commonClasses, "rounded-sm", ...(renderer.gigantified ? ["group-last:flex group-last:mt-1 group-last:w-15 group-last:h-15"] : [])].join(" ").trim(),
                         src: renderer.url
                     })
                 ]),
@@ -66,8 +69,10 @@ function render(): VNode | null {
                     h("span", {
                         class: ["inline-flex", "px-3", "py-1", "bg-accent-500", "bg-accent-alpha-30", "rounded-full", "gap-1"]
                     }, () => [
-                        h("img", {
-                            class: [commonClasses, "w-5 h-5 rounded-sm"].join(" ").trim(),
+                        h(Image, {
+                            width: "calc(var(--spacing) * 5)",
+                            height: "calc(var(--spacing) * 5)",
+                            class: [commonClasses, "rounded-sm"].join(" ").trim(),
                             src: renderer.url
                         }),
                         `${renderer.bits}`

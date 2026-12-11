@@ -1,25 +1,26 @@
 <script setup lang="ts">
-import { type Component, computed, onMounted, ref, useTemplateRef } from 'vue';
-import { VerticalAlignment } from './HStack.vue';
-import { HorizontalAlignment } from './VStack.vue';
+import { type Component, computed, ref } from 'vue';
+import { type VerticalAlignment } from './HStack.vue';
+import { type HorizontalAlignment } from './VStack.vue';
 
 export type Alignment = 
-    | Exclude<VerticalAlignment, "stretch" | "baseline">
-    | Exclude<HorizontalAlignment, "stretch">
+    | Exclude<VerticalAlignment, "baseline">
+    | HorizontalAlignment
     | "topLeading" | "topTrailing"
     | "bottomLeading" | "bottomTrailing";
 
-const { tag, alignment } = defineProps<{
+const props = defineProps<{
     tag?: string | Component,
-    alignment: Alignment
+    alignment?: Alignment
 }>();
 
-const wrapper = useTemplateRef<HTMLElement>("el");
+const { tag, alignment } = props;
 
 const style = ref<Record<string, string>>({});
 
 const classNames = computed(() => { 
     const result: string[] = [];
+    const alignment = props.alignment ?? "stretch";
     if (alignment.startsWith("top")) {
         result.push("z-stack-y-top");
         if (alignment === "top") {
@@ -50,77 +51,57 @@ const classNames = computed(() => {
         result.push("z-stack-x-center", "z-stack-y-center");
     }
 
-    return result;
-});
-
-function updateBoundingBox() {
-    const element = wrapper.value;
-    if (!element) return;
-
-    requestAnimationFrame(updateBoundingBox);
-
-    let width = 0;
-    let height = 0;
-
-    for (const child of element.childNodes) {
-        const rect = (() => { 
-            if (child instanceof Element) {
-                return child.getBoundingClientRect();
-            } else {
-                const range = document.createRange();
-                range.selectNode(child);
-                return range.getBoundingClientRect();
-            }
-        })();
-        
-        width = Math.max(width, rect.width);
-        height = Math.max(height, rect.height);
+    if (alignment === "stretch") {
+        result.push("z-stack-x-stretch", "z-stack-y-stretch");
     }
 
-    style.value = {
-        height: `${height}px`,
-        width: `${width}px`,
-    };
-}
-
-onMounted(() => updateBoundingBox());
+    return result;
+});
 </script>
 
 <style lang="scss" scoped>
 .z-stack {
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    width: fit-content;
 
     & > * {
-        position: absolute;
-        transform: translateX(var(--mofu-z-stack-child-tx, 0%)) translateY(var(--mofu-z-stack-child-ty, 0%));
+        grid-area: 1 / 1;
+        position: relative;
     }
 
-    &.z-stack-x-left > * {
-        left: 0;
+    &.z-stack-x-left {
+        justify-items: start;
     }
-    &.z-stack-x-right > * {
-        right: 0;
+    &.z-stack-x-right {
+        justify-items: end;
     }
-    &.z-stack-y-top > * {
-        top: 0;
+    &.z-stack-y-top {
+        align-items: start;
     }
-    &.z-stack-y-bottom > * {
-        bottom: 0;
+    &.z-stack-y-bottom {
+        align-items: end;
     }
 
-    &.z-stack-x-center > * {
-        --mofu-z-stack-child-tx: -50%;
-        left: 50%;
+    &.z-stack-x-center {
+        justify-items: center;
     }
-    &.z-stack-y-center > * {
-        --mofu-z-stack-child-ty: -50%;
-        top: 50%;
+    &.z-stack-y-center {
+        justify-items: center;
+    }
+
+    &.z-stack-x-stretch {
+        justify-items: stretch;
+    }
+    &.z-stack-y-stretch {
+        justify-items: stretch;
     }
 }
 </style>
 
 <template>
-    <component :is="tag ?? 'div'" ref="el" class="z-stack" :class="classNames" :style>
+    <component :is="tag ?? 'div'" class="z-stack" :class="classNames" :style>
         <slot />
     </component>
 </template>
