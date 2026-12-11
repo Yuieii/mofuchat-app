@@ -6,6 +6,8 @@ use tauri::{AppHandle, Emitter, Manager};
 
 mod models;
 pub use models::*;
+
+use crate::utils;
 pub mod commands;
 
 #[derive(Default, Serialize, Deserialize, Clone, Debug)]
@@ -137,9 +139,7 @@ impl Prefs {
     }
 
     pub fn try_from_local(app: &AppHandle) -> Result<Self> {
-        let mut path = app.path().app_data_dir()?;
-        let dir = path.clone();
-        fs::create_dir_all(dir)?;
+        let path = utils::prepare_app_data_path(app)?;
 
         let mut config_path = path.clone();
         config_path.push("config.json");
@@ -179,8 +179,7 @@ impl Prefs {
     }
 
     pub fn try_from_onecomme(app: &AppHandle) -> Result<Self> {
-        let mut path = app.path().data_dir()?;
-        path.push("onecomme");
+        let path = utils::onecomme_data_path(app)?;
 
         let mut config_path = path.clone();
         config_path.push("config.json");
@@ -223,9 +222,7 @@ impl Prefs {
     }
 
     pub fn save(&self, app: &AppHandle) -> Result<()> {
-        let mut path = app.path().app_data_dir()?;
-        let dir = path.clone();
-        fs::create_dir_all(dir)?;
+        let path = utils::prepare_app_data_path(app)?;
 
         let mut config_path = path.clone();
         config_path.push("config.json");

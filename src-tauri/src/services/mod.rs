@@ -36,6 +36,7 @@ pub enum AppEvent {
 pub enum ServiceEvent {
     CommentCleared,
     CommentCreated(Comment),
+    CommentExported(Comment),
     ServiceConnected {
         id: String,
     },

@@ -12,6 +12,7 @@ export interface IPlatformInformation {
 }
 
 export interface ICommands {
+    createService(): Promise<void>;
     clearComments(): Promise<void>;
     deleteComment(id: string): Promise<void>;
     openSettingsWindow(): Promise<void>;
@@ -27,6 +28,9 @@ export interface ICommands {
     getVersion(): Promise<string>;
     overwriteFromOneComme(): Promise<Preferences>;
     shutdown(): Promise<never>;
+
+    copyTemplates(): Promise<void>;
+    copyCommentsDatabase(): Promise<void>;
 }
 
 export interface IWindow {

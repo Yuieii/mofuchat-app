@@ -16,6 +16,10 @@ import { LogEntry, LogLevel } from "@/plugins/logging";
 import { Log } from "@/log";
 
 const Commands: ICommands = {
+    createService() {
+        return invoke<void>("create_service");    
+    },
+
     clearComments() {
         return invoke<void>("clear_comments");
     },
@@ -79,6 +83,13 @@ const Commands: ICommands = {
 
     shutdown() {
         return invoke<never>("shutdown");
+    },
+
+    copyTemplates(): Promise<void> {
+        return invoke<void>("copy_templates");
+    },
+    copyCommentsDatabase(): Promise<void> {
+        return invoke<void>("copy_comments_database");
     },
 };
 

@@ -5,6 +5,7 @@ use std::{
 
 use async_trait::async_trait;
 use eyre::Result;
+use sqlite::Connection;
 use tauri::{App, Manager, Runtime};
 use tokio::{
     sync::{Mutex, MutexGuard, broadcast},
@@ -12,10 +13,7 @@ use tokio::{
 };
 
 use crate::{
-    comments::Comment,
-    prefs::Prefs,
-    server::onecomme,
-    services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
+    comments::Comment, database::{self, DatabaseManager}, prefs::Prefs, server::onecomme, services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
 };
 
 const COMMENT_LIMIT: usize = 1000;
@@ -27,6 +25,7 @@ pub struct AppState {
     pub comments: Mutex<VecDeque<Comment>>,
     pub prefs: Mutex<Prefs>,
     pub registry: AdapterRegistry,
+    pub connection: DatabaseManager,
     pub server: Arc<onecomme::Server>,
 }
 
@@ -58,6 +57,7 @@ pub fn setup(app: &mut App) -> Result<()> {
         registry: AdapterRegistry::new(handle.clone()),
         comments: Mutex::new(VecDeque::with_capacity(1000)),
         server,
+        connection: DatabaseManager::new(&handle)?,
     };
 
     app.manage(state);
@@ -106,8 +106,30 @@ impl AppState {
         Ok(())
     }
 
+    pub async fn export_comment(&self, mut comment: Comment) -> Result<()> {
+        let prefs = self.lock_prefs().await;
+        let Some(service) = prefs.config.services.iter().find(|s| s.id == comment.id).cloned() else {
+            return Ok(())
+        };
+        drop(prefs);
+
+        if !service.write {
+            return Ok(());
+        }
+
+        comment.data.generate_comment_from_renderer();
+
+        self.service_tx()
+            .send(ServiceEvent::CommentExported(comment))?;
+        Ok(())
+    }
+
     pub async fn push_comment(&self, mut comment: Comment) -> Result<()> {
         comment.data.generate_comment_from_renderer();
+        
+        if let Err(err) = self.connection.insert(&comment).await {
+            log::warn!("Failed to write to database: {err:?}");
+        }
 
         let mut comments = self.lock_comments().await;
         if comments.len() == COMMENT_LIMIT {
@@ -155,6 +177,10 @@ pub trait ManagerExt<R> {
 
     async fn push_comment(&self, comment: Comment) -> Result<()> {
         self.app_state().push_comment(comment).await
+    }
+
+    async fn export_comment(&self, comment: Comment) -> Result<()> {
+        self.app_state().export_comment(comment).await
     }
 }
 

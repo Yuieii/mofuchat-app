@@ -14,6 +14,8 @@ export interface FontAwesomeComponentDefinitions {
     ChevronRight: "solid";
     /** FontAwesome SVG icon: `circle-arrow-up-*.svg` */
     CircleArrowUp: "solid";
+    /** FontAwesome SVG icon: `circle-info-*.svg` */
+    CircleInfo: "solid";
     /** FontAwesome SVG icon: `circle-notch-*.svg` */
     CircleNotch: "solid";
     /** FontAwesome SVG icon: `circle-question-*.svg` */

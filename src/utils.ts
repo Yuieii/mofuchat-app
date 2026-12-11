@@ -1,3 +1,11 @@
+import { Root } from "mdast";
+import remarkCjkFriendly from "remark-cjk-friendly";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+import remarkDiscord from "./remark/remarkDiscord";
+import { remarkCallout } from "./remark/remarkCallout";
+
 export const Utils = {
     /**
      * Converts an RGB color value to HSL. Conversion formula
@@ -133,5 +141,15 @@ export const Utils = {
         return new Promise(resolve => {
             setTimeout(resolve, millis);
         });
-    }
+    },
+
+    parseMarkdown(md: string): Root {
+        return unified()
+            .use(remarkParse)
+            .use(remarkCjkFriendly)
+            .use(remarkGfm)
+            .use(remarkDiscord)
+            .use(remarkCallout)
+            .parse(md);
+    },
 };

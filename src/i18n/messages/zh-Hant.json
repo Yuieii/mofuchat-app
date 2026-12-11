@@ -140,7 +140,16 @@
             "line1": "您確定要從 OneComme 匯入嗎？",
             "line2": "這將會覆蓋目前的 {0} 設定，此動作無法撤銷。",
             "inProgress": "正在從 OneComme 匯入...",
+            "errored": "匯入時發生錯誤。",
             "completed": "已完成匯入。"
+        },
+        "importOneCommeTemplates": {
+            "line1": "您確定要從 OneComme 匯入模板嗎？",
+            "line2": "這將會覆蓋目前存放的 {0} 模板，此動作無法撤銷。"
+        },
+        "importOneCommeCommentsDatabase": {
+            "line1": "您確定要從 OneComme 匯入留言記錄嗎？",
+            "line2": "這將會覆蓋目前 {0} 的留言記錄，此動作無法撤銷。"
         },
         "postLanding": {
             "completed": "首次設定已完成！接下來就可以從上方使用網址新增聊天室了！",

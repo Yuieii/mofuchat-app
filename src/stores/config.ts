@@ -21,6 +21,7 @@ export interface Service {
     color: RGBColor;
     enabled: boolean;
     speech: boolean;
+    write: boolean;
 }
 
 export interface VersionMigrations { 

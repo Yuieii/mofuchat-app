@@ -60,6 +60,7 @@ const { loaded } = useConfig();
     const comments = await Commands.fetchCommentsFromMemory();
     
     function createEvent(e: MofuEvent & { key: string }) {
+        console.log(e);
         return e
     };
 
@@ -113,22 +114,9 @@ async function openFolder() {
     await Backend.openPath(dir);
 }
 
-function createNewService() {
-    // TODO: Leave this to backend?
-
-    const services = ConfigStore.config(c => c.services);
-    if (services == null) return;
-    services.unshift({
-        id: Utils.createUuid(),
-        name: "#",
-        url: "https://",
-        color: { r: 0, g: 0, b: 0 },
-        enabled: false,
-        speech: false,
-    });
-
-    logger.log("Created new service");
-    ConfigStore.saveConfig();
+async function createNewService() {
+    await Commands.createService();
+    await ConfigStore.loadConfig();
 }
 
 function clearComments() {

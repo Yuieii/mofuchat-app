@@ -264,7 +264,8 @@ impl YouTubeServiceHandler {
             }
         }
         
-        self.app_handle().push_comment(comment).await
+        self.app_handle().push_comment(comment.clone()).await?;
+        self.app_handle().export_comment(comment).await
     }
 }
 

@@ -38,6 +38,7 @@ export interface MofuEventTypeLookup {
     serviceDisconnected: { id: string };
     serviceDeactivated: { id: string };
     commentCreated: MofuComment;
+    commentExported: MofuComment;
     requiresSignIn: ServiceEvents.RequiresSignInPayload;
     platformDisconnected: { platform: MofuServiceVariant };
 }

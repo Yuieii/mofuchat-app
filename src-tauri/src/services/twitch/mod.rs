@@ -4,6 +4,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, TimeDelta, Utc};
 use futures_util::{SinkExt, StreamExt, TryStreamExt, future};
 use keyring::Entry;
+use reqwest::get;
 use serde::{Deserialize, Serialize};
 use url::Url;
 use std::pin::Pin;
@@ -947,19 +948,45 @@ impl TwitchServiceHandler {
     }
 
     async fn push_comment(&self, comment: Comment) -> Result<()> {
+        let prefs = self.app.lock_prefs().await;
+        let config = prefs.config.config.clone();
+        drop(prefs);
+
         let data = comment.data
             .try_as_twitch()
             .expect("Twitch handler can only produce Twitch comments");
 
         if let Some(source_room) = &data.source_room {
-            let prefs = self.app.lock_prefs().await;
-            let allow_foreign = prefs.config.config.platform.twitch.shared_chat_get_foreign_comment;
+            let allow_foreign = config.platform.twitch.shared_chat_get_foreign_comment;
             if !allow_foreign && !source_room.is_own {
                 return Ok(());
             }
         }
 
-        self.app.push_comment(comment).await
+        if let Some(_reward) = &data.reward {
+            let get_channel_points = config.platform.twitch.get_channel_point_message;
+            if !get_channel_points {
+                return Ok(());
+            }
+        }
+
+        self.app.push_comment(comment.clone()).await?;
+
+        if let Some(source_room) = &data.source_room {
+            if !source_room.is_own && !config.platform.twitch.shared_chat_export_foreign_comment {
+                return Ok(());
+            }
+        }
+
+        if let Some(_reward) = &data.reward {
+            let export_channel_points = config.platform.twitch.export_channel_point_message;
+            if !export_channel_points {
+                return Ok(());
+            }
+        }
+
+        self.app.export_comment(comment).await?;
+        Ok(())
     }
 }
 

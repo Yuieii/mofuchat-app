@@ -190,6 +190,11 @@ function speechComment(comment: MofuComment) {
 export function useMofuServiceEvents() {
     function handleServiceEvent(payload: MofuEvent) {
         try {
+            if (payload.event === "commentExported") {
+                // This is not a thing we want to log to the event view
+                return;
+            }
+
             if (payload.event === "requiresSignIn") {
                 const platform = payload.data.platform;
                 const code = payload.data.code;

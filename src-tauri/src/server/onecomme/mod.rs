@@ -162,27 +162,18 @@ async fn handle_service_event(
     socket: &mut WebSocket,
     event: ServiceEvent,
 ) -> Result<()> {
+    let prefs = server.app.lock_prefs().await;
+    let mut services = prefs.config.services.clone();
+    drop(prefs);
+
+    services.retain(|s| s.write);
+
     match event {
-        ServiceEvent::CommentCreated(comment) => {
-            let prefs = server.app.lock_prefs().await;
-            let config = &prefs.config.config;
-
-            if let Some(twitch) = comment.data.try_as_twitch() {
-                if let Some(source_room) = &twitch.source_room {
-                    if !source_room.is_own && !config.platform.twitch.shared_chat_export_foreign_comment {
-                        return Ok(());
-                    }
-                }
-
-                if twitch.redemption.is_some() {
-                    if !config.platform.twitch.export_channel_point_message {
-                        return Ok(());
-                    }
-                }
+        ServiceEvent::CommentExported(comment) => {
+            if let None = services.iter().find(|s| s.id == comment.id) {
+                return Ok(());
             }
-
-            drop(prefs);
-
+            
             let json = serde_json::to_string(&&SubMessage::Comments(SubMessageCommentsPayload {
                 comments: vec![comment],
             }))?;
@@ -201,13 +192,22 @@ async fn handle_socket(
     mut socket: WebSocket,
     connect_info: ConnectInfo<SocketAddr>,
 ) -> Result<()> {
+    let prefs = server.app.lock_prefs().await;
+    let mut services = prefs.config.services.clone();
+    drop(prefs);
+
+    services.retain(|s| s.write);
+
     let mut event_rx = server.app.event_tx().subscribe();
     let mut service_rx = server.app.service_tx().subscribe();
+
+    let mut comments = server.app.lock_comments().await.clone();
+    comments.retain(|c| services.iter().find(|s| s.id == c.id).is_some());
 
     log::debug!("Sending connected payload to {:?}", connect_info.0);
 
     let connected = serde_json::to_string(&SubMessage::Connected(SubMessageConnectedPayload {
-        comments: server.app.lock_comments().await.clone(),
+        comments,
     }))?;
     socket.send(Message::Text(connected.into())).await?;
 

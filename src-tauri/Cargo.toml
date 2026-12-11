@@ -47,6 +47,8 @@ regex = "1.13.2"
 tauri-plugin-process = "2"
 url = "2.5.9"
 youtube_chat = "0.2.2"
+uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
+sqlite = "0.37.4"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["objc2-app-kit", "WKWebView"] }

@@ -21,7 +21,7 @@
     /* Linting */
     "noFallthroughCasesInSwitch": true,
 
-    "types": ["vite/client", "vite-svg-loader"],
+    "types": ["vite/client", "vite-svg-loader", "remark-parse"],
 
     "experimentalDecorators": true,
 

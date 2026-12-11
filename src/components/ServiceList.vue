@@ -108,8 +108,8 @@ onBeforeUnmount(() => zone.unregister());
                     <FontAwesome.CircleQuestion class="h-4" />
                 </div>
                 <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.speech") }}</div>
-                <!-- <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.persist") }}</div>
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.export") }}</div> -->
+                <!-- <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.persist") }}</div> -->
+                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.export") }}</div>
                 <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.connect") }}</div>
                 <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></div>
             </div>

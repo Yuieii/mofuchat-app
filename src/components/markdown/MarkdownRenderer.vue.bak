@@ -1,0 +1,372 @@
+<script setup lang="ts">
+import { h, ref, VNode } from 'vue';
+
+import { Root, RootContent } from 'mdast';
+
+import { Utils } from '@/utils';
+import { FontAwesome } from '../ui/icons/index.ts';
+import { AppTooltip } from '@/components/ui/tooltip/index.ts';
+
+import HStack from '../ui/view/HStack.vue';
+import VStack from '../ui/view/VStack.vue';
+import Image from '../ui/widgets/Image.vue';
+import Paragraph from '@/components/view/Paragraph.vue';
+import SectionHeading from '@/components/view/SectionHeading.vue';
+import Text from '@/components/view/Text.vue';
+import Switch from '../ui/widgets/Switch.vue';
+import SpoilerRenderer from './SpoilerRenderer.vue';
+
+const { root } = defineProps<{
+    root: Root | RootContent
+}>();
+
+function renderMarkdown(node: Root | RootContent, isWrappedText?: boolean): VNode[] {
+    switch (node.type) {
+        case "root": {
+            const root = node as Root;
+            return root.children.flatMap(n => renderMarkdown(n));
+        }
+
+        case "html": { 
+            const parser = new DOMParser();
+            const element = parser.parseFromString(node.value, "text/html").body.firstChild as Element | null;
+            if (!(element instanceof Element)) return [];
+
+            if (element.tagName === "IMG") {
+                const image = element as HTMLImageElement;
+                return [h(Image, {
+                    class: "inline-flex rounded-xl",
+                    src: image.src,
+                    alt: image.alt,
+                    width: image.width ? `${image.width}px` : undefined,
+                    height: image.height ? `${image.height}px` : undefined,
+                })];
+            }
+        }
+
+        case "thematicBreak": {
+            return [
+                h(VStack, {
+                    class: "my-3"
+                }, () => h("div", {
+                    class: "h-1 bg-accent-indicator rounded-full opacity-20"
+                }))
+            ]
+        }
+
+        case "heading": {
+            if (node.depth == 2) {
+                const permalink = (() => { 
+                    const text = node.children
+                        .filter(c => c.type === "text")
+                        .map(c => c.value)
+                        .join("-");
+
+                    return text;
+
+                    // if (!node.position) { 
+                    //     return text;
+                    // }
+
+                    // return `${text}-${node.position.start.line}`;
+                })();
+                return [
+                    h(SectionHeading, {
+                        permalink
+                    }, () => [
+                        node.children.flatMap(c => renderMarkdown(c, true))
+                    ])
+                ];
+            }
+
+            return [
+                h("span", {
+                    class: [
+                        "text-accent-heading", "font-black",
+                        ...(node.depth === 1 ? ["text-3xl", "leading-[1.6]"] : []),
+                        ...(node.depth === 3 ? ["text-lg"] : []),
+                    ]
+                }, () => [
+                    node.children.flatMap(c => renderMarkdown(c, true))
+                ])
+            ];
+        }
+
+        case "list": { 
+            console.log(node);
+            return [
+                h(Text, {}, () => {
+                    return h(node.ordered ? "ol" : "ul", {
+                        class: "mt-0.5 flex flex-col gap-0.5 ml-7 " + (node.ordered ? "list-decimal" : "list-disc")
+                    }, () => node.children.flatMap(c => {
+                        return renderMarkdown(c);
+                    }));
+                })
+            ];
+        }
+
+        case "listItem": { 
+            if (node.checked === null) {
+                return [
+                    h("li", {}, () => node.children.flatMap(c => renderMarkdown(c)))
+                ];
+            }
+
+            return [
+                h("li", {
+                    class: "flex flex-row gap-2 -ml-5"
+                }, () => [
+                    h(Switch, { modelValue: node.checked!, "onUpdate:modelValue": () => {} }),
+                    h(Text, {}, () => node.children.flatMap(c => renderMarkdown(c)))
+                ])
+            ]
+        }
+
+        case "emphasis": {
+            return [
+                h(Text, { class: "italic" }, () => node.children.flatMap(c => renderMarkdown(c)))
+            ];
+        }
+
+        case "strong": {
+            return [
+                h(Text, { class: "font-black" }, () => node.children.flatMap(c => renderMarkdown(c)))
+            ];
+        }
+
+        case "delete": { 
+            return [
+                h(Text, { class: "line-through" }, () => node.children.flatMap(c => renderMarkdown(c)))
+            ];
+        }
+
+        case "image": { 
+            return [
+                h(Image, {
+                    class: "inline-flex rounded-xl",
+                    src: node.url,
+                    alt: node.alt ?? undefined,
+                })
+            ];
+        }
+
+        case "link": {
+            return [
+                h(AppTooltip.Root, {
+                    positionArea: "top"
+                }, () => [
+                    h(AppTooltip.Activator, {}, () => [
+                        h("a", {
+                            href: node.url,
+                            target: "_blank",
+                            class: "underline underline-offset-3 decoration-accent-text outline-accent-500"
+                        }, () => {
+                            return node.children.flatMap(c => renderMarkdown(c));
+                        })
+                    ]),
+                    h(AppTooltip.Content, {}, () => [
+                        node.url
+                    ])
+                ])
+            ];
+        }
+
+        case "callout": {
+            return [
+                h(HStack, {
+                    spacing: 4,
+                    class: "my-1 py-4 min-w-0 px-4 bg-accent-subtle-bg-1 rounded-2xl"
+                }, () => [
+                    h("div", {
+                        class: "shrink-0 w-1 bg-accent-indicator rounded-full my-1 opacity-30"
+                    }),
+                    h(VStack, {
+                        class: "min-w-0 shrink!"
+                    }, () => {
+                        return [
+                            h(HStack, {
+                                alignment: "center",
+                                spacing: 1,
+                                class: "self-start bg-accent-text fill-white text-white dark:text-accent-600 dark:fill-accent-600 px-2 py-1 text-sm rounded-sm mb-1 select-none opacity-70"
+                            }, () => [
+                                h(FontAwesome.CircleInfo, { class: "w-4" }),
+                                h("span", {
+                                    class: "align-middle leading-[1]"
+                                }, () => node.title ?? "說明")
+                            ]),
+                            ...node.children.flatMap(c => renderMarkdown(c))
+                        ];
+                    })
+                ])
+            ];
+        }
+
+        case "blockquote": {
+            return [
+                h(HStack, {
+                    spacing: 5,
+                    class: "my-1 py-4 px-5 bg-accent-subtle-bg-1 rounded-2xl"
+                }, () => [
+                    h("div", {
+                        class: "w-1 bg-accent-indicator rounded-full my-1 opacity-30"
+                    }),
+                    h("blockquote", {
+                        class: "text-xl"
+                    }, () => {
+                        return node.children.flatMap(c => renderMarkdown(c));
+                    })
+                ])
+            ];
+        }
+
+        case "paragraph": {
+            return [
+                h(Paragraph, {}, () => node.children.flatMap(c => {
+                    if (c.type === "break") return [h("br")];
+                    return renderMarkdown(c);
+                }))
+            ];
+        }
+
+        case "text": {
+            const nodes = [];
+            let insertBreak = false;
+            for (const line of node.value.split("\n")) {
+                if (insertBreak) {
+                    nodes.push(h("br"));
+                }
+                insertBreak = true;
+
+                nodes.push(isWrappedText ?
+                    h("span", {}, () => line) :
+                    h(Text, {}, () => line));
+            }
+
+            return nodes;
+        }
+
+        case "table": {
+            return [h("table", {
+                class: "rounded-xl outline outline-accent-200 divide-y-1 overflow-clip"
+            }, () => {
+                return node.children.flatMap(c => renderMarkdown(c))
+            })];
+        }
+
+        case "tableRow": { 
+            return [h("tr", {
+                class: "first:bg-accent-subtle-bg-1 first:font-black border-accent-600 border-accent-alpha-20 divide-x-1"
+            }, () => {
+                return node.children.flatMap(c => renderMarkdown(c))
+            })];
+        }
+
+        case "tableCell": { 
+            return [h("td", {
+                class: "px-3 pb-1.5 pt-2 border-accent-600 border-accent-alpha-20"
+            }, () => {
+                return node.children.flatMap(c => renderMarkdown(c))
+            })];
+        }
+
+        case "inlineCode": {
+            return [
+                h("code", {
+                    class: "bg-accent-subtle-bg-1 px-1 py-0.5 rounded-md border border-accent-500 border-accent-alpha-20 text-accent-text text-sm"
+                }, () => {
+                    return node.value;
+                })
+            ];
+        }
+
+        case "code": { 
+            if (!node.lang || !node.lang.endsWith("ue-flow")) {
+                return [
+                    h("pre", {
+                        class: "bg-accent-subtle-bg-1 px-4 py-2 rounded-xl border border-accent-500 border-accent-alpha-20 text-accent-text overflow-auto"
+                    }, () => {
+                        return node.value;
+                    })
+                ];
+            }
+
+            const steps: VNode[] = [];
+            const result: VNode[] = [];
+            const children: VNode[] = [];
+
+            /*
+                <div class="flex flex-col md:grid grid-cols-subgrid col-span-2">
+                    <Text class="font-black">前一天：</Text>
+                    <Text>事前協助安裝模組</Text>
+                </div>
+            */
+
+            const root = Utils.parseMarkdown(node.value);
+
+            for (const node of root.children) {
+                if (node.type === "heading") {
+                    // flex flex-col md:grid grid-cols-subgrid col-span-2
+                    if (result.length > 0) {
+                        const content = result.splice(0, result.length);
+                        const childrenNodes = children.splice(0, children.length);
+                        steps.push(
+                            h("div", { class: "flex flex-col sm:grid grid-cols-subgrid col-span-2" }, () => [
+                                ...content,
+                                h("div", {}, () => childrenNodes)
+                            ])
+                        );
+                    }
+
+                    result.push(h(VStack, { class: "sm:items-end" }, () => 
+                        h(Text, { class: "font-black" }, () => node.children.flatMap(c => renderMarkdown(c)))
+                    ));
+                } else {
+                    children.push(...renderMarkdown(node));
+                }
+            }
+
+            if (result.length > 0) {
+                const content = result.splice(0, result.length);
+                const childrenNodes = children.splice(0, children.length);
+                steps.push(
+                    h("div", { class: "flex flex-col sm:grid grid-cols-subgrid col-span-2" }, () => [
+                        ...content,
+                        h("div", {}, () => childrenNodes)
+                    ])
+                );
+            }
+
+            return [
+                h("div", {
+                    class: "flex flex-col gap-y-3 sm:grid grid-cols-[auto_1fr]"
+                }, () => steps)
+            ];
+        }
+
+        // MARK: - Discord extensions
+
+        case "spoiler": {
+            return [
+                h(SpoilerRenderer, { node })
+            ]
+        }
+
+        case "subtext": { 
+            return [
+                h(Text, {
+                    class: "opacity-60 text-sm"
+                }, () => node.children.flatMap(c => renderMarkdown(c)))
+            ]
+        }
+
+    }
+
+    console.log(node);
+
+    return [];
+}
+</script>
+
+<template>
+    <component :is="() => renderMarkdown(root)" />
+</template>

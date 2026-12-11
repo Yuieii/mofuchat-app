@@ -3,8 +3,11 @@ mod comments;
 mod error;
 mod prefs;
 mod server;
+mod restore;
+mod database;
 pub mod services;
 mod state;
+mod utils;
 
 use crate::error::{ResultExt, TauriResult};
 use crate::{services::commands::toggle_channel, state::ManagerExt};
@@ -328,11 +331,14 @@ pub fn run() {
             prefs::commands::get_prefs,
             prefs::commands::set_prefs,
             prefs::commands::overwrite_from_onecomme,
+            prefs::commands::create_service,
             services::commands::fetch_comments_from_memory,
             services::commands::delete_comment,
             services::commands::clear_comments,
             services::commands::check_supports_url,
             services::commands::toggle_channel,
+            restore::commands::copy_templates,
+            restore::commands::copy_comments_database,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { makeConfigRef } from "@/composables/config.ts";
 import { ConfigModel, ConfigStore, startImportFromOneComme, useConfig } from "@/stores/config.ts";
-import { Backend } from "@/backend";
+import { Backend, Commands } from "@/backend";
 
 import { computed, ref, TransitionGroup, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -216,19 +216,48 @@ watch(() => i18n.locale.value, () => {
 });
 
 const landingImportDialogOpen = ref(false);
+const landingImportTemplatesDialogOpen = ref(false);
+const landingImportCommentsDatabaseDialogOpen = ref(false);
+
 const landingImportInProgressDialogOpen = ref(false);
 const landingStep2DialogOpen = ref(false);
+
+const importErrorDialogOpen = ref(false);
+const importErrorMessage = ref("");
+
+async function doImportDialogSequence(run: () => Promise<void>) {
+    landingImportInProgressDialogOpen.value = true;
+
+    try {
+        await run();
+        landingImportInProgressDialogOpen.value = false;
+        landingStep2DialogOpen.value = true;
+    } catch (ex) {
+        landingImportInProgressDialogOpen.value = false;
+        importErrorMessage.value = `${ex}`;
+        importErrorDialogOpen.value = true;
+    }
+}
 
 async function importFromOneComme() {
     let services = ConfigStore.config(c => c.services);
     if (!services) return;
 
-    landingImportInProgressDialogOpen.value = true;
+    await doImportDialogSequence(async () => { 
+        await startImportFromOneComme();
+    });
+}
 
-    await startImportFromOneComme();
+async function importTemplatesFromOneComme() {
+    await doImportDialogSequence(async () => { 
+        await Commands.copyTemplates();
+    });
+}
 
-    landingImportInProgressDialogOpen.value = false;
-    landingStep2DialogOpen.value = true;
+async function importCommentsDatabaseFromOneComme() {
+    await doImportDialogSequence(async () => { 
+        await Commands.copyCommentsDatabase();
+    });
 }
 </script>
 
@@ -431,9 +460,13 @@ async function importFromOneComme() {
                             </SettingsItem>
                         </SettingsGroup>
 
-                        <VStack alignment="leading" class="px-1">
+                        <VStack alignment="leading" class="px-1" :spacing="2">
                             <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
                                 @click="landingImportDialogOpen = true">匯入 OneComme 設定</button>
+                            <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
+                                @click="landingImportTemplatesDialogOpen = true">匯入 OneComme 模板</button>
+                            <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
+                                @click="landingImportCommentsDatabaseDialogOpen = true">匯入 OneComme 留言記錄</button>
                         </VStack>
 
                         <AppAlertDialog.Root v-model="landingImportDialogOpen">
@@ -448,6 +481,38 @@ async function importFromOneComme() {
                                 <AppAlertDialog.ActionBar>
                                     <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
                                     <AppAlertDialog.Action @click="importFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
+                                </AppAlertDialog.ActionBar>
+                            </AppAlertDialog.Content>
+                        </AppAlertDialog.Root>
+
+                        <AppAlertDialog.Root v-model="landingImportTemplatesDialogOpen">
+                            <AppAlertDialog.Content>
+                                <AppAlertDialog.SubContent>
+                                    <AppAlertDialog.Description class="px-2">
+                                        <MofuChatBrand class="pb-3 pt-1" />
+                                        <p>{{ $t("dialogs.importOneCommeTemplates.line1", [PRODUCT_NAME]) }}</p>
+                                        <p>{{ $t("dialogs.importOneCommeTemplates.line2", [PRODUCT_NAME]) }}</p>
+                                    </AppAlertDialog.Description>
+                                </AppAlertDialog.SubContent>
+                                <AppAlertDialog.ActionBar>
+                                    <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                                    <AppAlertDialog.Action @click="importTemplatesFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
+                                </AppAlertDialog.ActionBar>
+                            </AppAlertDialog.Content>
+                        </AppAlertDialog.Root>
+
+                        <AppAlertDialog.Root v-model="landingImportCommentsDatabaseDialogOpen">
+                            <AppAlertDialog.Content>
+                                <AppAlertDialog.SubContent>
+                                    <AppAlertDialog.Description class="px-2">
+                                        <MofuChatBrand class="pb-3 pt-1" />
+                                        <p>{{ $t("dialogs.importOneCommeCommentsDatabase.line1", [PRODUCT_NAME]) }}</p>
+                                        <p>{{ $t("dialogs.importOneCommeCommentsDatabase.line2", [PRODUCT_NAME]) }}</p>
+                                    </AppAlertDialog.Description>
+                                </AppAlertDialog.SubContent>
+                                <AppAlertDialog.ActionBar>
+                                    <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                                    <AppAlertDialog.Action @click="importCommentsDatabaseFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
                                 </AppAlertDialog.ActionBar>
                             </AppAlertDialog.Content>
                         </AppAlertDialog.Root>
@@ -472,6 +537,21 @@ async function importFromOneComme() {
                                     <AppAlertDialog.Description class="px-2">
                                         <MofuChatBrand class="pb-3 pt-1" />
                                         <p>{{ $t("dialogs.importOneCommeConfig.completed") }}</p>
+                                    </AppAlertDialog.Description>
+                                </AppAlertDialog.SubContent>
+                                <AppAlertDialog.ActionBar>
+                                    <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+                                </AppAlertDialog.ActionBar>
+                            </AppAlertDialog.Content>
+                        </AppAlertDialog.Root>
+
+                        <AppAlertDialog.Root v-model="importErrorDialogOpen">
+                            <AppAlertDialog.Content>
+                                <AppAlertDialog.SubContent>
+                                    <AppAlertDialog.Description class="px-2">
+                                        <MofuChatBrand class="pb-3 pt-1" />
+                                        <p>{{ $t("dialogs.importOneCommeConfig.errored") }}</p>
+                                        <p>{{ importErrorMessage }}</p>
                                     </AppAlertDialog.Description>
                                 </AppAlertDialog.SubContent>
                                 <AppAlertDialog.ActionBar>

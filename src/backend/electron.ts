@@ -3,6 +3,9 @@ import { BackendType, IBackendImpl, ICommands, ILogger, IPath, IPlatformInformat
 import { Service, Preferences } from "@/stores/config";
 
 const Commands: ICommands = {
+    createService() {
+        return ipcRenderer.invoke("mofu://commands/create-service");
+    },
     getPreferences() {
         return ipcRenderer.invoke("mofu://commands/get-prefs");
     },
@@ -46,6 +49,13 @@ const Commands: ICommands = {
         return Promise.reject();
     },
     shutdown() {
+        return Promise.reject();
+    },
+
+    copyTemplates(): Promise<void> {
+        return Promise.reject();
+    },
+    copyCommentsDatabase(): Promise<void> {
         return Promise.reject();
     },
 };

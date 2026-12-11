@@ -112,6 +112,16 @@ watch(() => item.url, async () => {
     immediate: true
 });
 
+const serviceExport = useDebouncedComputed({
+    get() {
+        return item.write;
+    },
+    set(value) {
+        item.write = value;
+        ConfigStore.saveConfig();
+    }
+}, 500);
+
 const serviceEnabled = useDebouncedComputed({
     get() {
         return item.enabled;
@@ -202,10 +212,10 @@ onBeforeUnmount(() => ticket.unregister());
             </div>
             <!-- <div class="flex flex-row justify-center items-center px-3">
                 <Switch />
-            </div>
-            <div class="flex flex-row justify-center items-center px-3">
-                <Switch />
             </div> -->
+            <div class="flex flex-row justify-center items-center px-3">
+                <Switch v-model="serviceExport" />
+            </div>
             <div class="flex flex-row justify-center items-center px-3">
                 <Switch :disabled="!urlSupported || urlSupportedChecking || (serviceUrl != item.url)" v-model="serviceEnabled" />
             </div>

@@ -287,10 +287,3 @@ impl Default for ConfigFile {
         }
     }
 }
-
-impl ConfigFile {
-    pub fn replace(&mut self, other: Self, app: &AppHandle) {
-        self.config.replace(other.config, app);
-        let _ = mem::replace(&mut self.services, other.services);
-    }
-}
