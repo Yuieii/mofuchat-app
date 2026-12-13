@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ConfigStore, useConfig } from "@/stores/config.ts";
+import { ConfigStore } from "@/stores/config.ts";
 import { EventStore, MofuComment, MofuCommentRenderer, MofuEvent, MofuEventTypeLookup } from "@/stores/events";
 import { Commands } from "@/backend/index.ts";
 
@@ -13,7 +13,6 @@ import VStack from "../ui/view/VStack.vue";
 import HStack from "../ui/view/HStack.vue";
 import NotificationRenderer from "../comments/NotificationRenderer.vue";
 import { AppAlertDialog } from "../ui/dialog/index.ts";
-import I18n from "../i18n.ts";
 import Image from "../ui/widgets/Image.vue";
 import { ref } from "vue";
 import MofuChatBrand from "../ui/MofuChatBrand.vue";
@@ -29,10 +28,6 @@ const { comment, canDeleteComment } = defineProps<{
     comment: MofuComment,
     canDeleteComment?: boolean,
 }>();
-
-const markSharedChatComment = toRef(() => {
-    return ConfigStore.config(c => c.config.platform.twitch.sharedChatMarkForeignComment) ?? true;
-});
 
 function serviceCssColor() {
     const color = comment.color;

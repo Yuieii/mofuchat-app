@@ -126,7 +126,8 @@ impl Server {
 }
 
 async fn get_comments(State(server): State<Arc<Server>>) -> Json<VecDeque<Comment>> {
-    Json(server.app.lock_comments().await.clone())
+    let comments = get_filtered_comments(&server).await;
+    Json(comments)
 }
 
 async fn ws_handler(
@@ -187,22 +188,25 @@ async fn handle_service_event(
     Ok(())
 }
 
-async fn handle_socket(
-    server: Arc<Server>,
-    mut socket: WebSocket,
-    connect_info: ConnectInfo<SocketAddr>,
-) -> Result<()> {
+async fn get_filtered_comments(server: &Arc<Server>) -> VecDeque<Comment> {
     let prefs = server.app.lock_prefs().await;
     let mut services = prefs.config.services.clone();
     drop(prefs);
 
     services.retain(|s| s.write);
 
-    let mut event_rx = server.app.event_tx().subscribe();
-    let mut service_rx = server.app.service_tx().subscribe();
-
     let mut comments = server.app.lock_comments().await.clone();
     comments.retain(|c| services.iter().find(|s| s.id == c.id).is_some());
+
+    comments
+}
+
+async fn handle_socket(
+    server: Arc<Server>,
+    mut socket: WebSocket,
+    connect_info: ConnectInfo<SocketAddr>,
+) -> Result<()> {
+    let comments = get_filtered_comments(&server).await;
 
     log::debug!("Sending connected payload to {:?}", connect_info.0);
 
@@ -210,6 +214,9 @@ async fn handle_socket(
         comments,
     }))?;
     socket.send(Message::Text(connected.into())).await?;
+
+    let mut event_rx = server.app.event_tx().subscribe();
+    let mut service_rx = server.app.service_tx().subscribe();
 
     loop {
         tokio::select! {

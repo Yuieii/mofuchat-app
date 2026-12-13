@@ -66,7 +66,7 @@ const { loaded } = useConfig();
         return e
     };
 
-    EventStore.events.splice(0, 0, ...comments.map(c => createEvent({
+    EventStore.events.splice(0, EventStore.events.length, ...comments.map(c => createEvent({
         event: "commentCreated",
         data: c,
         key: c.data.id
@@ -170,6 +170,7 @@ const landingHintPage = ref(0);
 const closeAppDialogOpen = ref(false);
 
 const serverPort = ref(0);
+const portErrorDialogOpen = ref(false);
 
 const clearCommentsDialogOpen = ref(false);
 const clearCommentsLogDialogOpen = ref(false);
@@ -262,7 +263,12 @@ onMounted(async () => {
         landingDialogOpen.value = true;
     }
 
-    serverPort.value = (await Commands.getOneCommePort()) ?? 0;
+    const port = (await Commands.getOneCommePort()) ?? 0;
+    serverPort.value = port;
+
+    if (port !== 0 && port !== 11180) {
+        portErrorDialogOpen.value = true;
+    }
 
     runCheckUpdate();
         
@@ -734,6 +740,21 @@ onMounted(async () => {
             <AppAlertDialog.ActionBar>
                 <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
                 <AppAlertDialog.Action @click="clearCommentsLog()">清除</AppAlertDialog.Action>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="portErrorDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>本次啟動的模板伺服器 Port 並非 11180。</p>
+                    <p>因有其他程式占用，本次啟動已改為使用 {{ serverPort }}。</p>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
             </AppAlertDialog.ActionBar>
         </AppAlertDialog.Content>
     </AppAlertDialog.Root>
