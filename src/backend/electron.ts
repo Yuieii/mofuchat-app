@@ -42,6 +42,12 @@ const Commands: ICommands = {
     clearComments() {
         return Promise.resolve();
     },
+    queryComments(query) {
+        return Promise.reject();
+    },
+    clearCommentsLog() {
+        return Promise.reject();
+    },
     readLogs() {
         return Promise.resolve([]);
     },
