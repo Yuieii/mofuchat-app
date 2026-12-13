@@ -38,8 +38,6 @@ function selectDay(iso: string) {
     modelValue.value = new Date(iso);
     calendar.select(iso);
 }
-
-console.log(calendar.value.value);
 </script>
 
 <template>

@@ -4,11 +4,14 @@ import type { MofuEvent } from "@/stores/events/index.ts";
 import { Virtualizer } from "@vuetify/v0";
 import EventRenderer from "@/components/events/EventRenderer.vue";
 import FallbackView from "@/components/FallbackView.vue";
-import { computed, provide, toRaw } from "vue";
+import { computed, getCurrentInstance, provide, toRaw } from "vue";
 import { Contexts } from "@/context";
+import VStack from "./ui/view/VStack.vue";
+import { FontAwesome } from "./ui/icons";
 
-const { items, canDeleteComment } = defineProps<{
+const { items, noSpinner, canDeleteComment, } = defineProps<{
     items: (MofuEvent & { key: string })[],
+    noSpinner?: boolean,
     canDeleteComment?: boolean,
 }>();
 
@@ -22,12 +25,16 @@ provide(Contexts.events, () => items);
 
 let hasBottomReachedBefore = false;
 
+function hasEmitBottom() {
+    return !!getCurrentInstance()?.vnode.props?.onBottom && (typeof noSpinner === "boolean" ? !noSpinner : true);
+}
+
 function bottomReached(distance: number) {
     if (!hasBottomReachedBefore) {
         hasBottomReachedBefore = true;
         setTimeout(() => {
             hasBottomReachedBefore = false;
-        }, 1000);
+        }, 250);
         
         emit("bottom");
     }
@@ -51,13 +58,21 @@ function bottomReached(distance: number) {
 
 <template>
     <div class="w-full h-full overflow-hidden">
-        <Virtualizer.Root v-if="items.length > 0" class="outline-none" :style="{ height: '100%' }" :items v-slot="{ items: vItems }" direction="reverse" @bottom="d => bottomReached(d)">
+        <Virtualizer.Root v-if="items.length > 0" class="outline-none" :style="{ height: '100%' }" :items v-slot="{ items: vItems }" @bottom="d => bottomReached(d)">
             <Virtualizer.Spacer />
                 <Virtualizer.Item
                     v-for="item in vItems"
                     :key="item.raw.key"
                     :index="item.index">
                     <EventRenderer :event="toRaw(item.raw)" :can-delete-comment="canDelete" />
+                </Virtualizer.Item>
+                <Virtualizer.Item
+                    v-if="hasEmitBottom()"
+                    key="bottomSpin"
+                    :index="Number.MAX_SAFE_INTEGER">
+                    <VStack alignment="center" class="py-3 w-full">
+                        <FontAwesome.CircleNotch class="fill-accent-500 w-5 animate-spin" />
+                    </VStack>
                 </Virtualizer.Item>
             <Virtualizer.Spacer edge="end" />
         </Virtualizer.Root>

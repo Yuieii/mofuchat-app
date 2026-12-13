@@ -81,6 +81,8 @@ function buildQuery(): CommentQuery {
 
 let isCurrentQuerying = false;
 
+const noSpinner = ref(false);
+
 function convert(response: CommentQueryResponse): MofuComment {
     const comment = JSON.parse(response.comment) as MofuComment;
     if (typeof comment.data.renderers === "undefined") {
@@ -107,6 +109,8 @@ async function queryMore() {
             startTimestamp: query.order === "ASC" ? lastTimestamp : query.startTimestamp,
             endTimestamp: query.order === "DESC" ? lastTimestamp : query.endTimestamp,
         });
+
+        noSpinner.value = result.length === 0;
 
         const converted = result.map(response => {
             return {
@@ -212,7 +216,7 @@ async function startQuery() {
                 <AppSplitter.Handle />
                 <AppSplitter.Panel :min-size="30" :default-size="70">
                     <VStack grow class="shrink! overflow-y-auto">
-                        <EventsView :items="renderedEvents" :can-delete-comment="false" @bottom="queryMore()" />
+                        <EventsView :items="renderedEvents" :no-spinner :can-delete-comment="false" @bottom="queryMore()" />
                     </VStack>
                 </AppSplitter.Panel>
             </AppSplitter.Root>
