@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Backend, Commands } from '@/backend';
-import { CommentQuery } from '@/backend/common';
+import { CommentQuery, CommentQueryResponse } from '@/backend/common';
 import EventsView from '@/components/EventsView.vue';
 import TitleBar from '@/components/TitleBar.vue';
 import { AppSelect } from '@/components/ui/select';
@@ -70,6 +70,19 @@ function buildQuery(): CommentQuery {
 
 let isCurrentQuerying = false;
 
+function convert(response: CommentQueryResponse): MofuComment {
+    const comment = JSON.parse(response.comment) as MofuComment;
+    if (typeof comment.data.renderers === "undefined") {
+        comment.data.notificationRenderers = [
+            {
+                type: "onecommeNotice"
+            }
+        ];
+    }
+
+    return comment;
+}
+
 async function queryMore() {
     if (isCurrentQuerying) return;
     isCurrentQuerying = true;
@@ -87,7 +100,7 @@ async function queryMore() {
         const converted = result.map(response => {
             return {
                 event: "commentCreated",
-                data: JSON.parse(response.comment) as MofuComment,
+                data: convert(response),
                 key: crypto.randomUUID()
             } as (MofuEvent & { key: string });
         });
@@ -104,7 +117,7 @@ async function startQuery() {
     const converted = result.map(response => {
         return {
             event: "commentCreated",
-            data: JSON.parse(response.comment) as MofuComment,
+            data: convert(response),
             key: crypto.randomUUID()
         } as (MofuEvent & { key: string });
     });

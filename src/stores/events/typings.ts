@@ -276,13 +276,18 @@ export interface MofuRedeemableRenderer {
     amount: number;
 }
 
+export interface MofuOneCommeRenderer {
+    type: "onecommeNotice";
+}
+
 export type MofuNotificationRenderer =
     | MofuRaidRenderer
     | MofuWatchStreakRenderer
     | MofuPaidSubscriptionRenderer
     | MofuCommunitySubGiftRenderer
     | MofuGiftSubscriptionRenderer
-    | MofuRedeemableRenderer;
+    | MofuRedeemableRenderer
+    | MofuOneCommeRenderer;
 
 type MofuEventData<K> = K extends infer A
     ? A extends keyof MofuEventTypeLookup

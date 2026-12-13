@@ -4,13 +4,15 @@ import type { MofuEvent } from "@/stores/events/index.ts";
 import { Virtualizer } from "@vuetify/v0";
 import EventRenderer from "@/components/events/EventRenderer.vue";
 import FallbackView from "@/components/FallbackView.vue";
-import { provide, toRaw } from "vue";
+import { computed, provide, toRaw } from "vue";
 import { Contexts } from "@/context";
 
 const { items, canDeleteComment } = defineProps<{
     items: (MofuEvent & { key: string })[],
     canDeleteComment?: boolean,
 }>();
+
+const canDelete = computed(() => typeof canDeleteComment === "boolean" ? canDeleteComment : true);
 
 const emit = defineEmits<{
     (e: "bottom"): void;
@@ -55,7 +57,7 @@ function bottomReached(distance: number) {
                     v-for="item in vItems"
                     :key="item.raw.key"
                     :index="item.index">
-                    <EventRenderer :event="toRaw(item.raw)" :can-delete-comment="canDeleteComment ?? true" />
+                    <EventRenderer :event="toRaw(item.raw)" :can-delete-comment="canDelete" />
                 </Virtualizer.Item>
             <Virtualizer.Spacer edge="end" />
         </Virtualizer.Root>

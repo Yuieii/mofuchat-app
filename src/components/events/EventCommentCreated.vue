@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ConfigStore, useConfig } from "@/stores/config.ts";
-import { EventStore, MofuComment, MofuEvent, MofuEventTypeLookup } from "@/stores/events";
+import { EventStore, MofuComment, MofuCommentRenderer, MofuEvent, MofuEventTypeLookup } from "@/stores/events";
 import { Commands } from "@/backend/index.ts";
 
 import { computed, inject, toRef } from "vue";
@@ -24,7 +24,6 @@ import { Contexts } from "@/context.ts";
 const { t } = useI18n();
 
 const events = inject(Contexts.events, () => EventStore.events);
-console.log(events);
 
 const { comment, canDeleteComment } = defineProps<{
     comment: MofuComment,
@@ -107,6 +106,29 @@ const magic = [
 ];
 
 function getProcessedComment(comment: MofuComment) {
+    if (typeof comment.data.renderers === "undefined") {
+        // Definitely from OneComme.
+        const renderers = [] as MofuCommentRenderer[];
+        const parser = new DOMParser();
+        const body = parser.parseFromString(comment.data.comment, "text/html").body;
+        for (const child of body.childNodes) {
+            if (child instanceof Text) {
+                renderers.push({
+                    type: "text",
+                    content: child.nodeValue!
+                });
+            } else if (child instanceof HTMLImageElement) {
+                renderers.push({
+                    type: "emote",
+                    url: child.src,
+                    name: child.alt,
+                });
+            }
+        }
+
+        comment.data.renderers = renderers;
+    }
+
     if (comment.service !== "twitch") {
         return comment;
     }
@@ -249,7 +271,7 @@ function getProcessedComment(comment: MofuComment) {
                                                 <div class="shrink-0 py-1">
                                                     <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
                                                 </div>
-                                                <VStack>
+                                                <VStack :spacing="1">
                                                     <HStack alignment="center" :spacing="1">
                                                         <HStack alignment="baseline" :spacing="1">
                                                             <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>

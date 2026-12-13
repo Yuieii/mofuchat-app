@@ -77,7 +77,7 @@ impl DatabaseManager {
         statement.bind((":end_timestamp", query.end_timestamp.as_str()))?;
 
         let mut result = vec![];
-        
+
         while let State::Row = statement.next()? {
             let id = statement.read::<String, _>("id")?;
             let service_id = statement.read::<String, _>("service_id")?;
@@ -138,9 +138,18 @@ impl DatabaseManager {
         _ = lock.take();
 
         let destination = utils::prepare_app_data_path(app)?;
-        let _ = fs::remove_file("comments.db").await;
-        let _ = fs::remove_file("comments.db-shm").await;
-        let _ = fs::remove_file("comments.db-wal").await;
+
+        let mut file = destination.clone();
+        file.push("comments.db");
+        let _ = fs::remove_file(file).await;
+        
+        let mut file = destination.clone();
+        file.push("comments.db-shm");
+        let _ = fs::remove_file(file).await;
+        
+        let mut file = destination.clone();
+        file.push("comments.db-wal");
+        let _ = fs::remove_file(file).await;
         
         *lock = Some(DatabaseManager::new_connection(app)?);
         Ok(())

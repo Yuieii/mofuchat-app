@@ -125,6 +125,10 @@ function clearComments() {
     Commands.clearComments();
 }
 
+function clearCommentsLog() {
+    Commands.clearCommentsLog();
+}
+
 function clearCommentsConfirm(event: PointerEvent) {
     if (event.getModifierState("Shift")) {
         clearComments();
@@ -168,6 +172,7 @@ const closeAppDialogOpen = ref(false);
 const serverPort = ref(0);
 
 const clearCommentsDialogOpen = ref(false);
+const clearCommentsLogDialogOpen = ref(false);
 
 const updateDialogOpen = ref(false);
 const updateDownloadDialogOpen = ref(false);
@@ -417,7 +422,7 @@ onMounted(async () => {
                         <AppMenu.SubContent position-area="left span-bottom">
                             <AppMenu.Item @click="Commands.openCommentsLogSearchWindow()">搜尋</AppMenu.Item>
                             <AppMenu.Separator />
-                            <AppMenu.Item item-style="destructive">清理</AppMenu.Item>
+                            <AppMenu.Item item-style="destructive" @click="clearCommentsLogDialogOpen = true">清理</AppMenu.Item>
                         </AppMenu.SubContent>
                     </AppMenu.Sub>
                     <!-- <AppMenu.Item>{{ $t("menu.main.plugins") }}</AppMenu.Item> -->
@@ -715,6 +720,24 @@ onMounted(async () => {
         </AppAlertDialog.Content>
     </AppAlertDialog.Root>
 
+    <AppAlertDialog.Root v-model="clearCommentsLogDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <VStack :spacing="1">
+                        <p>您確定要清理「留言記錄」嗎？</p>
+                        <p>您無法反悔這個操作。</p>
+                    </VStack> 
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
+                <AppAlertDialog.Action @click="clearCommentsLog()">清除</AppAlertDialog.Action>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
     <!-- MARK: - Main UI -->
 
     <VStack alignment="leading" grow class="shrink! min-h-0 min-w-0 max-w-screen">
@@ -730,7 +753,7 @@ onMounted(async () => {
                 <AppSplitter.Root class="h-full" orientation="horizontal">
                     <AppSplitter.Panel :default-size="50" :min-size="20">
                         <NamedPanel :heading="$t('events.heading') + ` (${$n(commentsCount)})`">
-                            <EventsView :items="allEvents" />
+                            <EventsView :items="allEvents" :can-delete-comment="true" />
                         </NamedPanel>
                     </AppSplitter.Panel>
                     
@@ -742,7 +765,7 @@ onMounted(async () => {
                                 <AppSplitter.Panel :default-size="50" :min-size="20">
                                     <div class="flex flex-row min-w-0 max-h-full h-full">
                                         <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
-                                            <EventsView :items="giftEvents" />
+                                            <EventsView :items="giftEvents" :can-delete-comment="true" />
                                         </div>
                                     </div>
                                 </AppSplitter.Panel>
@@ -750,7 +773,7 @@ onMounted(async () => {
                                 <AppSplitter.Panel :default-size="50" :min-size="20">
                                     <div class="flex flex-row min-w-0 max-h-full h-full">
                                         <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
-                                            <EventsView :items="redemptionsEvents" />
+                                            <EventsView :items="redemptionsEvents" :can-delete-comment="true" />
                                         </div>
                                     </div>
                                 </AppSplitter.Panel>

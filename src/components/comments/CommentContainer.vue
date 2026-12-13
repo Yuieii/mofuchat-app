@@ -38,11 +38,10 @@ function getProcessedComment(comment: MofuComment) {
 
 <template>
     <VStack :spacing="1" class="min-w-0">
-        <HStack>
+        <HStack v-if="markSharedChatComment && comment.service === 'twitch' && comment.data.sourceRoom" 
+            v-for="sourceRoom in [comment.data.sourceRoom].filter(r => !r.isOwn)">
             <I18n keypath="events.comments.sharedChat.source" :tag="HStack" alignment="center" :spacing="1" 
-                class="overflow-clip self-start mb-1 px-3 py-1.5 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none! text-xs" 
-                v-if="markSharedChatComment && comment.service === 'twitch' && comment.data.sourceRoom" 
-                v-for="sourceRoom in [comment.data.sourceRoom].filter(r => !r.isOwn)">
+                class="overflow-clip self-start mb-1 px-3 py-1.5 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none! text-xs">
                 <HStack alignment="center" :spacing="1">
                     <div class="shrink-0">
                         <Image width="calc(var(--spacing) * 5)" :src="sourceRoom.profileImage" class="aspect-square rounded-full" alt="" />

@@ -7,6 +7,7 @@ import PaidSubscriptionRenderer from './PaidSubscriptionRenderer.vue';
 import RaidRenderer from './RaidRenderer.vue';
 import CommunitySubGiftRenderer from './CommunitySubGiftRenderer.vue';
 import GiftSubscriptionRenderer from './GiftSubscriptionRenderer.vue';
+import OneCommeNoticeRenderer from './OneCommeNoticeRenderer.vue';
 
 const { renderer } = defineProps<{
     renderer: MofuNotificationRenderer
@@ -43,6 +44,9 @@ function render(): VNode | null {
             return h(RedeemableRenderer, {
                 renderer
             });
+
+        case "onecommeNotice":
+            return h(OneCommeNoticeRenderer);
 
         default:
             return h("span", () => renderer);
