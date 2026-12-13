@@ -54,6 +54,8 @@ export interface FontAwesomeComponentDefinitions {
     Poo: "solid";
     /** FontAwesome SVG icon: `reply-*.svg` */
     Reply: "solid";
+    /** FontAwesome SVG icon: `road-barrier-*.svg` */
+    RoadBarrier: "solid";
     /** FontAwesome SVG icon: `square-*.svg` */
     Square: "regular";
     /** FontAwesome SVG icon: `t-*.svg` */

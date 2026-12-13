@@ -2,6 +2,9 @@ import { customRef } from "vue";
 
 export const PRODUCT_NAME = "MofuChat";
 
+export const IS_PRODUCTION = import.meta.env.PROD;
+export const IS_DEV = import.meta.env.DEV;
+
 // @ts-ignore
 import buildInfo from "@/build.json";
 import { Backend } from "./backend";

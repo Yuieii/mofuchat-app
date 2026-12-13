@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FontAwesome } from "@/components/ui/icons/index.ts";
-import { PRODUCT_NAME } from "@/constants.ts";
+import { IS_DEV, PRODUCT_NAME } from "@/constants.ts";
 import { useTheme } from "@/composables/index.ts";
 import { Backend } from "@/backend/index.ts";
 import { useRoute } from "vue-router";
@@ -76,9 +76,13 @@ onMounted(async () => {
                         <div class="flex flex-row w-screen items-center justify-center grow">
                             <span class="opacity-50 text-[85%] leading-[1] text-center font-black">
                                 <slot name="title">
-                                    <HStack alignment="center" :spacing="1">
-                                        <MofuChatIcon class="w-4 -my-0.5" />
-                                        <span>{{ title ?? PRODUCT_NAME }}</span>
+                                    <HStack alignment="center" :spacing="3">
+                                        <FontAwesome.RoadBarrier v-if="IS_DEV" class="w-5 -my-0.5" />
+                                        <HStack alignment="center" :spacing="1">
+                                            <MofuChatIcon class="w-4 -my-0.5" />
+                                            <span>{{ title ?? PRODUCT_NAME }}</span>
+                                        </HStack>
+                                        <FontAwesome.RoadBarrier v-if="IS_DEV" class="w-5 -my-0.5" />
                                     </HStack>
                                 </slot>
                             </span>

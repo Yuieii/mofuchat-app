@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PRODUCT_NAME, productVersion, releaseVersion } from "@/constants.ts";
+import { IS_DEV, PRODUCT_NAME, productVersion, releaseVersion } from "@/constants.ts";
 import { ConfigStore, startImportFromOneComme, useConfig } from "@/stores/config.ts";
 import { Log } from "@/log.ts";
 import { Backend, Commands } from "@/backend";
@@ -315,8 +315,10 @@ onMounted(async () => {
     <!-- MARK: - Title bar -->
     <TitleBar>
         <template #title>
-            <HStack alignment="center" :spacing="1.5">
+            <HStack alignment="center" :spacing="3">
+                <FontAwesome.RoadBarrier v-if="IS_DEV" class="w-6" />
                 <MofuChatBrand class="fill-white text-white" />
+                <FontAwesome.RoadBarrier v-if="IS_DEV" class="w-6" />
             </HStack>
         </template>
 
