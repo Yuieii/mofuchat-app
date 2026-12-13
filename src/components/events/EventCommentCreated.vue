@@ -264,14 +264,14 @@ function getProcessedComment(comment: MofuComment) {
                                     <AppAlertDialog.Description class="px-2">
                                         <MofuChatBrand class="pb-3 pt-1" />
 
-                                        <VStack :spacing="2">
+                                        <VStack :spacing="2" class="wrap-break-word">
                                             <p>您確定要刪除這則留言嗎？</p>
 
                                             <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0 bg-accent-subtle-bg-2 rounded-md">
                                                 <div class="shrink-0 py-1">
                                                     <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
                                                 </div>
-                                                <VStack :spacing="1">
+                                                <VStack :spacing="1" class="shrink! min-w-0">
                                                     <HStack alignment="center" :spacing="1">
                                                         <HStack alignment="baseline" :spacing="1">
                                                             <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
