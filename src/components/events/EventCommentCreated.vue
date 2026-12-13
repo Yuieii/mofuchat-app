@@ -34,7 +34,7 @@ function serviceCssColor() {
     return `rgb(${color.r} ${color.g} ${color.b})`;
 }
 
-function getDateString(timestamp: number) {
+function getDateString(timestamp: string) {
     return new Date(timestamp).toLocaleString("zh-tw", {
         dateStyle: "short",
     });
@@ -51,6 +51,7 @@ const serviceName = computed(() => getServiceName());
 function getTimeString(timestamp: string) {
     return new Date(timestamp).toLocaleString("en", {
         timeStyle: "medium",
+        hourCycle: "h23",
     });
 }
 
@@ -305,7 +306,7 @@ function getProcessedComment(comment: MofuComment) {
                             <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row overflow-clip"
                                 :class="[...(canDeleteComment ? ['group-hover:opacity-0 group-hover:h-0 group-hover:-z-10'] : [])]">
                                 <span class="px-1.5 shrink-0 opacity-50">{{ serviceName }}</span>
-                                <span class="px-1.5 shrink-0 opacity-50">{{ getTimeString(comment.data.timestamp) }}</span>
+                                <span class="px-1.5 shrink-0 opacity-50">{{ getDateString(comment.data.timestamp) }}&nbsp; {{ getTimeString(comment.data.timestamp) }}</span>
                             </div>
                             <div class="-my-1.5 text-[13px] flex-row hidden group-hover:flex justify-end">
                                 <div class="divide-x-1 *:border-accent-200 shrink-0 backdrop-blur-lg leading-[1] rounded-full text-sm outline-none overflow-hidden">
