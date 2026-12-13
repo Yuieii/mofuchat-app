@@ -1,11 +1,15 @@
 use eyre::Result;
-use sqlite::Connection;
+use serde::{Deserialize, Serialize};
+use sqlite::{Connection, State};
 use tauri::AppHandle;
-use tokio::sync::{Mutex, MutexGuard};
+use tokio::{fs, sync::{Mutex, MutexGuard}};
 
 use crate::{comments::Comment, utils};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+pub mod commands;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CommentRow {
     id: String,
     service_id: String,
@@ -18,12 +22,80 @@ pub struct DatabaseManager {
     connection: Mutex<Option<Connection>>,
 }
 
+#[derive(Default, Serialize, Deserialize)]
+pub enum QueryOrder {
+    #[serde(rename = "ASC")]
+    #[default]
+    Ascendent,
+    #[serde(rename = "DESC")]
+    Descendent,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Query {
+    id_pattern: String,
+    user_id_pattern: String,
+    display_name_pattern: String,
+    comment_pattern: String,
+    start_timestamp: String,
+    end_timestamp: String,
+    order: QueryOrder
+}
+
 impl DatabaseManager {
     pub fn new(app: &AppHandle) -> Result<Self> {
         let connection = Self::new_connection(app)?;
         Ok(Self {
             connection: Mutex::new(Some(connection))
         })
+    }
+
+    pub async fn query(&self, query: Query) -> Result<Vec<CommentRow>> {
+        let mut lock = self.lock_connection().await;
+        let Some(connection) = &mut *lock else {
+            return Ok(vec![]);
+        };
+
+        let mut statement = connection.prepare(r#"
+            SELECT * FROM 'comments'
+                WHERE 
+                    id LIKE :id_pattern AND
+                    user_id LIKE :user_id_pattern AND
+                    comment ->> '$.data.displayName' LIKE :display_name_pattern AND
+                    comment ->> '$.data.comment' LIKE :comment_pattern AND
+                    created_at BETWEEN :start_timestamp AND :end_timestamp
+                ORDER BY created_at DESC
+                LIMIT 0, 30;
+        "#)?;
+
+        statement.bind((":id_pattern", query.id_pattern.as_str()))?;
+        statement.bind((":user_id_pattern", query.user_id_pattern.as_str()))?;
+        statement.bind((":display_name_pattern", query.display_name_pattern.as_str()))?;
+        statement.bind((":comment_pattern", query.comment_pattern.as_str()))?;
+        statement.bind((":start_timestamp", query.start_timestamp.as_str()))?;
+        statement.bind((":end_timestamp", query.end_timestamp.as_str()))?;
+
+        let mut result = vec![];
+        
+        while let State::Row = statement.next()? {
+            let id = statement.read::<String, _>("id")?;
+            let service_id = statement.read::<String, _>("service_id")?;
+            let user_id = statement.read::<String, _>("user_id")?;
+            let json = statement.read::<String, _>("comment")?;
+            let created_at = statement.read::<String, _>("created_at")?;
+
+            let row = CommentRow {
+                id,
+                service_id,
+                user_id,
+                comment: json,
+                created_at,
+            };
+
+            result.push(row);
+        }
+        Ok(result)
     }
 
     pub async fn insert(&self, comment: &Comment) -> Result<()> {
@@ -57,7 +129,20 @@ impl DatabaseManager {
         statement.bind((":comment", row.comment.as_str()))?;
         statement.bind((":created_at", row.created_at.as_str()))?;
 
-        let state = statement.next()?;
+        let _ = statement.next()?;
+        Ok(())
+    }
+
+    pub async fn clear_database(&self, app: &AppHandle) -> Result<()> {
+        let mut lock = self.lock_connection().await;
+        _ = lock.take();
+
+        let destination = utils::prepare_app_data_path(app)?;
+        let _ = fs::remove_file("comments.db").await;
+        let _ = fs::remove_file("comments.db-shm").await;
+        let _ = fs::remove_file("comments.db-wal").await;
+        
+        *lock = Some(DatabaseManager::new_connection(app)?);
         Ok(())
     }
 

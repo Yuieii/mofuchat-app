@@ -33,6 +33,9 @@ const Commands: ICommands = {
     openLogsWindow() {
         return ipcRenderer.invoke("mofu://commands/open-logs-window");
     },
+    openCommentsLogSearchWindow() {
+        return Promise.reject();
+    },
     getOneCommePort() {
         return ipcRenderer.invoke("mofu://commands/get-onecomme-port");
     },

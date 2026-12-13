@@ -34,6 +34,7 @@ import IndevNotice from "@/components/ui/widgets/IndevNotice.vue";
 import { UpdateCheckResult } from "@/backend/common";
 import ContainerFrame from "@/components/ContainerFrame.vue";
 import App from "./App.vue";
+import Callout from "@/components/ui/widgets/Callout.vue";
 
 useMofuServiceEvents();
 
@@ -414,7 +415,7 @@ onMounted(async () => {
                     <AppMenu.Sub>
                         <AppMenu.SubActivator>{{ $t("menu.main.commentLog") }}</AppMenu.SubActivator>
                         <AppMenu.SubContent position-area="left span-bottom">
-                            <AppMenu.Item>搜尋</AppMenu.Item>
+                            <AppMenu.Item @click="Commands.openCommentsLogSearchWindow()">搜尋</AppMenu.Item>
                             <AppMenu.Separator />
                             <AppMenu.Item item-style="destructive">清理</AppMenu.Item>
                         </AppMenu.SubContent>
@@ -699,7 +700,12 @@ onMounted(async () => {
             <AppAlertDialog.SubContent>
                 <AppAlertDialog.Description class="px-2">
                     <MofuChatBrand class="pb-3 pt-1" />
-                    <p>您確定要清除留言嗎？</p>
+                    <VStack :spacing="1">
+                        <p>您確定要清除留言嗎？</p>
+                        <Callout class="text-xs">
+                            長按 Shift 可以完全跳過這個確認。
+                        </Callout>
+                    </VStack> 
                 </AppAlertDialog.Description>
             </AppAlertDialog.SubContent>
             <AppAlertDialog.ActionBar>

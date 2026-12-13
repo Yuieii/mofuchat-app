@@ -3,7 +3,7 @@ import { ConfigStore, useConfig } from "@/stores/config.ts";
 import { EventStore, MofuComment, MofuEvent, MofuEventTypeLookup } from "@/stores/events";
 import { Commands } from "@/backend/index.ts";
 
-import { computed, toRef } from "vue";
+import { computed, inject, toRef } from "vue";
 import CommentRenderer from "../comments/CommentRenderer.vue";
 import { AppTooltip } from "../ui/tooltip/index.ts";
 import { FontAwesome } from "../ui/icons/index.ts";
@@ -16,11 +16,19 @@ import { AppAlertDialog } from "../ui/dialog/index.ts";
 import I18n from "../i18n.ts";
 import Image from "../ui/widgets/Image.vue";
 import { ref } from "vue";
+import MofuChatBrand from "../ui/MofuChatBrand.vue";
+import CommentContainer from "../comments/CommentContainer.vue";
+import Callout from "../ui/widgets/Callout.vue";
+import { Contexts } from "@/context.ts";
 
 const { t } = useI18n();
 
-const { comment } = defineProps<{
-    comment: MofuComment
+const events = inject(Contexts.events, () => EventStore.events);
+console.log(events);
+
+const { comment, canDeleteComment } = defineProps<{
+    comment: MofuComment,
+    canDeleteComment?: boolean,
 }>();
 
 const markSharedChatComment = toRef(() => {
@@ -74,7 +82,7 @@ function removeCommentConfirm(event: PointerEvent) {
 function getRepliedComment() {
     if (!comment.data.replyCommentId) return undefined;
 
-    const reply = EventStore.events
+    const reply = events()
         .filter(e => filterEvent(e, "commentCreated"))
         .map(e => e.data)
         .find(c => c.data.id === comment.data.replyCommentId);
@@ -226,36 +234,59 @@ function getProcessedComment(comment: MofuComment) {
                             </div>
                         </HStack>
 
-                        <VStack :spacing="1" class="min-w-0">
-                            <HStack>
-                                <I18n keypath="events.comments.sharedChat.source" :tag="HStack" alignment="center" :spacing="1" 
-                                    class="overflow-clip self-start mb-1 px-3 py-1.5 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none! text-xs" 
-                                    v-if="markSharedChatComment && comment.service === 'twitch' && comment.data.sourceRoom" 
-                                    v-for="sourceRoom in [comment.data.sourceRoom].filter(r => !r.isOwn)">
-                                    <HStack alignment="center" :spacing="1">
-                                        <div class="shrink-0">
-                                            <Image width="calc(var(--spacing) * 5)" :src="sourceRoom.profileImage" class="aspect-square rounded-full" alt="" />
-                                        </div>
-                                        <HStack alignment="baseline" :spacing="1">
-                                            <span class="shrink-0 select-text">{{ sourceRoom.name }}</span>
-                                            <span class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ sourceRoom.login }}</span>
-                                        </HStack>
-                                    </HStack>
-                                </I18n>
-                            </HStack>
-                            <NotificationRenderer v-for="renderer in getProcessedComment(comment).data.notificationRenderers" class="select-text" :renderer />
-                            <div class="mr-1 -mt-1">
-                                <CommentRenderer v-for="renderer in getProcessedComment(comment).data.renderers" class="select-text" :renderer />
-                            </div>
-                        </VStack>
+                        <CommentContainer :comment />
 
-                        <!-- Comment content. 
-                        <div v-if="!redemption || !reward" class="mr-1 -mt-1">
-                            <CommentRenderer v-for="renderer in getProcessedComment(comment).data.renderers" class="select-text" :renderer />
-                        </div> -->
+                        <AppAlertDialog.Root v-model="removeCommentDialogOpen">
+                            <AppAlertDialog.Content>
+                                <AppAlertDialog.SubContent>
+                                    <AppAlertDialog.Description class="px-2">
+                                        <MofuChatBrand class="pb-3 pt-1" />
+
+                                        <VStack :spacing="2">
+                                            <p>您確定要刪除這則留言嗎？</p>
+
+                                            <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0 bg-accent-subtle-bg-2 rounded-md">
+                                                <div class="shrink-0 py-1">
+                                                    <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
+                                                </div>
+                                                <VStack>
+                                                    <HStack alignment="center" :spacing="1">
+                                                        <HStack alignment="baseline" :spacing="1">
+                                                            <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
+                                                            <span v-if="comment.data.displayName && comment.data.displayName != comment.data.name" class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
+                                                        </HStack>
+                                                        <div class="inline-flex shrink-0" v-for="badge in comment.data.badges">
+                                                            <AppTooltip.Root>
+                                                                <AppTooltip.Activator>
+                                                                    <Image width="calc(var(--spacing) * 4)" class="aspect-square rounded-sm" :src="badge.url" :alt="badge.label" />
+                                                                </AppTooltip.Activator>
+                                                                <AppTooltip.Content>
+                                                                    <span>{{ badge.label }}</span>
+                                                                </AppTooltip.Content>
+                                                            </AppTooltip.Root>
+                                                        </div>
+                                                    </HStack>
+
+                                                    <CommentContainer :comment />
+                                                </VStack>
+                                            </HStack>
+
+                                            <Callout class="text-xs">
+                                                長按 Shift 可以完全跳過這個確認。
+                                            </Callout>
+                                        </VStack>
+                                    </AppAlertDialog.Description>
+                                </AppAlertDialog.SubContent>
+                                <AppAlertDialog.ActionBar>
+                                    <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
+                                    <AppAlertDialog.Action @click="removeComment()">刪除</AppAlertDialog.Action>
+                                </AppAlertDialog.ActionBar>
+                            </AppAlertDialog.Content>
+                        </AppAlertDialog.Root>
 
                         <div class="absolute -top-1 -right-1 flex flex-col align-end group">
-                            <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row group-hover:opacity-0 group-hover:h-0 group-hover:-z-10 overflow-clip">
+                            <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row overflow-clip"
+                                :class="[...(canDeleteComment ? ['group-hover:opacity-0 group-hover:h-0 group-hover:-z-10'] : [])]">
                                 <span class="px-1.5 shrink-0 opacity-50">{{ serviceName }}</span>
                                 <span class="px-1.5 shrink-0 opacity-50">{{ getTimeString(comment.data.timestamp) }}</span>
                             </div>
@@ -283,7 +314,7 @@ function getProcessedComment(comment: MofuComment) {
                                             <span>{{ $t("events.comments.copyComment") }}</span>
                                         </AppTooltip.Content>
                                     </AppTooltip.Root> -->
-                                    <AppTooltip.Root position-area="bottom">
+                                    <AppTooltip.Root v-if="canDeleteComment" position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button
                                                 class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200"

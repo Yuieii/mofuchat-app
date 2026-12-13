@@ -9,14 +9,16 @@ import { createApp } from "vue";
 import plugins from "./plugins";
 
 import { createRouter, createWebHistory } from "vue-router";
+import CommentsLogSearch from "./pages/CommentsLogSearch.vue";
 
 const router = createRouter({
     history: createWebHistory(),
     routes: [
         { path: "/", name: "main", component: MainPage },
-        { path: "/settings", alias: ["/settings.html"], name: "settings", component: Settings },
-        { path: "/logs", alias: ["/logs.html"], name: "logs", component: Logs },
-        { path: "/changelogs", alias: ["/changelogs.html"], name: "changelogs", component: Changelogs },
+        { path: "/settings", name: "settings", component: Settings },
+        { path: "/logs", name: "logs", component: Logs },
+        { path: "/changelogs", name: "changelogs", component: Changelogs },
+        { path: "/comments/search", name: "commentsLogSearch", component: CommentsLogSearch },
     ]
 });
 

@@ -4,12 +4,24 @@
 export interface FontAwesomeComponentDefinitions {
     /** FontAwesome SVG icon: `address-book-*.svg` */
     AddressBook: "solid";
+    /** FontAwesome SVG icon: `angles-left-*.svg` */
+    AnglesLeft: "solid";
+    /** FontAwesome SVG icon: `angles-right-*.svg` */
+    AnglesRight: "solid";
     /** FontAwesome SVG icon: `asterisk-*.svg` */
     Asterisk: "solid";
     /** FontAwesome SVG icon: `ban-*.svg` */
     Ban: "solid";
+    /** FontAwesome SVG icon: `calendar-day-*.svg` */
+    CalendarDay: "solid";
+    /** FontAwesome SVG icon: `calendar-days-*.svg` */
+    CalendarDays: "solid";
+    /** FontAwesome SVG icon: `calendar-*.svg` */
+    Calendar: "solid";
     /** FontAwesome SVG icon: `chevron-down-*.svg` */
     ChevronDown: "solid";
+    /** FontAwesome SVG icon: `chevron-left-*.svg` */
+    ChevronLeft: "solid";
     /** FontAwesome SVG icon: `chevron-right-*.svg` */
     ChevronRight: "solid";
     /** FontAwesome SVG icon: `circle-arrow-up-*.svg` */

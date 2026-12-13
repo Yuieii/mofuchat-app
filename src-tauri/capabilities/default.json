@@ -6,7 +6,8 @@
     "main",
     "settings",
     "logs",
-    "changelogs"
+    "changelogs",
+    "commentsLogSearch"
   ],
   "permissions": [
     "core:app:default",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { toRef } from 'vue';
-import i18n from '../i18n.ts';
+import I18n from '../i18n.ts';
 import HStack from '../ui/view/HStack.vue';
 import VStack from '../ui/view/VStack.vue';
 import { ConfigStore } from '@/stores/config.ts';

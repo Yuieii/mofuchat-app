@@ -80,7 +80,7 @@ async fn open_logs_window(app: AppHandle) -> TauriResult<()> {
     open_window(
         app,
         "logs",
-        tauri::WebviewUrl::App("/logs.html".into()),
+        tauri::WebviewUrl::App("/logs".into()),
         |window| {
             window
                 .inner_size(400.0, 600.0)
@@ -97,7 +97,7 @@ async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
     open_window(
         app,
         "settings",
-        tauri::WebviewUrl::App("/settings.html".into()),
+        tauri::WebviewUrl::App("/settings".into()),
         |window| window.maximizable(false).minimizable(false),
     )
     .await
@@ -108,7 +108,18 @@ async fn open_changelogs_window(app: AppHandle) -> TauriResult<()> {
     open_window(
         app,
         "changelogs",
-        tauri::WebviewUrl::App("/changelogs.html".into()),
+        tauri::WebviewUrl::App("/changelogs".into()),
+        |window| window.maximizable(false).minimizable(false),
+    )
+    .await
+}
+
+#[tauri::command]
+async fn open_comments_log_search_window(app: AppHandle) -> TauriResult<()> {
+    open_window(
+        app,
+        "commentsLogSearch",
+        tauri::WebviewUrl::App("/comments/search".into()),
         |window| window.maximizable(false).minimizable(false),
     )
     .await
@@ -361,6 +372,7 @@ pub fn run() {
             open_settings_window,
             open_logs_window,
             open_changelogs_window,
+            open_comments_log_search_window,
             read_logs,
             get_onecomme_port,
             get_version,
@@ -369,6 +381,8 @@ pub fn run() {
             prefs::commands::set_prefs,
             prefs::commands::overwrite_from_onecomme,
             prefs::commands::create_service,
+            database::commands::clear_comments_log,
+            database::commands::query_comments,
             services::commands::fetch_comments_from_memory,
             services::commands::delete_comment,
             services::commands::clear_comments,

@@ -5,6 +5,7 @@ import AppSelectItem from "./AppSelectItem.vue";
 import AppSelectCue from "./AppSelectCue.vue";
 import AppSelectValue from "./AppSelectValue.vue";
 import AppSelectRoot from "./AppSelectRoot.vue";
+import AppSelectPlaceholder from "./AppSelectPlaceholder.vue";
 
 export const AppSelect = {
     Root: AppSelectRoot,
@@ -13,5 +14,5 @@ export const AppSelect = {
     Value: AppSelectValue,
     Cue: AppSelectCue,
     Item: AppSelectItem,
-    Placeholder: Select.Placeholder,
+    Placeholder: AppSelectPlaceholder,
 };

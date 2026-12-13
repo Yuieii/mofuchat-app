@@ -2,7 +2,7 @@
 import { PRODUCT_NAME, releaseVersion } from '@/constants';
 import VStack from './view/VStack.vue';
 import HStack from './view/HStack.vue';
-import MofuChatIcon from "@/assets/mofuchat.svg?component";
+import MofuChatIcon from "./MofuChatIcon.vue";
 
 const { version } = defineProps<{
     version?: string;

@@ -10,8 +10,9 @@ import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
 
-const { event } = defineProps<{
-    event: MofuEvent
+const { event, canDeleteComment } = defineProps<{
+    event: MofuEvent,
+    canDeleteComment?: boolean,
 }>();
 
 function getService(id: string): Service | undefined {
@@ -48,6 +49,7 @@ function renderEvent<K extends string>(ev: MofuEvent<K>): VNode | null {
         case "commentCreated":
             return h(EventCommentCreated, {
                 comment: event.data,
+                canDeleteComment: canDeleteComment ?? true,
                 class: "text-sm"
             });
 

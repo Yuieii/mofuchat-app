@@ -3,16 +3,20 @@ import { FontAwesome } from "@/components/ui/icons/index.ts";
 import { PRODUCT_NAME } from "@/constants.ts";
 import { useTheme } from "@/composables/index.ts";
 import { Backend } from "@/backend/index.ts";
+import { useRoute } from "vue-router";
 
 import { onMounted, ref, toRef } from "vue";
 import ZStack from "./ui/view/ZStack.vue";
 import HStack from "./ui/view/HStack.vue";
 import DragRegion from "./utilities/DragRegion.vue";
+import MofuChatIcon from "./ui/MofuChatIcon.vue";
 
 const { height, title } = defineProps<{
     height?: number,
     title?: string,
 }>();
+
+const route = useRoute();
 
 const currentPlatform = Backend.os.platform;
 
@@ -22,7 +26,7 @@ const minimizable = ref(false);
 const maximized = ref(false);
 
 const titleBarHeight = (() => { 
-    const isMain = Backend.window.label === "main";
+    const isMain = route.name === "main"; // Backend.window.label === "main";
 
     switch (currentPlatform) {
         case "macos":
@@ -63,7 +67,7 @@ onMounted(async () => {
 
 <template>
     <DragRegion>
-        <header data-tauri-drag-region class="shrink-0 flex flex-col text-white self-stretch" :class="titleBarClasses" >
+        <header data-tauri-drag-region class="shrink-0 flex flex-col fill-white text-white self-stretch" :class="titleBarClasses" >
             <!-- Title bar-->
             <ZStack alignment="topLeading" class="relative flex flex-col items-stretch text-[95%]" :style="{ height: (height && `${height}px`) ?? titleBarHeight }">
                 <HStack alignment="center" data-tauri-drag-region class="h-full justify-center"> 
@@ -71,7 +75,12 @@ onMounted(async () => {
                     <DragRegion>
                         <div class="flex flex-row w-screen items-center justify-center grow">
                             <span class="opacity-50 text-[85%] leading-[1] text-center font-black">
-                                <slot name="title">{{ title ?? PRODUCT_NAME }}</slot>
+                                <slot name="title">
+                                    <HStack alignment="center" :spacing="1">
+                                        <MofuChatIcon class="w-4 -my-0.5" />
+                                        <span>{{ title ?? PRODUCT_NAME }}</span>
+                                    </HStack>
+                                </slot>
                             </span>
                         </div>
                     </DragRegion>

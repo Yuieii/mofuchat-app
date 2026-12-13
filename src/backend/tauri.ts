@@ -8,7 +8,7 @@ import { check, Update } from "@tauri-apps/plugin-updater";
 import { relaunch as relaunchApp } from "@tauri-apps/plugin-process";
 import * as logging from "@tauri-apps/plugin-log";
 
-import { BackendType, IBackend, IBackendImpl, ICommands, ILogger, IPath, IPlatformInformation, IWindow } from "./common";
+import { BackendType, CommentQueryResponse, IBackend, IBackendImpl, ICommands, ILogger, IPath, IPlatformInformation, IWindow } from "./common";
 import { Preferences, Service } from "@/stores/config";
 import { MofuComment } from "@/stores/events";
 import { Unsafe } from "@/unsafe";
@@ -38,6 +38,20 @@ const Commands: ICommands = {
 
     openLogsWindow() {
         return invoke<void>("open_logs_window");
+    },
+
+    openCommentsLogSearchWindow() {
+        return invoke<void>("open_comments_log_search_window");
+    },
+
+    clearCommentsLog() {
+        return invoke<void>("clear_comments_log");
+    },
+
+    queryComments(query) {
+        return invoke<CommentQueryResponse[]>("query_comments", {
+            query
+        });
     },
 
     async readLogs(): Promise<LogEntry[]> {

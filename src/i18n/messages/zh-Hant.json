@@ -203,6 +203,11 @@
         "gifts": {
             "heading": "禮物/超級留言"
         },
+        "platforms": {
+            "any": "任意",
+            "twitch": "Twitch",
+            "youtube": "YouTube"
+        },
         "fields": {
             "name": "聊天室名稱",
             "url": "直播網址",

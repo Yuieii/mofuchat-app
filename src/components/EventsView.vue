@@ -4,10 +4,32 @@ import type { MofuEvent } from "@/stores/events/index.ts";
 import { Virtualizer } from "@vuetify/v0";
 import EventRenderer from "@/components/events/EventRenderer.vue";
 import FallbackView from "@/components/FallbackView.vue";
+import { provide, toRaw } from "vue";
+import { Contexts } from "@/context";
 
-const { items } = defineProps<{
-    items: (MofuEvent & { key: string })[]
+const { items, canDeleteComment } = defineProps<{
+    items: (MofuEvent & { key: string })[],
+    canDeleteComment?: boolean,
 }>();
+
+const emit = defineEmits<{
+    (e: "bottom"): void;
+}>();
+
+provide(Contexts.events, () => items);
+
+let hasBottomReachedBefore = false;
+
+function bottomReached(distance: number) {
+    if (!hasBottomReachedBefore) {
+        hasBottomReachedBefore = true;
+        setTimeout(() => {
+            hasBottomReachedBefore = false;
+        }, 1000);
+        
+        emit("bottom");
+    }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -27,17 +49,14 @@ const { items } = defineProps<{
 
 <template>
     <div class="w-full h-full overflow-hidden">
-        <Virtualizer.Root v-if="items.length > 0" :style="{ height: '100%' }" :items v-slot="{ items }" direction="reverse">
+        <Virtualizer.Root v-if="items.length > 0" class="outline-none" :style="{ height: '100%' }" :items v-slot="{ items: vItems }" direction="reverse" @bottom="d => bottomReached(d)">
             <Virtualizer.Spacer />
-            
-            <!-- <TransitionGroup name="mofu-event"> -->
                 <Virtualizer.Item
-                    v-for="item in items"
+                    v-for="item in vItems"
                     :key="item.raw.key"
                     :index="item.index">
-                    <EventRenderer :event="item.raw" />
+                    <EventRenderer :event="toRaw(item.raw)" :can-delete-comment="canDeleteComment ?? true" />
                 </Virtualizer.Item>
-            <!-- </TransitionGroup> -->
             <Virtualizer.Spacer edge="end" />
         </Virtualizer.Root>
         <FallbackView v-else />
