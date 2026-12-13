@@ -28,11 +28,21 @@ interface ServiceOption {
     key: string;
 };
 
+interface SortOption {
+    sort: "ASC" | "DESC";
+    key: string;
+}
+
 const services = [
     { prefix: "%", key: "any" },
     { prefix: "yt-", key: "youtube" },
     { prefix: "tw-", key: "twitch" }
 ] as ServiceOption[];
+
+const orders = [
+    { sort: "DESC", key: "desc" },
+    { sort: "ASC", key: "asc" },
+] as SortOption[];
 
 const inputClasses = "min-w-0 overflow-x-hidden overflow-y-hidden text-nowrap text-ellipsis px-3 py-1.5 outline-none rounded-lg border text-sm text-accent-selectmenu-text border-accent-selectmenu-border bg-accent-selectmenu-bg backdrop-blur-xl";
 
@@ -49,6 +59,7 @@ const userIdQuery = ref("");
 const commentContentQuery = ref("");
 const startDate = ref(new Date());
 const endDate = ref(new Date());
+const sortOption = ref<SortOption>(orders[0]);
 
 function buildQuery(): CommentQuery {
     const servicePrefix = filteredService.value?.prefix ?? "%";
@@ -64,7 +75,7 @@ function buildQuery(): CommentQuery {
         commentPattern: `%${commentContentQuery.value}%`,
         startTimestamp,
         endTimestamp,
-        order: "DESC",
+        order: sortOption.value.sort,
     };
 }
 
@@ -173,6 +184,24 @@ async function startQuery() {
                             <VStack>
                                 <span class="text-accent-700 text-sm ml-3 mb-1">留言</span>
                                 <textarea :class="inputClasses" v-model="commentContentQuery" placeholder="留言" />
+                            </VStack>
+                            
+                            <VStack>
+                                <span class="text-accent-700 text-sm ml-3 mb-1">排序</span>
+                                <AppSelect.Root v-model="sortOption">
+                                    <AppSelect.Activator>
+                                        <AppSelect.Value v-slot="{ selectedValue }">
+                                            {{ $t(`services.sort.${(selectedValue as SortOption).key}`) }}
+                                        </AppSelect.Value>
+                                        <AppSelect.Placeholder>排序</AppSelect.Placeholder>
+                                        <AppSelect.Cue />
+                                    </AppSelect.Activator>
+                                    <AppSelect.Content>
+                                        <AppSelect.Item v-for="sort in orders" :value="sort">
+                                            {{ $t(`services.sort.${sort.key}`) }}
+                                        </AppSelect.Item>
+                                    </AppSelect.Content>
+                                </AppSelect.Root>
                             </VStack>
                         </VStack>
                         <HStack class="p-2">

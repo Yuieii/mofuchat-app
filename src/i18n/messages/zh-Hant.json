@@ -208,6 +208,10 @@
             "twitch": "Twitch",
             "youtube": "YouTube"
         },
+        "sort": {
+            "asc": "升序（舊的在前）",
+            "desc": "降序（新的在前）"
+        },
         "fields": {
             "name": "聊天室名稱",
             "url": "直播網址",

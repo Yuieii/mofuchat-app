@@ -1,3 +1,5 @@
+use std::fmt::{Display, Write};
+
 use eyre::Result;
 use serde::{Deserialize, Serialize};
 use sqlite::{Connection, State};
@@ -31,6 +33,15 @@ pub enum QueryOrder {
     Descendent,
 }
 
+impl Display for QueryOrder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            QueryOrder::Ascendent => f.write_str("ASC"),
+            QueryOrder::Descendent => f.write_str("DESC")
+        }
+    }
+}
+
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Query {
@@ -57,7 +68,7 @@ impl DatabaseManager {
             return Ok(vec![]);
         };
 
-        let mut statement = connection.prepare(r#"
+        let mut statement = connection.prepare(format!(r#"
             SELECT * FROM 'comments'
                 WHERE 
                     id LIKE :id_pattern AND
@@ -65,9 +76,9 @@ impl DatabaseManager {
                     comment ->> '$.data.displayName' LIKE :display_name_pattern AND
                     comment ->> '$.data.comment' LIKE :comment_pattern AND
                     created_at BETWEEN :start_timestamp AND :end_timestamp
-                ORDER BY created_at DESC
+                ORDER BY created_at {}
                 LIMIT 0, 30;
-        "#)?;
+        "#, query.order))?;
 
         statement.bind((":id_pattern", query.id_pattern.as_str()))?;
         statement.bind((":user_id_pattern", query.user_id_pattern.as_str()))?;
