@@ -88,7 +88,7 @@ onUnmounted(() => {
 
         <div class="relative">
             <Transition name="collapsed-view">
-                <div v-if="!collapsed" ref="el" class="text-nowrap">
+                <div v-if="!collapsed" ref="el">
                     <div class="flex flex-row w-full! bg-[#fff8] dark:bg-accent-950 dark:bg-accent-alpha-50">
                         <div class="flex flex-col w-full">
                             <div ref="container">

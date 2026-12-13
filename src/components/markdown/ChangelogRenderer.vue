@@ -44,7 +44,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
                 return [
                     h(MofuChatBrand, {
                         version: node.children.find(c => c.type === "text")?.value,
-                        class: "text-[1.2em] mt-1 mb-2"
+                        class: "text-[1.2em] mt-1 mb-2 font-black"
                     })
                 ];
             }

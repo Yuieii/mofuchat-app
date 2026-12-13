@@ -7,6 +7,8 @@ import ServiceItem from "@/components/ServiceItem.vue";
 import { isNull, useDragDrop } from "@vuetify/v0";
 import { useTheme } from "@/composables/index.ts";
 import { FontAwesome } from "@/components/ui/icons/index.ts";
+import VStack from "./ui/view/VStack.vue";
+import HStack from "./ui/view/HStack.vue";
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };
@@ -99,19 +101,19 @@ onBeforeUnmount(() => zone.unregister());
 </style>
 
 <template>
-    <div class="flex flex-col max-h-full min-h-0 overflow-y-auto">
+    <VStack class="shrink! max-h-full min-h-0 overflow-y-auto">
         <div ref="wrap" class="relative grid grid-cols-[1fr_3fr_repeat(5,auto)]">
-            <div class="divide-x-1 grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-[#fff3] dark:bg-accent-600 dark:bg-accent-alpha-60">
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.name") }}</div>
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 cursor-pointer" :class="textColor" @click="openUrlHelp()">
+            <div class="divide-x-1 *:border-[#0001] grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-[#fff3] dark:bg-accent-600 dark:bg-accent-alpha-60">
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.name") }}</HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 cursor-pointer" :class="textColor" @click="openUrlHelp()">
                     <span>{{ $t("services.fields.url") }}</span>
                     <FontAwesome.CircleQuestion class="h-4" />
-                </div>
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.speech") }}</div>
-                <!-- <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.persist") }}</div> -->
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.export") }}</div>
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.connect") }}</div>
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></div>
+                </HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.speech") }}</HStack>
+                <!-- <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.persist") }}</HStack> -->
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.export") }}</HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.connect") }}</HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></HStack>
             </div>
 
             <div
@@ -124,5 +126,5 @@ onBeforeUnmount(() => zone.unregister());
 
             <div v-if="zone.indicator.value" class="absolute z-10 h-1 transition-[top] rounded-full bg-accent-500" :style="indicatorStyle"></div>
         </div>
-    </div>
+    </VStack>
 </template>

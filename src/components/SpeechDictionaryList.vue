@@ -6,6 +6,7 @@ import { FontAwesome } from "@/components/ui/icons";
 import { useTheme } from "@/composables/index.ts";
 import SpeechDictionaryEntry from "@/components/SpeechDictionaryEntry.vue";
 import Button from "@/components/ui/widgets/Button.vue";
+import HStack from "./ui/view/HStack.vue";
 
 const { entries } = defineProps<{
     entries: (Item["value"])[]
@@ -101,28 +102,28 @@ onBeforeUnmount(() => zone.unregister());
 <template>
     <div class="shrink-0 flex flex-col rounded-xl overflow-clip">
         <div ref="wrap" class="relative grid grid-cols-[auto_repeat(2,1fr)_auto]">
-            <div class="divide-x-1 grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-[#fff3] dark:bg-accent-600 dark:bg-accent-alpha-60">
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></div>
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">
+            <div class="divide-x-1 *:border-[#0001] grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-[#fff3] dark:bg-accent-600 dark:bg-accent-alpha-60">
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">
                     <span>From</span>
-                </div>
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">
+                </HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">
                     <span>To</span>
-                </div>
-                <div class="border-[#0001] flex flex-row gap-1 justify-center items-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></div>
+                </HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></HStack>
 
-                <div class="border-[#0001] border-t-1 grid grid-cols-subgrid col-span-7">
-                    <div class="flex flex-row justify-center items-center py-1.5">
+                <div class="border-t-1 grid grid-cols-subgrid col-span-7">
+                    <HStack alignment="center" class="justify-center py-1.5">
                         <Button @click="insertEntry()">
                             <FontAwesome.Plus class="h-4 fill-white" />
                         </Button>
-                    </div>
+                    </HStack>
                 </div>
             </div>
 
             <div
                 ref="el"
-                class="grid grid-cols-subgrid col-span-7 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-900 dark:bg-accent-alpha-30">
+                class="grid grid-cols-subgrid col-span-7 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-900 dark:bg-accent-alpha-30">
                 
                 <SpeechDictionaryEntry v-for="(item, i) in (entries ?? [])" :dnd :item="item" :index="i" />
             </div>

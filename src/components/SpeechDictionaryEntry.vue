@@ -30,7 +30,7 @@ const ticket = dnd.draggables.register({
 const deleteConfirmShown = ref(false);
 
 function getClasses() {
-    const defaults = "divide-x-1 border-[#0002] bg-white dark:bg-accent-800 grid grid-cols-subgrid col-span-7 rounded-lg overflow-clip".split(" ");
+    const defaults = "divide-x-1 border-[#0002] *:border-[#0002] bg-white dark:bg-accent-800 grid grid-cols-subgrid col-span-7 rounded-lg overflow-clip".split(" ");
 
     if (ticket.isDragging.value) {
         defaults.push("opacity-50");
@@ -55,8 +55,8 @@ function isRegex() {
 
 function getRuleClasses() {
     return isRegex() ?
-        ["border-l-purple-500"] :
-        ["border-l-yellow-500"];
+        ["border-l-purple-500!"] :
+        ["border-l-yellow-500!"];
 }
 
 function deleteEntry() {
@@ -109,19 +109,21 @@ onBeforeUnmount(() => ticket.unregister());
 
 <template>
     <div v-if="!toBeDeleted" :class="getClasses()">
-        <div ref="el" class="border-[#0002] flex flex-row items-center px-2 gap-2 border-l-5" :class="getRuleClasses()">
-            <FontAwesome.GripVertical class="fill-accent-300 fill-accent-alpha-50 h-4" />
-            <FontAwesome.Asterisk v-if="isRegex()" class="fill-accent-400 h-4" />
-            <FontAwesome.T v-else class="fill-accent-400 h-4" />
+        <div ref="el" class="flex flex-row">
+            <HStack alignment="center" :spacing="2" class="px-2 border-l-5" :class="getRuleClasses()">
+                <FontAwesome.GripVertical class="fill-accent-300 fill-accent-alpha-50 h-4" />
+                <FontAwesome.Asterisk v-if="isRegex()" class="fill-accent-400 h-4" />
+                <FontAwesome.T v-else class="fill-accent-400 h-4" />
+            </HStack>
         </div>
-        <div class="border-[#0002] flex flex-row justify-stretch items-stretch">
+        <HStack class="justify-stretch">
             <input :class="[textColor, 'text-sm', 'grow', 'px-3 py-2 leading-[1]', 'outline-none']" v-model="fromText" />
-        </div>
-        <div class="border-[#0002] flex flex-row justify-stretch items-stretch">
+        </HStack>
+        <HStack class="justify-stretch">
             <input :class="[textColor, 'text-sm', 'grow', 'px-3 py-2 leading-[1]', 'outline-none']" v-model="toText" />
-        </div>
-        <div class="border-[#0002] grid grid-cols-subgrid col-span-1">
-            <HStack alignment="center" class="justify-center gap-3 px-3">
+        </HStack>
+        <div class="grid grid-cols-subgrid col-span-1">
+            <HStack alignment="center" :spacing="3" class="justify-center px-3">
                 <!-- <Button disabled>
                   <FontAwesome.Comments class="h-4 fill-white" />
                 </Button> -->

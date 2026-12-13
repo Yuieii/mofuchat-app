@@ -11,13 +11,14 @@ mod utils;
 
 use crate::error::{ResultExt, TauriResult};
 use crate::{services::commands::toggle_channel, state::ManagerExt};
+use chrono::Utc;
 #[cfg(target_os = "macos")]
 use tauri::RunEvent;
 use tauri::image::Image;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
-use tauri_plugin_log::{FileOpenStrategy, RotationStrategy, TargetKind};
+use tauri_plugin_log::{FileOpenStrategy, RotationStrategy, Target, TargetKind, fern};
 
 type WindowBuilder<'a> = tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
@@ -278,9 +279,46 @@ pub fn run() {
         }));
     }
 
+    fn colored_format(callback: fern::FormatCallback, message: &std::fmt::Arguments<'_>, record: &log::Record<'_>) {
+        let timestamp = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+
+        let level_color = match record.level() {
+            log::Level::Info => "\x1b[92m",
+            log::Level::Warn => "\x1b[93m",
+            log::Level::Error => "\x1b[91m",
+            _ => "\x1b[37m"
+        };
+
+        callback.finish(format_args!(
+            "\x1b[90m{} {}[{}]\x1b[0m {}\x1b[0m",
+            timestamp,
+            level_color,
+            record.target(),
+            message
+        ))
+    }
+
+    fn plain_format(callback: fern::FormatCallback, message: &std::fmt::Arguments<'_>, record: &log::Record<'_>) {
+        let mut buffer = String::new();
+        Utc::now().format("[%Y-%m-%d][%H:%M:%S]").write_to(&mut buffer).unwrap();
+
+        callback.finish(format_args!(
+            "{}[{}][{}] {}",
+            buffer,
+            record.target(),
+            record.level(),
+            message
+        ))
+    }
+
     let app = app
         .plugin(
             tauri_plugin_log::Builder::new()
+                .clear_targets()
+                .clear_format()
+                .target(Target::new(TargetKind::Stdout).format(colored_format))
+                .target(Target::new(TargetKind::LogDir { file_name: None }).format(plain_format))
+                .target(Target::new(TargetKind::Webview).format(plain_format))
                 .filter(|metadata| {
                     if metadata.target().starts_with("mofuchat_app_lib") {
                         metadata.level() <= log::Level::Debug
@@ -291,7 +329,6 @@ pub fn run() {
                 .max_file_size(256 * 1024)
                 .file_open_strategy(FileOpenStrategy::Rotate)
                 .rotation_strategy(RotationStrategy::KeepSome(5))
-                .target(tauri_plugin_log::Target::new(TargetKind::Webview))
                 .build(),
         )
         .plugin(tauri_plugin_os::init())

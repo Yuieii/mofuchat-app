@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useTheme } from "@/composables";
 import { ConfigStore } from "@/stores/config";
 import TimerText from "@/components/ui/widgets/TimerText.vue";
+import HStack from "./ui/view/HStack.vue";
 
 interface StreamState {
     id: string;
@@ -40,38 +41,37 @@ const textColor = computed(() => {
 </script>
 
 <template>
-
-    <div class="divide-x-1 border-[#0002] grid grid-cols-subgrid col-span-8 rounded-lg text-xs bg-white dark:bg-accent-800">
-        <div class="border-[#0002] flex flex-row items-center px-3 py-1 pl-5 gap-3">
+    <div class="divide-x-1 border-[#0002] *:border-[#0002] grid grid-cols-subgrid col-span-8 rounded-lg text-xs bg-white dark:bg-accent-800">
+        <HStack alignment="center" :spacing="3" class="px-3 py-1 pl-5">
             <!-- OnAir tag-->
             <span v-if="data.onAir" class="w-4 h-4 bg-red-500 rounded-full"></span>
-        </div>
-        <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
+        </HStack>
+        <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span :class="[textColor, 'grow']">{{ service.name }}</span>
-        </div>
-        <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
+        </HStack>
+        <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span :class="[textColor, 'grow', 'select-text']">{{ data.title || '-' }}</span>
-        </div>
-        <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
+        </HStack>
+        <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span :class="[textColor, 'grow']">{{ data.loggedInAs ?? "-" }}</span>
-        </div>
-        <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
+        </HStack>
+        <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span v-if="data.liveSince" :class="[textColor, 'grow']">
                 <TimerText :since-time="data.liveSince" />
             </span>
             <span v-else :class="[textColor, 'grow']">-</span>
-        </div>
-        <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
+        </HStack>
+        <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span :class="[textColor, 'grow']">{{ data.onAir ? data.viewerCount ?? '-' : '-' }}</span>
-        </div>
-        <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
+        </HStack>
+        <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span :class="[textColor, 'grow']">-</span>
-        </div>
-        <div class="border-[#0002] flex flex-row items-center px-3 py-1 gap-3">
+        </HStack>
+        <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span :class="[textColor, 'grow', 'flex', 'flex-col']">
                 <span v-if="data.followers">{{ $t("services.fields.followers") }} {{ $n(data.followers) }}</span>
             </span>
-        </div>
+        </HStack>
     </div>
 
 </template>

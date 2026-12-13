@@ -1,21 +1,28 @@
 import App from "@/pages/App.vue";
+import MainPage from "@/pages/MainPage.vue";
 import Settings from "@/pages/Settings.vue";
 import Logs from "@/pages/Logs.vue";
-import WidgetGallery from "./pages/WidgetGallery.vue";
-import { bootstrap } from "./bootstrap.ts";
 import Changelogs from "./pages/Changelogs.vue";
 
-const component = (() => {
-    switch (location.pathname) {
-        case "/settings.html":
-            return Settings;
-        case "/logs.html":
-            return Logs;
-        case "/changelogs.html":
-            return Changelogs;
-        default:
-            return App;
-    }
-})();
+import { ConfigStore } from "./stores/config.ts";
+import { createApp } from "vue";
+import plugins from "./plugins";
 
-await bootstrap(component);
+import { createRouter, createWebHistory } from "vue-router";
+
+const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+        { path: "/", name: "main", component: MainPage },
+        { path: "/settings", alias: ["/settings.html"], name: "settings", component: Settings },
+        { path: "/logs", alias: ["/logs.html"], name: "logs", component: Logs },
+        { path: "/changelogs", alias: ["/changelogs.html"], name: "changelogs", component: Changelogs },
+    ]
+});
+
+await ConfigStore.loadConfig();
+
+createApp(App)
+    .use(plugins)
+    .use(router)
+    .mount("#app");

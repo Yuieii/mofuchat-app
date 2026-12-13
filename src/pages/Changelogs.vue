@@ -15,6 +15,7 @@ const i18n = useI18n();
 
 watch(() => i18n.locale.value, () => { 
     Backend.window.setTitle(i18n.t("menu.main.changelogs"));
+    loadChangelogs();
 }, {
     immediate: true
 });
@@ -22,7 +23,7 @@ watch(() => i18n.locale.value, () => {
 const root = ref<Root | null>(null);
 const preRoot = ref<Root | null>(null);
 
-onMounted(async () => {
+function loadChangelogs() {
     const productNamePattern = /{{\s+PRODUCT_NAME\s+}}/g;
 
     (async () => {
@@ -50,7 +51,7 @@ onMounted(async () => {
             preRoot.value = Utils.parseMarkdown(text.replace(productNamePattern, PRODUCT_NAME));
         }
     })();
-})
+}
 </script>
 
 <style lang="scss">
@@ -67,7 +68,9 @@ onMounted(async () => {
         font-size: 14px;
         color: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
         background: var(--color-accent-subtle-bg-2);
-        width: 100vw;
+        width: 100%;
+        overflow-wrap: break-word;
+        min-width: 0;
         max-width: 650px;
         border-radius: calc(var(--spacing) * 3);
         margin-inline: calc(var(--spacing) * 5);
@@ -96,6 +99,9 @@ onMounted(async () => {
         ul {
             display: flex;
             flex-direction: column;
+            min-width: 0;
+            max-width: 100%;
+
             gap: calc(var(--spacing) * 0.5);
             list-style-type: disc;
             margin-left: calc(var(--spacing) * 4.5);
@@ -105,6 +111,10 @@ onMounted(async () => {
                 font-size: 90%;
                 opacity: 70%;
                 list-style: circle;
+            }
+
+            li {
+                position: relative;
             }
         }
 
@@ -122,17 +132,15 @@ onMounted(async () => {
 </style>
 
 <template>
-    <ContainerFrame>
-        <TitleBar :title="$t('menu.main.changelogs')" />
+    <TitleBar :title="$t('menu.main.changelogs')" />
 
-        <VStack lang="zh-Hant" alignment="center" :spacing="4" class="shrink! select-text py-5 overflow-auto text-accent-700 dark:text-accent-300">
-            <ChangelogRenderer v-if="root" :root />
+    <VStack lang="zh-Hant" alignment="center" :spacing="4" class="shrink! select-text py-5 overflow-auto text-accent-700 dark:text-accent-300 wrap-break-word">
+        <ChangelogRenderer v-if="root" :root />
 
-            <CollapsedPanel v-if="preRoot" label="釋出前更新記錄" class="pre-beta-panel">
-                <VStack :spacing="4" class="py-4">
-                    <ChangelogRenderer :root="preRoot" />
-                </VStack>
-            </CollapsedPanel>
-        </VStack>
-    </ContainerFrame>
+        <CollapsedPanel v-if="preRoot" label="釋出前更新記錄" class="pre-beta-panel">
+            <VStack :spacing="4" class="py-4">
+                <ChangelogRenderer :root="preRoot" />
+            </VStack>
+        </CollapsedPanel>
+    </VStack>
 </template>

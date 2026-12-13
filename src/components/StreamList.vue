@@ -4,6 +4,8 @@ import StreamItem from "@/components/StreamItem.vue";
 import { useTheme } from "@/composables";
 import { useMofuAppEvents } from "@/stores/events";
 import { ConfigStore } from "@/stores/config.ts";
+import HStack from "./ui/view/HStack.vue";
+import VStack from "./ui/view/VStack.vue";
 
 const { isLight, theme, isAccentTheme } = useTheme();
 
@@ -102,17 +104,17 @@ eventBus.on("streamInfoInvalidate", event => {
 
 <template>
 
-    <div class="flex flex-col max-h-full min-h-0 overflow-y-auto overscroll-contain">
+    <VStack class="shrink! max-h-full min-h-0 overflow-y-auto overscroll-contain">
         <div class="grid grid-cols-[repeat(2,auto)_repeat(1,minmax(auto,100vw))_repeat(5,auto)]">
-            <div class="divide-x-1 grid grid-cols-subgrid col-span-8 sticky top-0 backdrop-blur-xl z-1 border-b-1 text-xs bg-[#fff3] border-b-[#0003] dark:bg-accent-600 dark:bg-accent-alpha-60 dark:border-b-[#fff3]">
-                <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">OnAir</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.name") }}</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.title") }}</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.loginState") }}</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.liveDuration") }}</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.viewersCount") }}</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.totalViewersCount") }}</div>
-                <div class="border-[#0001] flex flex-row justify-center items-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("general.others") }}</div>
+            <div class="divide-x-1 *:border-[#0001] grid grid-cols-subgrid col-span-8 sticky top-0 backdrop-blur-xl z-1 border-b-1 text-xs bg-[#fff3] border-b-[#0003] dark:bg-accent-600 dark:bg-accent-alpha-60 dark:border-b-[#fff3]">
+                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">OnAir</HStack>
+                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.name") }}</HStack>
+                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.title") }}</HStack>
+                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.loginState") }}</HStack>
+                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.liveDuration") }}</HStack>
+                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.viewersCount") }}</HStack>
+                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.totalViewersCount") }}</HStack>
+                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("general.others") }}</HStack>
             </div>
 
             <div class="grid grid-cols-subgrid col-span-8 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-750 dark:bg-accent-alpha-60">
@@ -122,5 +124,5 @@ eventBus.on("streamInfoInvalidate", event => {
             </div>
 
         </div>
-    </div>
+    </VStack>
 </template>

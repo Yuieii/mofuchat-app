@@ -345,6 +345,8 @@ function handlePickerMouseOut(event: MouseEvent) {
 function handlePickerMouseDown(event: MouseEvent) {
     const outer = preview.value;
     if (isNull(outer)) return undefined;
+    
+    setCurrentColorMode("hsv");
 
     const rect = outer.getBoundingClientRect();
 
@@ -373,6 +375,8 @@ function handleHuePickerMouseOut(event: MouseEvent) {
 function handleHuePickerMouseDown(event: MouseEvent) {
     const outer = preview.value;
     if (isNull(outer)) return undefined;
+
+    setCurrentColorMode("hsv");
 
     const rect = outer.getBoundingClientRect();
 

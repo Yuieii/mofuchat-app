@@ -291,277 +291,275 @@ async function importCommentsDatabaseFromOneComme() {
 </style>
 
 <template>
-    <ContainerFrame>
-        <TitleBar>
-            <template #left>
-                <div data-tauri-drag-region class="absolute left-0 top-0 w-screen h-full">
-                    <div data-tauri-drag-region class="@container-[inline-size] flex flex-row h-full mx-auto" :class="maxWSize">
-                        <div data-tauri-drag-region class="border-r-1 border-accent-500 w-[33cqi] h-full"></div>
+    <TitleBar>
+        <template #left>
+            <div data-tauri-drag-region class="absolute left-0 top-0 w-screen h-full">
+                <div data-tauri-drag-region class="@container-[inline-size] flex flex-row h-full mx-auto" :class="maxWSize">
+                    <div data-tauri-drag-region class="border-r-1 border-accent-500 w-[33cqi] h-full"></div>
+                </div>
+            </div>
+        </template>
+        
+        <div class="shrink-0 font-black">
+            <div class="@container-[inline-size] flex flex-row w-screen mx-auto" :class="maxWSize">
+                <div data-tauri-drag-region class="flex flex-row px-3 pb-2 items-stretch w-[33cqi] border-r-1 border-accent-500">
+                    <div class="flex flex-row gap-2">
+                        <h1 class="text-2xl px-3">{{ $t("general.settings") }}</h1>
                     </div>
                 </div>
-            </template>
-            
-            <div class="shrink-0 font-black">
-                <div class="@container-[inline-size] flex flex-row w-screen mx-auto" :class="maxWSize">
-                    <div data-tauri-drag-region class="flex flex-row px-3 pb-2 items-stretch w-[33cqi] border-r-1 border-accent-500">
-                        <div class="flex flex-row gap-2">
-                            <h1 class="text-2xl px-3">{{ $t("general.settings") }}</h1>
-                        </div>
-                    </div>
 
-                    <div data-tauri-drag-region class="grow flex flex-row px-3 pb-2">
-                        <div class="flex flex-row gap-2">
-                            <h1 class="text-2xl px-3">{{ $t(`settings.categories.${tabs[tabIndex].translationKey}`) }}</h1>
-                        </div>
+                <div data-tauri-drag-region class="grow flex flex-row px-3 pb-2">
+                    <div class="flex flex-row gap-2">
+                        <h1 class="text-2xl px-3">{{ $t(`settings.categories.${tabs[tabIndex].translationKey}`) }}</h1>
                     </div>
                 </div>
             </div>
-        </TitleBar>
+        </div>
+    </TitleBar>
 
-        <HStack grow class="shrink! @container-[inline-size] w-full basis-full min-h-0 min-w-0 mx-auto" :class="maxWSize">
-            <!-- MARK: Tab sidebar -->
-            <VStack class="h-full max-h-full overflow-x-hidden overflow-y-auto w-[33cqi] border-r-1 border-[#0002]">
-                <VStack class="gap-1 p-3">
-                    <template v-for="(tab, index) in tabs" :key="index">
-                        <div :class="index == tabIndex ? activeTabClasses : inactiveTabClasses" @click="tabIndex = index">
-                            {{ $t(`settings.categories.${tabs[index].translationKey}`) }}
-                        </div>
-                    </template>
-                </VStack>
+    <HStack grow class="shrink! @container-[inline-size] w-full basis-full min-h-0 min-w-0 mx-auto" :class="maxWSize">
+        <!-- MARK: Tab sidebar -->
+        <VStack class="h-full max-h-full overflow-x-hidden overflow-y-auto w-[33cqi] border-r-1 border-[#0002]">
+            <VStack class="gap-1 p-3">
+                <template v-for="(tab, index) in tabs" :key="index">
+                    <div :class="index == tabIndex ? activeTabClasses : inactiveTabClasses" @click="tabIndex = index">
+                        {{ $t(`settings.categories.${tabs[index].translationKey}`) }}
+                    </div>
+                </template>
             </VStack>
+        </VStack>
 
-            <!-- MARK: Tab content -->
-            <VStack grow class="shrink! relative h-full max-h-full overflow-x-hidden overflow-y-auto">
-                <TransitionGroup name="tab-content">
-                    <!-- MARK: Tab: Speech -->
-                    <SettingsPage v-if="tabKey === 'speech'" key="speech">
-                        <SpeechSettings />
+        <!-- MARK: Tab content -->
+        <VStack grow class="shrink! relative h-full max-h-full overflow-x-hidden overflow-y-auto">
+            <TransitionGroup name="tab-content">
+                <!-- MARK: Tab: Speech -->
+                <SettingsPage v-if="tabKey === 'speech'" key="speech">
+                    <SpeechSettings />
+                </SettingsPage>
+                
+                <!-- MARK: Tab: Sites -->
+                <KeepAlive key="site">
+                    <SettingsPage v-if="tabKey === 'site'">
+                        <SiteSettings />
                     </SettingsPage>
-                    
-                    <!-- MARK: Tab: Sites -->
-                    <KeepAlive key="site">
-                        <SettingsPage v-if="tabKey === 'site'">
-                            <SiteSettings />
-                        </SettingsPage>
-                    </KeepAlive>
+                </KeepAlive>
 
-                    <!-- MARK: Tab: Comments -->
-                    <SettingsPage v-if="tabKey === 'comments'" key="comments">
-                        <SettingsGroup>
-                            <SettingsItem label="記錄時使用暱稱">
-                                <Switch />
-                            </SettingsItem>
-                            <SettingsItem label="將指定字元開頭的留言註冊為暱稱">
-                                <Switch />
-                            </SettingsItem>
-                            <SettingsItem label="輸出免費禮物">
-                                <Switch />
-                            </SettingsItem>
-                            <SettingsItem label="替換使用者頭像">
-                                <Switch />
-                            </SettingsItem>
-                            <SettingsItem label="在應用程式中顯示使用者頭像">
-                                <Switch :disabled="true" />
-                            </SettingsItem>
-                        </SettingsGroup>
-                    </SettingsPage>
-                    
-                    <!-- MARK: Tab: UI -->
-                    <SettingsPage v-if="tabKey === 'ui'" key="ui">
-                        <SettingsGroup :label="$t('settings.ui.settingGroups.theme.heading')" :footer="$t('settings.ui.settingGroups.theme.footer')">
-                            <SettingsItem :label="$t('settings.ui.mofuTheme')">
-                                <AppSelect.Root v-model="themeConfig" :mandatory="true" :multiple="false">
-                                    <AppSelect.Activator class="mr-5 min-w-0">
-                                        <AppSelect.Value v-slot="{ selectedValue }">
-                                            <HStack alignment="center" :spacing="1">
-                                                {{ $t(`settings.ui.mofuThemes.${(selectedValue as ThemeDefinition).id}`) }}
-                                                <Badge v-if="(selectedValue as ThemeDefinition).criteria" class="-my-1">限時</Badge>
-                                            </HStack>
-                                        </AppSelect.Value>
-                                        <AppSelect.Placeholder />
-                                        <AppSelect.Cue />
-                                    </AppSelect.Activator>
-
-                                    <AppSelect.Content>
-                                        <AppSelect.Item v-for="theme in themes" :key="theme.id" :value="theme">
-                                            <HStack alignment="center" :spacing="1">
-                                                {{ $t(`settings.ui.mofuThemes.${theme.id}`) }}
-                                                <Badge v-if="theme.criteria" class="-my-1">限時</Badge>
-                                            </HStack>
-                                        </AppSelect.Item>
-                                    </AppSelect.Content>
-                                </AppSelect.Root>
-                            </SettingsItem>
-
-                            <SettingsItem>
-                                <template #label>
-                                    <span>{{ $t("settings.ui.darkMode") }}</span>
-                                    <ExperimentalBadge />
-                                </template>
-                                <Switch v-model="darkMode" class="mr-5" />
-                            </SettingsItem>
-
-                            <SettingsItem v-if="isAccentTheme" :label="$t('settings.ui.accentColor')">
-                                <div class="flex flex-row gap-2 mr-5">
-                                    <div v-for="color in colors"
-                                        class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
-                                        :class="color.hue == accentProfile.hue && color.saturation == accentProfile.saturation ? 'outline-4' : ''"
-                                        :style="{ '--mofu-accent-color-h': `${color.hue}deg`, '--mofu-accent-color-s': `${color.saturation}%` }"
-                                        @click="applyAccent(color)">
-                                    </div>
-                                </div>
-                            </SettingsItem>
-                        </SettingsGroup>
-
-                        <SettingsGroup>
-                            <SettingsItem :label="$t('settings.ui.mofuWindowStyle')">
-                                <AppSelect.Root v-model="visualStyle" :mandatory="true" :multiple="false">
-                                    <AppSelect.Activator class="grow mr-5">
-                                        <AppSelect.Value v-slot="{ selectedValue }">
-                                            {{ $t(`settings.ui.mofuWindowStyles.${(selectedValue as VisualStyle).id}`) }}
-                                        </AppSelect.Value>
-                                        <AppSelect.Placeholder />
-                                        <AppSelect.Cue />
-                                    </AppSelect.Activator>
-
-                                    <AppSelect.Content>
-                                        <template v-for="visual in visualStyles" :key="visual.id">
-                                            <AppSelect.Item :value="visual">
-                                                {{ $t(`settings.ui.mofuWindowStyles.${visual.id}`) }}
-                                            </AppSelect.Item>
-                                        </template>
-                                    </AppSelect.Content>
-                                </AppSelect.Root>
-                            </SettingsItem>
-                        </SettingsGroup>
-                    </SettingsPage>
-
-                    <!-- MARK: Tab: Others -->
-                    <SettingsPage v-if="tabKey === 'others'" key="others">
-                        <SettingsGroup>
-                            <SettingsItem :label="$t('settings.others.language')">
-                                <AppSelect.Root v-model="languageConfig" :mandatory="true" :multiple="false">
-                                    <AppSelect.Activator class="grow mr-5">
-                                        <AppSelect.Value v-slot="{ selectedValue }">
-                                                {{ `${$te("language.name", selectedValue as string) ? $t("language.name", 0, { locale: selectedValue as string }) : selectedValue as string}` }}
-                                        </AppSelect.Value>
-                                        <AppSelect.Placeholder />
-                                        <AppSelect.Cue />
-                                    </AppSelect.Activator>
-
-                                    <AppSelect.Content>
-                                        <template v-for="lang in $i18n.availableLocales" :key="lang">
-                                            <AppSelect.Item :value="lang" :lang="lang">
-                                                {{ `${$te("language.name", lang) ? $t("language.name", 0, { locale: lang }) : lang}` }}
-                                            </AppSelect.Item>
-                                        </template>
-                                    </AppSelect.Content>
-                                </AppSelect.Root>
-                            </SettingsItem>
-                        </SettingsGroup>
-
-                        <VStack alignment="leading" class="px-1" :spacing="2">
-                            <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
-                                @click="landingImportDialogOpen = true">匯入 OneComme 設定</button>
-                            <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
-                                @click="landingImportTemplatesDialogOpen = true">匯入 OneComme 模板</button>
-                            <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
-                                @click="landingImportCommentsDatabaseDialogOpen = true">匯入 OneComme 留言記錄</button>
-                        </VStack>
-
-                        <AppAlertDialog.Root v-model="landingImportDialogOpen">
-                            <AppAlertDialog.Content>
-                                <AppAlertDialog.SubContent>
-                                    <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand class="pb-3 pt-1" />
-                                        <p>{{ $t("dialogs.importOneCommeConfig.line1", [PRODUCT_NAME]) }}</p>
-                                        <p>{{ $t("dialogs.importOneCommeConfig.line2", [PRODUCT_NAME]) }}</p>
-                                    </AppAlertDialog.Description>
-                                </AppAlertDialog.SubContent>
-                                <AppAlertDialog.ActionBar>
-                                    <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
-                                    <AppAlertDialog.Action @click="importFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
-                                </AppAlertDialog.ActionBar>
-                            </AppAlertDialog.Content>
-                        </AppAlertDialog.Root>
-
-                        <AppAlertDialog.Root v-model="landingImportTemplatesDialogOpen">
-                            <AppAlertDialog.Content>
-                                <AppAlertDialog.SubContent>
-                                    <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand class="pb-3 pt-1" />
-                                        <p>{{ $t("dialogs.importOneCommeTemplates.line1", [PRODUCT_NAME]) }}</p>
-                                        <p>{{ $t("dialogs.importOneCommeTemplates.line2", [PRODUCT_NAME]) }}</p>
-                                    </AppAlertDialog.Description>
-                                </AppAlertDialog.SubContent>
-                                <AppAlertDialog.ActionBar>
-                                    <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
-                                    <AppAlertDialog.Action @click="importTemplatesFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
-                                </AppAlertDialog.ActionBar>
-                            </AppAlertDialog.Content>
-                        </AppAlertDialog.Root>
-
-                        <AppAlertDialog.Root v-model="landingImportCommentsDatabaseDialogOpen">
-                            <AppAlertDialog.Content>
-                                <AppAlertDialog.SubContent>
-                                    <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand class="pb-3 pt-1" />
-                                        <p>{{ $t("dialogs.importOneCommeCommentsDatabase.line1", [PRODUCT_NAME]) }}</p>
-                                        <p>{{ $t("dialogs.importOneCommeCommentsDatabase.line2", [PRODUCT_NAME]) }}</p>
-                                    </AppAlertDialog.Description>
-                                </AppAlertDialog.SubContent>
-                                <AppAlertDialog.ActionBar>
-                                    <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
-                                    <AppAlertDialog.Action @click="importCommentsDatabaseFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
-                                </AppAlertDialog.ActionBar>
-                            </AppAlertDialog.Content>
-                        </AppAlertDialog.Root>
-
-                        <AppAlertDialog.Root v-model="landingImportInProgressDialogOpen">
-                            <AppAlertDialog.Content>
-                                <AppAlertDialog.SubContent>
-                                    <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand class="pb-3 pt-1" />
-                                        <HStack alignment="center" :spacing="2">
-                                            <FontAwesome.CircleNotch class="w-9 animate-spin" />
-                                            <p>{{ $t("dialogs.importOneCommeConfig.inProgress") }}</p>
+                <!-- MARK: Tab: Comments -->
+                <SettingsPage v-if="tabKey === 'comments'" key="comments">
+                    <SettingsGroup>
+                        <SettingsItem label="記錄時使用暱稱">
+                            <Switch />
+                        </SettingsItem>
+                        <SettingsItem label="將指定字元開頭的留言註冊為暱稱">
+                            <Switch />
+                        </SettingsItem>
+                        <SettingsItem label="輸出免費禮物">
+                            <Switch />
+                        </SettingsItem>
+                        <SettingsItem label="替換使用者頭像">
+                            <Switch />
+                        </SettingsItem>
+                        <SettingsItem label="在應用程式中顯示使用者頭像">
+                            <Switch :disabled="true" />
+                        </SettingsItem>
+                    </SettingsGroup>
+                </SettingsPage>
+                
+                <!-- MARK: Tab: UI -->
+                <SettingsPage v-if="tabKey === 'ui'" key="ui">
+                    <SettingsGroup :label="$t('settings.ui.settingGroups.theme.heading')" :footer="$t('settings.ui.settingGroups.theme.footer')">
+                        <SettingsItem :label="$t('settings.ui.mofuTheme')">
+                            <AppSelect.Root v-model="themeConfig" :mandatory="true" :multiple="false">
+                                <AppSelect.Activator class="mr-5 min-w-0">
+                                    <AppSelect.Value v-slot="{ selectedValue }">
+                                        <HStack alignment="center" :spacing="1">
+                                            {{ $t(`settings.ui.mofuThemes.${(selectedValue as ThemeDefinition).id}`) }}
+                                            <Badge v-if="(selectedValue as ThemeDefinition).criteria" class="-my-1">限時</Badge>
                                         </HStack>
-                                    </AppAlertDialog.Description>
-                                </AppAlertDialog.SubContent>
-                            </AppAlertDialog.Content>
-                        </AppAlertDialog.Root>
+                                    </AppSelect.Value>
+                                    <AppSelect.Placeholder />
+                                    <AppSelect.Cue />
+                                </AppSelect.Activator>
 
-                        <AppAlertDialog.Root v-model="landingStep2DialogOpen">
-                            <AppAlertDialog.Content>
-                                <AppAlertDialog.SubContent>
-                                    <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand class="pb-3 pt-1" />
-                                        <p>{{ $t("dialogs.importOneCommeConfig.completed") }}</p>
-                                    </AppAlertDialog.Description>
-                                </AppAlertDialog.SubContent>
-                                <AppAlertDialog.ActionBar>
-                                    <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
-                                </AppAlertDialog.ActionBar>
-                            </AppAlertDialog.Content>
-                        </AppAlertDialog.Root>
+                                <AppSelect.Content>
+                                    <AppSelect.Item v-for="theme in themes" :key="theme.id" :value="theme">
+                                        <HStack alignment="center" :spacing="1">
+                                            {{ $t(`settings.ui.mofuThemes.${theme.id}`) }}
+                                            <Badge v-if="theme.criteria" class="-my-1">限時</Badge>
+                                        </HStack>
+                                    </AppSelect.Item>
+                                </AppSelect.Content>
+                            </AppSelect.Root>
+                        </SettingsItem>
 
-                        <AppAlertDialog.Root v-model="importErrorDialogOpen">
-                            <AppAlertDialog.Content>
-                                <AppAlertDialog.SubContent>
-                                    <AppAlertDialog.Description class="px-2">
-                                        <MofuChatBrand class="pb-3 pt-1" />
-                                        <p>{{ $t("dialogs.importOneCommeConfig.errored") }}</p>
-                                        <p>{{ importErrorMessage }}</p>
-                                    </AppAlertDialog.Description>
-                                </AppAlertDialog.SubContent>
-                                <AppAlertDialog.ActionBar>
-                                    <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
-                                </AppAlertDialog.ActionBar>
-                            </AppAlertDialog.Content>
-                        </AppAlertDialog.Root>
-                    </SettingsPage>
-                </TransitionGroup>
-            </VStack>
-        </HStack>
-    </ContainerFrame>
+                        <SettingsItem>
+                            <template #label>
+                                <span>{{ $t("settings.ui.darkMode") }}</span>
+                                <ExperimentalBadge />
+                            </template>
+                            <Switch v-model="darkMode" class="mr-5" />
+                        </SettingsItem>
+
+                        <SettingsItem v-if="isAccentTheme" :label="$t('settings.ui.accentColor')">
+                            <div class="flex flex-row gap-2 mr-5">
+                                <div v-for="color in colors"
+                                    class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
+                                    :class="color.hue == accentProfile.hue && color.saturation == accentProfile.saturation ? 'outline-4' : ''"
+                                    :style="{ '--mofu-accent-color-h': `${color.hue}deg`, '--mofu-accent-color-s': `${color.saturation}%` }"
+                                    @click="applyAccent(color)">
+                                </div>
+                            </div>
+                        </SettingsItem>
+                    </SettingsGroup>
+
+                    <SettingsGroup>
+                        <SettingsItem :label="$t('settings.ui.mofuWindowStyle')">
+                            <AppSelect.Root v-model="visualStyle" :mandatory="true" :multiple="false">
+                                <AppSelect.Activator class="grow mr-5">
+                                    <AppSelect.Value v-slot="{ selectedValue }">
+                                        {{ $t(`settings.ui.mofuWindowStyles.${(selectedValue as VisualStyle).id}`) }}
+                                    </AppSelect.Value>
+                                    <AppSelect.Placeholder />
+                                    <AppSelect.Cue />
+                                </AppSelect.Activator>
+
+                                <AppSelect.Content>
+                                    <template v-for="visual in visualStyles" :key="visual.id">
+                                        <AppSelect.Item :value="visual">
+                                            {{ $t(`settings.ui.mofuWindowStyles.${visual.id}`) }}
+                                        </AppSelect.Item>
+                                    </template>
+                                </AppSelect.Content>
+                            </AppSelect.Root>
+                        </SettingsItem>
+                    </SettingsGroup>
+                </SettingsPage>
+
+                <!-- MARK: Tab: Others -->
+                <SettingsPage v-if="tabKey === 'others'" key="others">
+                    <SettingsGroup>
+                        <SettingsItem :label="$t('settings.others.language')">
+                            <AppSelect.Root v-model="languageConfig" :mandatory="true" :multiple="false">
+                                <AppSelect.Activator class="grow mr-5">
+                                    <AppSelect.Value v-slot="{ selectedValue }">
+                                            {{ `${$te("language.name", selectedValue as string) ? $t("language.name", 0, { locale: selectedValue as string }) : selectedValue as string}` }}
+                                    </AppSelect.Value>
+                                    <AppSelect.Placeholder />
+                                    <AppSelect.Cue />
+                                </AppSelect.Activator>
+
+                                <AppSelect.Content>
+                                    <template v-for="lang in $i18n.availableLocales" :key="lang">
+                                        <AppSelect.Item :value="lang" :lang="lang">
+                                            {{ `${$te("language.name", lang) ? $t("language.name", 0, { locale: lang }) : lang}` }}
+                                        </AppSelect.Item>
+                                    </template>
+                                </AppSelect.Content>
+                            </AppSelect.Root>
+                        </SettingsItem>
+                    </SettingsGroup>
+
+                    <VStack alignment="leading" class="px-1" :spacing="2">
+                        <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
+                            @click="landingImportDialogOpen = true">匯入 OneComme 設定</button>
+                        <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
+                            @click="landingImportTemplatesDialogOpen = true">匯入 OneComme 模板</button>
+                        <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
+                            @click="landingImportCommentsDatabaseDialogOpen = true">匯入 OneComme 留言記錄</button>
+                    </VStack>
+
+                    <AppAlertDialog.Root v-model="landingImportDialogOpen">
+                        <AppAlertDialog.Content>
+                            <AppAlertDialog.SubContent>
+                                <AppAlertDialog.Description class="px-2">
+                                    <MofuChatBrand class="pb-3 pt-1" />
+                                    <p>{{ $t("dialogs.importOneCommeConfig.line1", [PRODUCT_NAME]) }}</p>
+                                    <p>{{ $t("dialogs.importOneCommeConfig.line2", [PRODUCT_NAME]) }}</p>
+                                </AppAlertDialog.Description>
+                            </AppAlertDialog.SubContent>
+                            <AppAlertDialog.ActionBar>
+                                <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                                <AppAlertDialog.Action @click="importFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
+                            </AppAlertDialog.ActionBar>
+                        </AppAlertDialog.Content>
+                    </AppAlertDialog.Root>
+
+                    <AppAlertDialog.Root v-model="landingImportTemplatesDialogOpen">
+                        <AppAlertDialog.Content>
+                            <AppAlertDialog.SubContent>
+                                <AppAlertDialog.Description class="px-2">
+                                    <MofuChatBrand class="pb-3 pt-1" />
+                                    <p>{{ $t("dialogs.importOneCommeTemplates.line1", [PRODUCT_NAME]) }}</p>
+                                    <p>{{ $t("dialogs.importOneCommeTemplates.line2", [PRODUCT_NAME]) }}</p>
+                                </AppAlertDialog.Description>
+                            </AppAlertDialog.SubContent>
+                            <AppAlertDialog.ActionBar>
+                                <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                                <AppAlertDialog.Action @click="importTemplatesFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
+                            </AppAlertDialog.ActionBar>
+                        </AppAlertDialog.Content>
+                    </AppAlertDialog.Root>
+
+                    <AppAlertDialog.Root v-model="landingImportCommentsDatabaseDialogOpen">
+                        <AppAlertDialog.Content>
+                            <AppAlertDialog.SubContent>
+                                <AppAlertDialog.Description class="px-2">
+                                    <MofuChatBrand class="pb-3 pt-1" />
+                                    <p>{{ $t("dialogs.importOneCommeCommentsDatabase.line1", [PRODUCT_NAME]) }}</p>
+                                    <p>{{ $t("dialogs.importOneCommeCommentsDatabase.line2", [PRODUCT_NAME]) }}</p>
+                                </AppAlertDialog.Description>
+                            </AppAlertDialog.SubContent>
+                            <AppAlertDialog.ActionBar>
+                                <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                                <AppAlertDialog.Action @click="importCommentsDatabaseFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
+                            </AppAlertDialog.ActionBar>
+                        </AppAlertDialog.Content>
+                    </AppAlertDialog.Root>
+
+                    <AppAlertDialog.Root v-model="landingImportInProgressDialogOpen">
+                        <AppAlertDialog.Content>
+                            <AppAlertDialog.SubContent>
+                                <AppAlertDialog.Description class="px-2">
+                                    <MofuChatBrand class="pb-3 pt-1" />
+                                    <HStack alignment="center" :spacing="2">
+                                        <FontAwesome.CircleNotch class="w-9 animate-spin" />
+                                        <p>{{ $t("dialogs.importOneCommeConfig.inProgress") }}</p>
+                                    </HStack>
+                                </AppAlertDialog.Description>
+                            </AppAlertDialog.SubContent>
+                        </AppAlertDialog.Content>
+                    </AppAlertDialog.Root>
+
+                    <AppAlertDialog.Root v-model="landingStep2DialogOpen">
+                        <AppAlertDialog.Content>
+                            <AppAlertDialog.SubContent>
+                                <AppAlertDialog.Description class="px-2">
+                                    <MofuChatBrand class="pb-3 pt-1" />
+                                    <p>{{ $t("dialogs.importOneCommeConfig.completed") }}</p>
+                                </AppAlertDialog.Description>
+                            </AppAlertDialog.SubContent>
+                            <AppAlertDialog.ActionBar>
+                                <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+                            </AppAlertDialog.ActionBar>
+                        </AppAlertDialog.Content>
+                    </AppAlertDialog.Root>
+
+                    <AppAlertDialog.Root v-model="importErrorDialogOpen">
+                        <AppAlertDialog.Content>
+                            <AppAlertDialog.SubContent>
+                                <AppAlertDialog.Description class="px-2">
+                                    <MofuChatBrand class="pb-3 pt-1" />
+                                    <p>{{ $t("dialogs.importOneCommeConfig.errored") }}</p>
+                                    <p>{{ importErrorMessage }}</p>
+                                </AppAlertDialog.Description>
+                            </AppAlertDialog.SubContent>
+                            <AppAlertDialog.ActionBar>
+                                <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+                            </AppAlertDialog.ActionBar>
+                        </AppAlertDialog.Content>
+                    </AppAlertDialog.Root>
+                </SettingsPage>
+            </TransitionGroup>
+        </VStack>
+    </HStack>
 </template>

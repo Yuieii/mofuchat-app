@@ -11,6 +11,7 @@ import { ConfigStore } from "@/stores/config";
 import { AppAlertDialog } from "@/components/ui/dialog/index.ts";
 import { useDebouncedComputed, useTheme } from "@/composables/index.ts";
 import { Backend, Commands } from "@/backend";
+import HStack from "./ui/view/HStack.vue";
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };
@@ -31,7 +32,7 @@ const ticket = dnd.draggables.register({
 const deleteConfirmShown = ref(false);
 
 function getClasses() {
-    const defaults = "divide-x-1 border-[#0002] bg-white dark:bg-accent-800 grid grid-cols-subgrid col-span-7 rounded-lg".split(" ");
+    const defaults = "divide-x-1 border-[#0002] *:border-[#0002] bg-white dark:bg-accent-800 grid grid-cols-subgrid col-span-7 rounded-lg".split(" ");
 
     if (ticket.isDragging.value) {
         defaults.push("opacity-50");
@@ -184,7 +185,7 @@ onBeforeUnmount(() => ticket.unregister());
 
 <template>
     <div v-if="!toBeDeleted" :class="getClasses()">
-        <div class="border-[#0002] flex flex-row items-center px-3 pl-5 gap-3">
+        <HStack alignment="center" :spacing="3" class="px-3 pl-5">
             <span ref="el" class="px-1"><FontAwesome.GripVertical class="fill-accent-300 h-4" /></span>
             <AppPopover.Root>
                 <AppPopover.Activator class="inline-flex group outline-none">
@@ -198,28 +199,28 @@ onBeforeUnmount(() => ticket.unregister());
 
             <!-- Service name. -->
             <input :class="[textColor, 'grow', 'outline-none']" v-model="serviceName" />
-        </div>
-        <div class="border-[#0002] flex flex-row justify-stretch items-stretch">
+        </HStack>
+        <HStack class="justify-stretch">
             <!-- Service URL. -->
             <input class="disabled:opacity-50 disabled:cursor-not-allowed grow px-3 transition" 
                 :class="urlSupported ? textColor + ' outline-none' : 'text-red-500 outline outline-red-500'"
                 v-model="serviceUrl" 
                 :disabled="item.enabled" />
-        </div>
-        <div class="border-[#0002] grid grid-cols-subgrid col-span-5">
-            <div class="flex flex-row justify-center items-center px-3">
+        </HStack>
+        <div class="grid grid-cols-subgrid col-span-5">
+            <HStack alignment="center" class="justify-center px-3">
                 <Switch v-model="serviceSpeech" />
-            </div>
-            <!-- <div class="flex flex-row justify-center items-center px-3">
+            </HStack>
+            <!-- <HStack alignment="center" class="justify-center px-3">
                 <Switch />
-            </div> -->
-            <div class="flex flex-row justify-center items-center px-3">
+            </HStack> -->
+            <HStack alignment="center" class="justify-center px-3">
                 <Switch v-model="serviceExport" />
-            </div>
-            <div class="flex flex-row justify-center items-center px-3">
+            </HStack>
+            <HStack alignment="center" class="justify-center px-3">
                 <Switch :disabled="!urlSupported || urlSupportedChecking || (serviceUrl != item.url)" v-model="serviceEnabled" />
-            </div>
-            <div class="flex flex-row justify-center items-center gap-3 px-3">
+            </HStack>
+            <HStack alignment="center" :spacing="3" class="justify-center px-3">
                 <!-- <Button disabled>
                   <FontAwesome.Comments class="h-4 fill-white" />
                 </Button> -->
@@ -251,7 +252,7 @@ onBeforeUnmount(() => ticket.unregister());
                         </AppAlertDialog.ActionBar>
                     </AppAlertDialog.Content>
                 </AppAlertDialog.Root>
-            </div>
+            </HStack>
         </div>
     </div>
 

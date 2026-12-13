@@ -15,6 +15,7 @@ import NotificationRenderer from "../comments/NotificationRenderer.vue";
 import { AppAlertDialog } from "../ui/dialog/index.ts";
 import I18n from "../i18n.ts";
 import Image from "../ui/widgets/Image.vue";
+import { ref } from "vue";
 
 const { t } = useI18n();
 
@@ -56,8 +57,18 @@ function filterEvent<E extends MofuEvent, K extends keyof MofuEventTypeLookup>(e
     return event.event === type;
 }
 
+const removeCommentDialogOpen = ref(false);
+
 function removeComment() {
     Commands.deleteComment(comment.data.id);
+}
+
+function removeCommentConfirm(event: PointerEvent) {
+    if (event.getModifierState("Shift")) {
+        removeComment();
+    } else {
+        removeCommentDialogOpen.value = true;
+    }
 }
 
 function getRepliedComment() {
@@ -143,7 +154,7 @@ function getProcessedComment(comment: MofuComment) {
             <div class="z-2 shrink-0 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-700 dark:bg-accent-alpha-70 rounded-l-lg rounded-xl items-stretch border-1 border-accent-200 dark:border-accent-600 overflow-hidden backdrop-saturate-200">
                 <div class="shrink-0 w-1.5" :style="{ background: serviceCssColor() }"></div>
 
-                <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2">
+                <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0">
                     <div class="shrink-0 py-1">
                         <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
                     </div>
@@ -173,12 +184,12 @@ function getProcessedComment(comment: MofuComment) {
                                         </AppAlertDialog.Title>
                                         <AppAlertDialog.Description>
                                             <VStack alignment="leading" :spacing="3">
-                                                <HStack alignment="top" class="divide-x-1">
-                                                    <VStack class="pr-3 not-first:pl-3 border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                                                <HStack alignment="top" class="divide-x-1 *:border-accent-500 *:border-accent-alpha-30">
+                                                    <VStack class="pr-3 not-first:pl-3" alignment="leading" :spacing="1">
                                                         <span>使用者ID</span>
                                                         <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ comment.data.userId }}</span>
                                                     </VStack>
-                                                    <VStack class="pr-3 not-first:pl-3 border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                                                    <VStack class="pr-3 not-first:pl-3" alignment="leading" :spacing="1">
                                                         <span>服務</span>
                                                         <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ comment.service }}</span>
                                                     </VStack>
@@ -216,20 +227,22 @@ function getProcessedComment(comment: MofuComment) {
                         </HStack>
 
                         <VStack :spacing="1" class="min-w-0">
-                            <I18n keypath="events.comments.sharedChat.source" :tag="HStack" alignment="center" :spacing="1" 
-                                class="overflow-clip shrink! self-start mb-1 px-3 py-1.5 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none! text-xs" 
-                                v-if="markSharedChatComment && comment.service === 'twitch' && comment.data.sourceRoom" 
-                                v-for="sourceRoom in [comment.data.sourceRoom].filter(r => !r.isOwn)">
-                                <HStack alignment="center" :spacing="1">
-                                    <div class="shrink-0">
-                                        <Image width="calc(var(--spacing) * 5)" :src="sourceRoom.profileImage" class="aspect-square rounded-full" alt="" />
-                                    </div>
-                                    <HStack alignment="baseline" :spacing="1">
-                                        <span class="shrink-0 select-text">{{ sourceRoom.name }}</span>
-                                        <span class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ sourceRoom.login }}</span>
+                            <HStack>
+                                <I18n keypath="events.comments.sharedChat.source" :tag="HStack" alignment="center" :spacing="1" 
+                                    class="overflow-clip self-start mb-1 px-3 py-1.5 rounded-lg bg-accent-400 bg-accent-alpha-20 dark:bg-accent-200 dark:bg-accent-alpha-20 min-w-0 select-none! text-xs" 
+                                    v-if="markSharedChatComment && comment.service === 'twitch' && comment.data.sourceRoom" 
+                                    v-for="sourceRoom in [comment.data.sourceRoom].filter(r => !r.isOwn)">
+                                    <HStack alignment="center" :spacing="1">
+                                        <div class="shrink-0">
+                                            <Image width="calc(var(--spacing) * 5)" :src="sourceRoom.profileImage" class="aspect-square rounded-full" alt="" />
+                                        </div>
+                                        <HStack alignment="baseline" :spacing="1">
+                                            <span class="shrink-0 select-text">{{ sourceRoom.name }}</span>
+                                            <span class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ sourceRoom.login }}</span>
+                                        </HStack>
                                     </HStack>
-                                </HStack>
-                            </I18n>
+                                </I18n>
+                            </HStack>
                             <NotificationRenderer v-for="renderer in getProcessedComment(comment).data.notificationRenderers" class="select-text" :renderer />
                             <div class="mr-1 -mt-1">
                                 <CommentRenderer v-for="renderer in getProcessedComment(comment).data.renderers" class="select-text" :renderer />
@@ -242,13 +255,13 @@ function getProcessedComment(comment: MofuComment) {
                         </div> -->
 
                         <div class="absolute -top-1 -right-1 flex flex-col align-end group">
-                            <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 text-[11px] text-right flex flex-row group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
-                                <span class="px-1.5 border-accent-300 shrink-0 opacity-50">{{ serviceName }}</span>
-                                <span class="px-1.5 border-accent-300 shrink-0 opacity-50">{{ getTimeString(comment.data.timestamp) }}</span>
+                            <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row group-hover:opacity-0 group-hover:h-0 group-hover:-z-10 overflow-clip">
+                                <span class="px-1.5 shrink-0 opacity-50">{{ serviceName }}</span>
+                                <span class="px-1.5 shrink-0 opacity-50">{{ getTimeString(comment.data.timestamp) }}</span>
                             </div>
                             <div class="-my-1.5 text-[13px] flex-row hidden group-hover:flex justify-end">
-                                <div class="divide-x-1 shrink-0 backdrop-blur-lg leading-[1] rounded-full text-sm outline-none overflow-hidden">
-                                    <!-- <AppTooltip.Root class="border-accent-200" position-area="bottom">
+                                <div class="divide-x-1 *:border-accent-200 shrink-0 backdrop-blur-lg leading-[1] rounded-full text-sm outline-none overflow-hidden">
+                                    <!-- <AppTooltip.Root position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button
                                                 class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
@@ -259,7 +272,7 @@ function getProcessedComment(comment: MofuComment) {
                                             <span>{{ $t("events.comments.block") }}</span>
                                         </AppTooltip.Content>
                                     </AppTooltip.Root>
-                                    <AppTooltip.Root class="border-accent-200" position-area="bottom">
+                                    <AppTooltip.Root position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button
                                                 class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
@@ -270,11 +283,11 @@ function getProcessedComment(comment: MofuComment) {
                                             <span>{{ $t("events.comments.copyComment") }}</span>
                                         </AppTooltip.Content>
                                     </AppTooltip.Root> -->
-                                    <AppTooltip.Root class="border-accent-200" position-area="bottom">
+                                    <AppTooltip.Root position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button
                                                 class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200"
-                                                @click="removeComment()">
+                                                @click="ev => removeCommentConfirm(ev)">
                                                 <FontAwesome.Trash class="h-4" />
                                             </button>
                                         </AppTooltip.Activator>

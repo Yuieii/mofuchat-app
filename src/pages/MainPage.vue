@@ -1,0 +1,772 @@
+<script setup lang="ts">
+import { PRODUCT_NAME, productVersion, releaseVersion } from "@/constants.ts";
+import { ConfigStore, startImportFromOneComme, useConfig } from "@/stores/config.ts";
+import { Log } from "@/log.ts";
+import { Backend, Commands } from "@/backend";
+import { Utils } from "@/utils.ts";
+import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
+
+import { computed, markRaw, onMounted, Raw, ref } from "vue";
+import { useAccentStyle, useTheme, useWindowStyling } from "@/composables/index.ts";
+
+import { AppSplitter } from "@/components/ui/splitter/index.ts";
+import ServiceList from "@/components/ServiceList.vue";
+import StreamList from "@/components/StreamList.vue";
+import EventsView from "@/components/EventsView.vue";
+import TitleBar from "@/components/TitleBar.vue";
+import Button from "@/components/ui/widgets/Button.vue";
+import { AppMenu } from "@/components/ui/menu/index.ts";
+import { FontAwesome } from "@/components/ui/icons/index.ts";
+import { AppTooltip } from "@/components/ui/tooltip/index.ts";
+import NamedPanel from "@/components/ui/NamedPanel.vue";
+import { AppAlertDialog } from "../components/ui/dialog";
+
+import "@/assets/scss/style.scss";
+import VStack from "@/components/ui/view/VStack.vue";
+import HStack from "@/components/ui/view/HStack.vue";
+
+import MofuChatIcon from "@/assets/mofuchat.svg?component";
+import MofuChatBrand from "@/components/ui/MofuChatBrand.vue";
+import Badge from "@/components/ui/widgets/Badge.vue";
+import LinkText from "@/components/ui/widgets/LinkText.vue";
+import Spacer from "@/components/ui/view/Spacer.vue";
+import IndevNotice from "@/components/ui/widgets/IndevNotice.vue";
+import { UpdateCheckResult } from "@/backend/common";
+import ContainerFrame from "@/components/ContainerFrame.vue";
+import App from "./App.vue";
+
+useMofuServiceEvents();
+
+const { eventBus } = useMofuAppEvents();
+
+eventBus.on("commentCleared", data => { 
+    EventStore.cleanupEvents();
+});
+
+eventBus.on("commentDeleted", data => { 
+    const index = EventStore.events.findIndex(c => c.event === "commentCreated" && c.data.data.id === data.id);
+    if (index < 0) return;
+    EventStore.events.splice(index, 1);
+});
+
+eventBus.on("closeRequested", data => {
+    closeAppDialogOpen.value = true;
+});
+
+const { loaded } = useConfig();
+
+(async () => { 
+    await loaded;
+    
+    const comments = await Commands.fetchCommentsFromMemory();
+    
+    function createEvent(e: MofuEvent & { key: string }) {
+        console.log(e);
+        return e
+    };
+
+    EventStore.events.splice(0, 0, ...comments.map(c => createEvent({
+        event: "commentCreated",
+        data: c,
+        key: c.data.id
+    })).toSorted((a, b) => {
+        if (a.event !== "commentCreated" || b.event !== "commentCreated") return 0;
+
+        const timeA = new Date(a.data.data.timestamp).valueOf();
+        const timeB = new Date(b.data.data.timestamp).valueOf();
+        return timeA - timeB;
+    }));
+})();
+
+const logger = Log.createLogger("App");
+
+function openSettings() {
+    Commands.openSettingsWindow();
+}
+
+function openDebugLogs() {
+    Commands.openLogsWindow();
+}
+
+async function skipImport() {
+    let mofu = ConfigStore.config(c => c.config.ui);
+    if (!mofu) return;
+
+    mofu.shownLanding = true;
+    await ConfigStore.saveConfig();
+
+    landingStep2DialogOpen.value = true;
+}
+
+async function importFromOneComme() {
+    let services = ConfigStore.config(c => c.services);
+    if (!services) return;
+
+    landingImportInProgressDialogOpen.value = true;
+
+    await startImportFromOneComme();
+
+    landingImportInProgressDialogOpen.value = false;
+    landingStep2DialogOpen.value = true;
+}
+
+async function openFolder() {
+    const dir = await Backend.path.appDataDir();
+    await Backend.openPath(dir);
+}
+
+async function createNewService() {
+    await Commands.createService();
+    await ConfigStore.loadConfig();
+}
+
+function clearComments() {
+    Commands.clearComments();
+}
+
+function clearCommentsConfirm(event: PointerEvent) {
+    if (event.getModifierState("Shift")) {
+        clearComments();
+    } else {
+        clearCommentsDialogOpen.value = true;
+    }
+}
+
+function stopSpeech() {
+    speechSynthesis.cancel();
+}
+
+const backendVersion = ref("...");
+
+const { defaultBackground } = useWindowStyling();
+const { theme } = useTheme();
+const { accentStyle } = useAccentStyle();
+
+const allEvents = computed(() => EventStore.events.toReversed());
+
+const giftEvents = computed(() => allEvents.value
+    .filter(e => e.event === "commentCreated" && e.data.data.hasGift));
+
+const redemptionsEvents = computed(() => allEvents.value
+    .filter(e => e.event === "commentCreated" && e.data.service === "twitch" && e.data.data.redemption));
+
+const commentsCount = computed(() => {
+    const comments = EventStore.events.filter(ev => ev.event === "commentCreated");
+    return comments.length;
+});
+
+const aboutDialogOpen = ref(false);
+const landingDialogOpen = ref(false);
+const landingSkipDialogOpen = ref(false);
+const landingImportDialogOpen = ref(false);
+const landingImportInProgressDialogOpen = ref(false);
+const landingStep2DialogOpen = ref(false);
+const landingHintPage = ref(0);
+const closeAppDialogOpen = ref(false);
+
+const serverPort = ref(0);
+
+const clearCommentsDialogOpen = ref(false);
+
+const updateDialogOpen = ref(false);
+const updateDownloadDialogOpen = ref(false);
+const updateInstallDialogOpen = ref(false);
+const updateErrorDialogOpen = ref(false);
+const updateCheckResult = ref<Raw<UpdateCheckResult> | null>(null);
+const updateProgress = ref(0);
+const updateProgressTotal = ref(0);
+
+async function startUpdate() {
+    const update = updateCheckResult.value;
+    if (update === null) return;
+
+    updateDownloadDialogOpen.value = true;
+
+    try {
+        await Backend.downloadUpdate(update, event => {
+            switch (event.event) {
+                case "started":
+                    updateProgressTotal.value = event.data.contentLength;
+                    break;
+                case "progress":
+                    updateProgress.value += event.data.chunkLength;
+                    break;
+            }
+        });
+
+        updateDownloadDialogOpen.value = false;
+        updateInstallDialogOpen.value = true;
+
+        await Backend.installUpdate(update);
+        await Backend.relaunch();
+    } catch (err) {
+        console.error(err);
+        Backend.logger.error(`${err}`);
+
+        updateDownloadDialogOpen.value = false;
+        updateInstallDialogOpen.value = false;
+        updateErrorDialogOpen.value = true;
+    }
+}
+
+function getSize(bytes: number): string {
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let num = bytes;
+    let unitIndex = 0;
+    while (num >= 1024) {
+        num /= 1024;
+        unitIndex++;
+    }
+
+    const format = new Intl.NumberFormat("en");
+    return `${format.format(num)} ${units[unitIndex]}`;
+}
+
+function getUpdateProgressPercent(): number {
+    if (updateProgressTotal.value === 0) return 0;
+    return updateProgress.value / updateProgressTotal.value;
+}
+
+async function runCheckUpdate() {
+    try {
+        const update = await Backend.checkUpdate();
+        const raw = update ? markRaw(update) : null;
+        updateCheckResult.value = raw;
+        return update;
+    } catch {
+        updateCheckResult.value = null;
+        return null;
+    }
+}
+
+let checkUpdateInterval: number | undefined = undefined;
+
+// async function runAutoUpdate() {
+//     const update = await runCheckUpdate();
+//     if (!update) return;
+
+//     await startUpdate();
+// }
+
+onMounted(async () => {
+    backendVersion.value = "v" + await Commands.getVersion();
+
+    const landing = ConfigStore.config(c => c.config.ui.shownLanding) ?? false;
+    if (!landing) {
+        landingDialogOpen.value = true;
+    }
+
+    serverPort.value = (await Commands.getOneCommePort()) ?? 0;
+
+    runCheckUpdate();
+        
+    clearInterval(checkUpdateInterval);
+    // @ts-ignore
+    checkUpdateInterval ??= (() => {
+        return setInterval(async () => {
+            runCheckUpdate();
+        }, 60000);
+    })();
+});
+</script>
+
+<style lang="scss" scoped>
+.tab-content-enter-from, .tab-content-leave-to {
+    opacity: 0;
+    order: 2;
+}
+.tab-content-enter-from {
+    transform: translateY(30px);
+}
+.tab-content-leave-to {
+    z-index: -10;
+    filter: blur(5px);
+    transform: scale(0.95);
+}
+.tab-content-enter-to, .tab-content-leave-from {
+    opacity: 1;
+    order: 1;
+    transform: none;
+}
+.tab-content-move, .tab-content-enter-active, .tab-content-leave-active {
+    transition-property: opacity, transform, filter;
+    transition-duration: 0.15s, 0.5s, 1s;
+    transition-timing-function: cubic-bezier(.06,.83,.42,.99);
+}
+.tab-content-leave-active {
+    position: absolute;
+    width: 100%;
+}
+</style>
+
+<template>
+    <!-- MARK: - Title bar -->
+    <TitleBar>
+        <template #title>
+            <HStack alignment="center" :spacing="1.5">
+                <MofuChatBrand class="fill-white text-white" />
+            </HStack>
+        </template>
+
+        <template #left>
+            <HStack alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
+                <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                    <AppTooltip.Activator>
+                        <button
+                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                            @click="createNewService()">
+                            <FontAwesome.Plus class="h-4" />
+                        </button>
+                    </AppTooltip.Activator>
+                        <AppTooltip.Content>
+                            <span>{{ $t("general.actions.add") }}</span>
+                        </AppTooltip.Content>
+                </AppTooltip.Root>
+            </HStack>
+            <!-- <Button @click="createNewService()">{{ $t("general.actions.add") }}</Button> -->
+        </template>
+
+        <template #right>
+            <HStack v-if="updateCheckResult != null" alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
+                <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                    <AppTooltip.Activator>
+                        <button 
+                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] bg-green-600 disabled:opacity-50 enabled:hover:bg-green-400 enabled:active:bg-green-600 transition duration-200"
+                            @click="updateDialogOpen = true">
+                            <FontAwesome.CircleArrowUp class="h-4" />
+                        </button>
+                    </AppTooltip.Activator>
+                    <AppTooltip.Content>
+                        <span>有可用的更新</span>
+                    </AppTooltip.Content>
+                </AppTooltip.Root>
+            </HStack>
+
+            <HStack alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
+                <!-- <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                    <AppTooltip.Activator>
+                        <button 
+                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                            @click="triggerDebug()">
+                            <FontAwesome.Poo class="h-4" />
+                        </button>
+                    </AppTooltip.Activator>
+                    <AppTooltip.Content>
+                        <span>神秘測試按鈕</span>
+                    </AppTooltip.Content>
+                </AppTooltip.Root> -->
+                <!-- <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                    <AppTooltip.Activator>
+                        <button class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
+                            <FontAwesome.AddressBook class="h-4" />
+                        </button>
+                    </AppTooltip.Activator>
+                    <AppTooltip.Content>
+                        <span>{{ $t("actions.viewersList") }}</span>
+                    </AppTooltip.Content>
+                </AppTooltip.Root> -->
+                <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                    <AppTooltip.Activator>
+                        <button 
+                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                            @click="stopSpeech()">
+                            <FontAwesome.CircleStop class="h-4" />
+                        </button>
+                    </AppTooltip.Activator>
+                    <AppTooltip.Content>
+                        <span>{{ $t("actions.stopSpeech") }}</span>
+                    </AppTooltip.Content>
+                </AppTooltip.Root>
+                <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                    <AppTooltip.Activator>
+                        <button 
+                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                            @click="ev => clearCommentsConfirm(ev)">
+                            <FontAwesome.Trash class="h-4" />
+                        </button>
+                    </AppTooltip.Activator>
+                    <AppTooltip.Content>
+                        <span>{{ $t("actions.clearComments") }}</span>
+                    </AppTooltip.Content>
+                </AppTooltip.Root>
+            </HStack>
+
+            <AppMenu.Root>
+                <AppMenu.Activator>
+                    <Button>
+                        <FontAwesome.Ellipsis class="h-4 fill-white" />
+                    </Button>
+                </AppMenu.Activator>
+
+                <AppMenu.Content position-area="bottom span-right">
+                    <AppMenu.Item @click="openSettings()">{{ $t("general.settings") }}</AppMenu.Item>
+                    <!-- <AppMenu.Item>{{ $t("menu.main.templates") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.dummyCommenter") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.dictionary") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.integration") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.interaction") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.setlist") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.poll") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.backup") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.remoteView") }}</AppMenu.Item>
+                    <AppMenu.Item>{{ $t("menu.main.timestamps") }}</AppMenu.Item> -->
+
+                    <AppMenu.Sub>
+                        <AppMenu.SubActivator>{{ $t("menu.main.commentLog") }}</AppMenu.SubActivator>
+                        <AppMenu.SubContent position-area="left span-bottom">
+                            <AppMenu.Item>搜尋</AppMenu.Item>
+                            <AppMenu.Separator />
+                            <AppMenu.Item item-style="destructive">清理</AppMenu.Item>
+                        </AppMenu.SubContent>
+                    </AppMenu.Sub>
+                    <!-- <AppMenu.Item>{{ $t("menu.main.plugins") }}</AppMenu.Item> -->
+                    <AppMenu.Separator />
+                    <AppMenu.Item @click="openFolder()">{{ $t("menu.main.openFolder") }}</AppMenu.Item>
+                    <AppMenu.Item @click="Commands.openChangelogsWindow()">{{ $t("menu.main.changelogs") }}</AppMenu.Item>
+                    <!-- <AppMenu.Item>{{ $t("menu.main.support") }}</AppMenu.Item> -->
+
+                    <AppMenu.Sub>
+                        <AppMenu.SubActivator>{{ $t("general.others") }}</AppMenu.SubActivator>
+
+                        <AppMenu.SubContent position-area="left span-bottom">
+                            <AppMenu.Item @click="aboutDialogOpen = true">{{ $t("menu.main.others.about") }}</AppMenu.Item>
+                            <AppMenu.Item @click="openDebugLogs()">{{ $t("menu.main.others.debugLogs") }}</AppMenu.Item>
+                        </AppMenu.SubContent>
+                    </AppMenu.Sub>
+                </AppMenu.Content>
+            </AppMenu.Root>
+        </template>
+    </TitleBar>
+
+    <!-- MARK: - Dialogs -->
+
+    <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>{{ $t("dialogs.update.available") }}</p>
+                    <i18n-t tag="p" keypath="dialogs.update.currentVersion">
+                        <code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">{{ releaseVersion() }}</code>
+                    </i18n-t>
+                    <i18n-t tag="p" keypath="dialogs.update.newVersion">
+                        <code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">v{{ updateCheckResult.version }}</code>
+                    </i18n-t>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                <AppAlertDialog.Action @click="startUpdate()">{{ $t("dialogs.update.start") }}</AppAlertDialog.Action>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateDownloadDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <VStack :spacing="1">
+                        <VStack>
+                            <p>{{ $t("dialogs.update.downloading") }}</p>
+                            <HStack class="text-sm opacity-50">
+                                <span>
+                                    {{ getSize(updateProgress) }} / {{ getSize(updateProgressTotal) }}
+                                </span>
+                                <Spacer />
+                                <span>
+                                    {{ Math.round(getUpdateProgressPercent() * 100) }}%
+                                </span>
+                            </HStack>
+                        </VStack>
+                        <div class="my-1 relative w-full h-1 rounded-full bg-accent-500 bg-accent-alpha-30">
+                            <div class="h-full transition bg-accent-500 rounded-full" :style="{ width: (getUpdateProgressPercent() * 100) + '%' }"></div>
+                        </div>
+                    </VStack>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateInstallDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2 min-w-auto">
+                    <HStack alignment="center" :spacing="2">
+                        <FontAwesome.CircleNotch class="w-8 animate-spin" />
+                        <p>{{ $t("dialogs.update.installing") }}</p>
+                    </HStack>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="updateErrorDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>下載安裝更新的過程中發生錯誤。</p>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="closeAppDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>您確定要關閉嗎？</p>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
+                <AppAlertDialog.Action @click="Commands.shutdown()">關閉</AppAlertDialog.Action>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="landingDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>{{ $t("dialogs.landing.welcome", [PRODUCT_NAME]) }}</p>
+                    <p>{{ $t("dialogs.landing.firstTimeImportPromptLine1") }}</p>
+                    <p>{{ $t("dialogs.landing.firstTimeImportPromptLine2") }}</p>
+                    <IndevNotice />
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel @click="landingSkipDialogOpen = true">{{ $t("general.actions.skip") }}</AppAlertDialog.Cancel>
+                <AppAlertDialog.Action @click="landingImportDialogOpen = true">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="landingSkipDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>{{ $t("dialogs.landing.skipImportMessageLine1", [PRODUCT_NAME]) }}</p>
+                    <p>{{ $t("dialogs.landing.skipImportMessageLine2", [PRODUCT_NAME]) }}</p>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel @click="landingDialogOpen = true">{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                <AppAlertDialog.Action @click="skipImport()">{{ $t("general.actions.skip") }}</AppAlertDialog.Action>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="landingImportDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>{{ $t("dialogs.importOneCommeConfig.line1", [PRODUCT_NAME]) }}</p>
+                    <p>{{ $t("dialogs.importOneCommeConfig.line2", [PRODUCT_NAME]) }}</p>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel @click="landingDialogOpen = true">{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                <AppAlertDialog.Action @click="importFromOneComme()">{{ $t("dialogs.landing.import") }}</AppAlertDialog.Action>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="landingImportInProgressDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <HStack alignment="center" :spacing="2">
+                        <FontAwesome.CircleNotch class="w-9 animate-spin" />
+                        <p>{{ $t("dialogs.importOneCommeConfig.inProgress") }}</p>
+                    </HStack>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="landingStep2DialogOpen">
+        <AppAlertDialog.Content class="overflow-clip">
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description>
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>{{ $t("dialogs.postLanding.completed") }}</p>
+
+                    <TransitionGroup name="tab-content">
+                        <div v-if="landingHintPage === 0" class="border-l-3 pl-3 mt-3 border-accent-700">
+                            <Badge>1 ／ 3</Badge>
+                            <div class="mt-1">
+                                <p>{{ $t("dialogs.postLanding.page1.line1", [PRODUCT_NAME]) }}</p>
+                                <p>{{ $t("dialogs.postLanding.page1.line2", [PRODUCT_NAME]) }}</p>
+                                <p>{{ $t("dialogs.postLanding.page1.line3", [PRODUCT_NAME]) }}</p>
+                            </div>
+                            <div class="mt-1 opacity-50 text-sm">
+                                <ol class="list-decimal ml-5">
+                                    <li>{{ $t("dialogs.postLanding.page1.hint1", [PRODUCT_NAME]) }}</li>
+                                    <li>{{ $t("dialogs.postLanding.page1.hint2", [PRODUCT_NAME]) }}</li>
+                                </ol>
+                            </div>
+                        </div>
+                        <div v-if="landingHintPage === 1" class="border-l-3 pl-3 mt-3 border-accent-700">
+                            <Badge>2 ／ 3</Badge>
+                            <div class="mt-1">
+                                <p>{{ $t("dialogs.postLanding.page2.line1", [PRODUCT_NAME]) }}</p>
+                                <i18n-t tag="p" keypath="dialogs.postLanding.page2.line2">
+                                    <span>{{ PRODUCT_NAME }}</span>
+                                    <code class="bg-accent-subtle-bg-2 px-1 py-0.5 rounded-md select-text">templates</code>
+                                </i18n-t>
+                                <p>{{ $t("dialogs.postLanding.page2.line3", [PRODUCT_NAME]) }}</p>
+                            </div>
+                            <div class="mt-1 opacity-50 text-sm">
+                                <ol class="list-decimal ml-5">
+                                    <li>{{ $t("dialogs.postLanding.page2.hint1", [PRODUCT_NAME]) }}</li>
+                                </ol>
+                            </div>
+                        </div>
+                        <div v-if="landingHintPage === 2" class="border-l-3 pl-3 mt-3 border-accent-700">
+                            <Badge>3 ／ 3</Badge>
+                            <div class="mt-1">
+                                <IndevNotice />
+                            </div>
+                            <div class="mt-1 opacity-50 text-sm">
+                                <ol class="list-decimal ml-5">
+                                    <!-- Bug? Typing URL fails to compile -->
+                                    <i18n-t tag="li" keypath="dialogs.postLanding.page3.hint1">
+                                        <span>{{ PRODUCT_NAME }}</span>
+                                        <LinkText :href="'https:/' + '/github.com/Yuieii/mofuchat-app'">GitHub</LinkText>
+                                    </i18n-t>
+                                </ol>
+                            </div>
+                        </div>
+                    </TransitionGroup>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel :disabled="landingHintPage === 0" @click="landingStep2DialogOpen = true; landingHintPage = Math.max(0, landingHintPage - 1)">{{ $t("general.actions.prevPage") }}</AppAlertDialog.Cancel>
+                <AppAlertDialog.Cancel v-if="landingHintPage < 2" @click="landingStep2DialogOpen = true; landingHintPage++">{{ $t("general.actions.nextPage") }}</AppAlertDialog.Cancel>
+                <AppAlertDialog.Cancel v-if="landingHintPage >= 2">{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="aboutDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description>
+                    <VStack alignment="leading" class="pb-1">
+                        <MofuChatBrand class="pb-3 pt-1" />
+                    </VStack>
+
+                    <HStack alignment="top" :spacing="4" class="text-sm min-w-[33vw]">
+                        <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                            <span>前端版本</span>
+                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ productVersion() }}</span>
+                        </VStack>
+                        <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                            <span>後端版本</span>
+                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ backendVersion }}</span>
+                        </VStack>
+                        <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                            <span>後端種類</span>
+                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ Backend.name }}</span>
+                        </VStack>
+                    </HStack>
+
+                    <VStack class="mt-3 border-accent-500 border-accent-alpha-30 text-sm" alignment="leading" :spacing="1">
+                        <span>模板伺服器</span>
+                        <input class="opacity-50 w-full px-3 py-1.5 rounded-md border border-accent-input-border bg-accent-input-bg text-accent-input-text" disabled 
+                            :value="`http://localhost:${serverPort}/templates/`">
+                    </VStack>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.Close />
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel>{{ $t("general.actions.ok") }}</AppAlertDialog.Cancel>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <AppAlertDialog.Root v-model="clearCommentsDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description class="px-2">
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <p>您確定要清除留言嗎？</p>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
+                <AppAlertDialog.Action @click="clearComments()">清除</AppAlertDialog.Action>
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
+
+    <!-- MARK: - Main UI -->
+
+    <VStack alignment="leading" grow class="shrink! min-h-0 min-w-0 max-w-screen">
+        <AppSplitter.Root class="p-1" orientation="vertical">
+            <AppSplitter.Panel :default-size="28" :min-size="10">
+                <ServiceList :services="ConfigStore.config(c => c.services) ?? []" />
+            </AppSplitter.Panel>
+
+            <AppSplitter.Handle />
+
+            <AppSplitter.Panel :default-size="50" :min-size="10">
+
+                <AppSplitter.Root class="h-full" orientation="horizontal">
+                    <AppSplitter.Panel :default-size="50" :min-size="20">
+                        <NamedPanel :heading="$t('events.heading') + ` (${$n(commentsCount)})`">
+                            <EventsView :items="allEvents" />
+                        </NamedPanel>
+                    </AppSplitter.Panel>
+                    
+                    <AppSplitter.Handle />
+
+                    <AppSplitter.Panel :default-size="50" :min-size="30">
+                        <NamedPanel :heading="$t('services.gifts.heading')">
+                            <AppSplitter.Root class="h-full mr-2" orientation="horizontal">
+                                <AppSplitter.Panel :default-size="50" :min-size="20">
+                                    <div class="flex flex-row min-w-0 max-h-full h-full">
+                                        <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
+                                            <EventsView :items="giftEvents" />
+                                        </div>
+                                    </div>
+                                </AppSplitter.Panel>
+                                <AppSplitter.Handle />
+                                <AppSplitter.Panel :default-size="50" :min-size="20">
+                                    <div class="flex flex-row min-w-0 max-h-full h-full">
+                                        <div class="flex grow overflow-x-hidden overflow-y-auto overscroll-contain min-w-0 min-h-0 h-full">
+                                            <EventsView :items="redemptionsEvents" />
+                                        </div>
+                                    </div>
+                                </AppSplitter.Panel>
+                            </AppSplitter.Root>
+                        </NamedPanel>
+                    </AppSplitter.Panel>
+                </AppSplitter.Root>
+
+            </AppSplitter.Panel>
+            
+            <AppSplitter.Handle />
+
+            <AppSplitter.Panel :default-size="20" :min-size="10">
+                <VStack alignment="leading" grow class="w-full h-full max-w-full max-h-full">
+                    <HStack alignment="top" grow class="shrink! self-stretch overflow-y-hidden min-h-0">
+                        <HStack alignment="top" class="shrink! self-stretch max-h-full min-h-0">
+                            <StreamList />
+                        </HStack>
+                    </HStack>
+                </VStack>
+            </AppSplitter.Panel>
+        </AppSplitter.Root>
+        
+    </VStack>
+</template>
