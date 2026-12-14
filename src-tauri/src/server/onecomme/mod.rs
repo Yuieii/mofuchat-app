@@ -16,7 +16,7 @@ use axum::{
     Json, Router,
     extract::{
         State,
-        ws::{Message, Utf8Bytes, WebSocket, WebSocketUpgrade},
+        ws::{Message, WebSocket, WebSocketUpgrade},
     },
     response::IntoResponse,
     routing,
@@ -140,7 +140,7 @@ async fn ws_handler(
     })
 }
 
-async fn handle_event(server: Arc<Server>, socket: &mut WebSocket, event: AppEvent) -> Result<()> {
+async fn handle_event(_server: Arc<Server>, socket: &mut WebSocket, event: AppEvent) -> Result<()> {
     match event {
         AppEvent::CommentDeleted { id } => {
             let json =

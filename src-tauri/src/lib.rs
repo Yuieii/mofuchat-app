@@ -283,7 +283,7 @@ pub fn run() {
 
     #[cfg(desktop)]
     {
-        app = app.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+        app = app.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let _ = app
                 .get_webview_window("main")
                 .expect("No main window")
@@ -395,6 +395,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
+    #[allow(unused_variables)]
     app.run(|app_handle, event| {
         #[cfg(target_os = "macos")]
         if let RunEvent::Reopen {

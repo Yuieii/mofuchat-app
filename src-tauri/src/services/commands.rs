@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, WebviewWindow};
+use tauri::AppHandle;
 
 use thiserror::Error;
 
@@ -56,9 +56,7 @@ pub async fn check_supports_url(app: AppHandle, service: Service) -> bool {
 #[tauri::command]
 pub async fn toggle_channel(app: AppHandle, service_id: String) -> TauriResult<()> {
     let mut tasks = app.lock_active_tasks().await;
-    if let Some(old_handle) = tasks.remove(&service_id) {
-        // old_handle.abort();
-    }
+    let _ = tasks.remove(&service_id);
     drop(tasks);
 
     let mut prefs = app.lock_prefs().await;

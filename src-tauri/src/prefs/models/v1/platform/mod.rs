@@ -55,7 +55,7 @@ impl From<onecomme::PlatformConfig> for PlatformConfig {
 }
 
 impl PlatformConfig {
-    pub fn replace(&mut self, other: Self, app: &AppHandle) {
+    pub fn replace(&mut self, other: Self, _app: &AppHandle) {
         let _ = mem::replace(self, other);
     }
 }

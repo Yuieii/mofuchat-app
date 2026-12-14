@@ -2,7 +2,7 @@ use std::{fs, mem};
 
 use eyre::{OptionExt, Result};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 mod models;
 pub use models::*;
@@ -101,7 +101,7 @@ impl SpeechDictionary {
         }
     }
 
-    pub fn replace(&mut self, other: Self, app: &AppHandle) {
+    pub fn replace(&mut self, other: Self, _app: &AppHandle) {
         let _ = mem::replace(self, other);
     }
 }
@@ -114,7 +114,7 @@ pub struct Prefs {
 }
 
 impl Prefs {
-    pub fn make_default(app: &AppHandle) -> Prefs {
+    pub fn make_default(_app: &AppHandle) -> Prefs {
         let mut prefs = Self::default();
         let Some(locale) = tauri_plugin_os::locale() else {
             return prefs;
@@ -135,6 +135,7 @@ impl Prefs {
         };
 
         prefs.config.config.app.lang = language;
+        prefs.speech_dict = SpeechDictionary::factory();
         prefs
     }
 

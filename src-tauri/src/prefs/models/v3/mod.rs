@@ -12,6 +12,7 @@ use crate::prefs::onecomme;
 
 use super::v2;
 
+#[allow(unused_imports)]
 pub use super::v2::{
     SpeechConfig,
     VisualStyle,

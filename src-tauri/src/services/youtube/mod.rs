@@ -224,6 +224,8 @@ impl YouTubeServiceHandler {
                             }
                         })
                         .collect(),
+    
+                    #[allow(unreachable_patterns)]
                     _ => vec![CommentRenderer::Text { content: format!("{message:?}") }],
                 }
             })
@@ -381,7 +383,7 @@ impl ServiceAdapter for YouTubeServiceAdapter {
         extract_url(&service.url).is_some()
     }
 
-    async fn can_activate(&self, service: &Service) -> bool {
+    async fn can_activate(&self, _service: &Service) -> bool {
         true
     }
 

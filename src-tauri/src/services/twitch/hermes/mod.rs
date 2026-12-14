@@ -42,6 +42,7 @@ impl<F: FnOnce()> Drop for DropGuard<F> {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FlowInFrame {
@@ -61,6 +62,7 @@ pub struct FlowOutFrame {
     request: HermesRequest,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WelcomePayload {
@@ -70,12 +72,14 @@ pub struct WelcomePayload {
     session_id: String,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AuthenticateResponse {
     result: String,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubscribeResponse {
@@ -89,6 +93,7 @@ pub struct Subscription {
     id: String,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UnsubscribeResponse {
@@ -249,6 +254,7 @@ fn gen_id() -> String {
     result
 }
 
+#[allow(dead_code)]
 pub struct HermesServiceHandler {
     app: AppHandle,
     service_id: String,
@@ -277,6 +283,7 @@ impl HermesServiceHandler {
         })
     }
 
+    #[allow(dead_code)]
     fn shared(&self) -> Arc<Self> {
         self.weak_self
             .upgrade()
@@ -354,7 +361,7 @@ impl HermesServiceHandler {
             return Ok(());
         };
 
-        let mut subs = self.lock_write_subscriptions().await;
+        let subs = self.lock_write_subscriptions().await;
         for sub_id in &*subs {
             let request = FlowOutFrame {
                 id: gen_id(),
@@ -530,6 +537,7 @@ impl HermesServiceHandler {
     }
 }
 
+#[allow(dead_code)]
 pub struct HermesClient {
     app: AppHandle,
     adapter: Arc<TwitchServiceAdapter>,

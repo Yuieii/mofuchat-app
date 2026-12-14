@@ -1,10 +1,9 @@
 pub mod hermes;
 
 use async_trait::async_trait;
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{TimeDelta, Utc};
 use futures_util::{SinkExt, StreamExt, TryStreamExt, future};
 use keyring::Entry;
-use reqwest::get;
 use serde::{Deserialize, Serialize};
 use url::Url;
 use std::pin::Pin;
@@ -57,7 +56,7 @@ use crate::{
     services::{ServiceEvent, adapter::ServiceAdapter},
     state::ManagerExt,
 };
-use eyre::{OptionExt, Result};
+use eyre::Result;
 use futures_util::future::join_all;
 use reqwest_websocket::Upgrade;
 use thiserror::Error;
@@ -79,7 +78,7 @@ impl<F: Future> ForceSendFuture<F> {
 impl<F: Future> Future for ForceSendFuture<F> {
     type Output = F::Output;
 
-    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let inner = unsafe { self.map_unchecked_mut(|s| &mut s.0) };
         inner.poll(cx)
     }
@@ -98,8 +97,8 @@ enum TwitchError {
     #[error("General error: {0}")]
     General(String),
 
-    #[error("Need authentication")]
-    NeedAuth,
+    // #[error("Need authentication")]
+    // NeedAuth,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -1243,7 +1242,6 @@ impl TwitchServiceHandler {
         payload: ChannelChatNotificationV1Payload,
     ) -> Result<()> {
         let app = &self.app;
-        let start_time = Instant::now();
 
         log::debug!("--- Start processing system message");
 
@@ -1476,7 +1474,7 @@ impl TwitchServiceHandler {
         Ok(())
     }
 
-    async fn process_stream_offline(&self, payload: StreamOfflineV1Payload) -> Result<()> {
+    async fn process_stream_offline(&self, _payload: StreamOfflineV1Payload) -> Result<()> {
         self.app.event_tx().send(AppEvent::StreamInfoInvalidate {
             service: self.service_id.clone(),
         })?;
@@ -2154,7 +2152,7 @@ impl TwitchServiceAdapter {
     }
 
     async fn unsubscribe_hermes(&self, id: String) -> Result<()> {
-        let mut hermes = self.hermes_handle.lock().await;
+        let hermes = self.hermes_handle.lock().await;
         if let Some(hermes) = &*hermes {
             hermes.unsubscribe(id.clone()).await?;
             return Ok(());
@@ -2416,7 +2414,7 @@ impl ServiceAdapter for TwitchServiceAdapter {
 
         match result {
             Ok(result) => result,
-            Err(err) => true,
+            Err(_) => true,
         }
     }
 

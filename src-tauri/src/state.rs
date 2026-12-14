@@ -5,7 +5,6 @@ use std::{
 
 use async_trait::async_trait;
 use eyre::Result;
-use sqlite::Connection;
 use tauri::{App, Manager, Runtime};
 use tokio::{
     sync::{Mutex, MutexGuard, broadcast},
@@ -13,7 +12,11 @@ use tokio::{
 };
 
 use crate::{
-    comments::Comment, database::{self, DatabaseManager}, prefs::Prefs, server::onecomme, services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
+    comments::Comment, 
+    database::DatabaseManager, 
+    prefs::Prefs, 
+    server::onecomme, 
+    services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
 };
 
 const COMMENT_LIMIT: usize = 1000;

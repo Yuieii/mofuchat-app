@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 pub mod twitch;
 pub mod youtube;
 
@@ -5,7 +7,7 @@ use std::ops::{Deref, DerefMut};
 
 use crate::comments::twitch::TwitchCommentData;
 use crate::comments::youtube::YouTubeCommentData;
-use crate::prefs::{RgbColor, Service};
+use crate::prefs::RgbColor;
 use crate::services::twitch::hermes;
 use serde::{Deserialize, Serialize};
 use twitch_api::eventsub::channel::ChannelCustomPowerUpRedemptionAddV1Payload;

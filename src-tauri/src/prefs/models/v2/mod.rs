@@ -34,6 +34,7 @@ pub struct UiConfig {
 }
 
 impl UiConfig {
+    #[allow(unused_variables)]
     pub fn apply_window_style(
         &self,
         app: &AppHandle,
