@@ -8,6 +8,7 @@ mod database;
 pub mod services;
 mod state;
 mod utils;
+mod cached;
 
 use crate::error::{ResultExt, TauriResult};
 use crate::{services::commands::toggle_channel, state::ManagerExt};

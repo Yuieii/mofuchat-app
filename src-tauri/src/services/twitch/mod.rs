@@ -42,6 +42,7 @@ use twitch_api::{
     types::Nickname,
 };
 
+use crate::cached::{Ttl, TtlMap};
 use crate::comments::twitch::{MessageEffect, SourceRoom, SubscriberState};
 use crate::comments::{
     CommentPlatform, CommonCommentData, RedemptionUnion, RewardUnion, UserBadge,
@@ -56,7 +57,7 @@ use crate::{
     services::{ServiceEvent, adapter::ServiceAdapter},
     state::ManagerExt,
 };
-use eyre::Result;
+use eyre::{OptionExt, Result};
 use futures_util::future::join_all;
 use reqwest_websocket::Upgrade;
 use thiserror::Error;
@@ -400,12 +401,29 @@ impl MessagePayload for ChannelChatNotificationV1Payload {
     }
 }
 
+#[cfg(not(dev))]
+#[inline]
+async fn benchmark<F: Future>(_: &str, run: F) -> F::Output {
+    return run.await;
+}
+
+#[cfg(dev)]
+async fn benchmark<F: Future>(tag: &str, run: F) -> F::Output {
+    let start = Instant::now();
+    let result = run.await;
+    let delta = Instant::now() - start;
+    log::debug!("Benchmark: \"{tag}\" took {delta:?}");
+    result
+}
+
 // MARK: - TwitchServiceHandler
 
 pub struct TwitchServiceHandler {
     app: AppHandle,
     service_id: String,
     user_id: RwLock<String>,
+    user_subscriptions: Mutex<TtlMap<UserId, BroadcasterSubscription>>,
+    channel_badges: Mutex<Option<Ttl<Vec<BadgeSet>>>>,
     subscribe_entry: Mutex<()>,
     subscriptions: Mutex<Vec<EventSubId>>,
     failed_subscriptions: Mutex<Vec<String>>,
@@ -426,6 +444,8 @@ impl TwitchServiceHandler {
             app,
             service_id: id,
             user_id: RwLock::new("".into()),
+            user_subscriptions: Mutex::new(TtlMap::new()),
+            channel_badges: Mutex::new(None),
             subscribe_entry: Mutex::new(()),
             subscriptions: Mutex::new(vec![]),
             failed_subscriptions: Mutex::new(vec![]),
@@ -931,20 +951,29 @@ impl TwitchServiceHandler {
         }
     }
 
-    pub async fn get_user_subscription(&self, user_id: &str) -> Option<BroadcasterSubscription> {
-        let token = self.adapter().authenticate().await.ok()?;
+    pub async fn get_user_subscription(&self, token: &UserToken, user_id: &str) -> Option<BroadcasterSubscription> {
+        let mut lock = self.user_subscriptions.lock().await;
+        let id = UserId::new(user_id.into());
+        if let Some(subscription) = lock.get_cloned(&id).await {
+            return Some(subscription);
+        }
 
-        let subscription: Vec<_> = self
+        let subscription = self
             .adapter()
             .client
-            .get_broadcaster_subscriptions(&token)
+            .get_broadcaster_subscriptions(token)
             .try_filter(|s| future::ready(s.user_id.as_str() == user_id))
             .into_inner()
-            .try_collect()
+            .next()
             .await
+            .transpose()
             .ok()?;
 
-        subscription.first().map(|s| s.clone())
+        if let Some(subscription) = &subscription {
+            lock.set(id, subscription.clone(), TimeDelta::minutes(5)).await;
+        }
+
+        subscription
     }
 
     async fn push_comment(&self, comment: Comment) -> Result<()> {
@@ -1071,6 +1100,32 @@ impl TwitchServiceHandler {
         Ok(())
     }
 
+    async fn get_channel_badges(&self, token: &UserToken) -> Result<Vec<BadgeSet>> {
+        let mut lock = self.channel_badges.lock().await;
+
+        if let Some(badges) = &*lock {
+            if let Some(badges) = badges.cached() {
+                return Ok(badges.clone());
+            }
+        }
+
+        let adapter = self.adapter();
+        let badges = adapter.client
+            .req_get(
+                GetChannelChatBadgesRequest::broadcaster_id(self.user_id().await),
+                token,
+            )
+            .await?
+            .data;
+
+        if let Some(lock) = &mut *lock {
+            lock.replace(badges.clone());
+        } else {
+            *lock = Some(Ttl::new(badges.clone(), TimeDelta::hours(6)));
+        }
+        Ok(badges)
+    }
+
     async fn process_common_message<T: MessagePayload>(
         &self,
         payload: T,
@@ -1089,41 +1144,66 @@ impl TwitchServiceHandler {
             subscription,
             source_room,
         ) = tokio::join!(
-            adapter.client.get_user_from_id(&chatter_user_id, token),
-            adapter.get_global_badges(token),
-            adapter.client.req_get(
-                GetChannelChatBadgesRequest::broadcaster_id(payload.broadcaster_user_id()),
-                token,
-            ),
-            self.get_user_subscription(chatter_user_id.as_str()),
-            self.get_source_room_from_option_id(token, payload.source_broadcaster_user_id())
+            benchmark("Get user from ID", adapter.get_user_from_id(&chatter_user_id, token)),
+            benchmark("Get global badges", adapter.get_global_badges(token)),
+            benchmark("Get channel badges", self.get_channel_badges(token)),
+            benchmark("Get user subscription", self.get_user_subscription(token, chatter_user_id.as_str())),
+            benchmark("Get source room", self.get_source_room_from_option_id(token, payload.source_broadcaster_user_id()))
         );
-
-        let chatter = chatter?.unwrap();
-        let global_badges = global_badges?;
-        let channel_badges = channel_badges?.data;
-
-        let badges = payload
-            .badges()
-            .iter()
-            .map(|badge| {
-                channel_badges
-                    .iter()
-                    .find(|b| b.set_id == badge.set_id)
-                    .or_else(|| global_badges.iter().find(|b| b.set_id == badge.set_id))
-                    .map(|b| b.versions.iter().find(|v| v.id == badge.id))
-                    .flatten()
-                    .map(|b| (b.title.clone(), b.image_url_4x.clone()))
-                    .map(|(title, url)| UserBadge { url, label: title })
-                    .unwrap_or_else(|| UserBadge {
-                        url: "".into(),
-                        label: "Unknown".into(),
-                    })
-            })
-            .collect();
         
         let delta_time = Instant::now() - start_time;
         log::debug!("Fetching comment info took {:?}", delta_time);
+
+        let chatter = chatter?;
+        
+        let mut should_invalidate = false;
+        let mut invalidate_count = 0;
+
+        let mut global_badges = global_badges?;
+        let mut channel_badges = channel_badges?;
+
+        let badges = loop {
+            if should_invalidate {
+                global_badges = adapter.get_global_badges(token).await?;
+                channel_badges = self.get_channel_badges(token).await?;
+            }
+
+            let badges = payload
+                .badges()
+                .iter()
+                .map(|badge| {
+                    channel_badges
+                        .iter()
+                        .find(|b| b.set_id == badge.set_id)
+                        .or_else(|| global_badges.iter().find(|b| b.set_id == badge.set_id))
+                        .map(|b| b.versions.iter().find(|v| v.id == badge.id))
+                        .flatten()
+                        .map(|b| (b.title.clone(), b.image_url_4x.clone()))
+                        .map(|(title, url)| UserBadge { url, label: title })
+                        .unwrap_or_else(|| {
+                            should_invalidate = true;
+                            UserBadge {
+                                url: "".into(),
+                                label: "Unknown".into(),
+                            }
+                        })
+                })
+                .collect();
+
+            if should_invalidate && invalidate_count < 3 {
+                if let Some(cache) = &mut *self.channel_badges.lock().await {
+                    cache.invalidate();
+                }
+
+                if let Some(cache) = &mut *adapter.global_badges.lock().await {
+                    cache.invalidate();
+                }
+
+                invalidate_count += 1
+            } else {
+                break badges;
+            }
+        };
 
         log::trace!("--- Transforming fragments into renderer");
 
@@ -1196,6 +1276,9 @@ impl TwitchServiceHandler {
 
         match &payload.notification {
             Notification::Subscription(sub) => {
+                let mut lock = self.user_subscriptions.lock().await; 
+                lock.invalidate(&payload.chatter_user_id()).await;
+
                 notification_renderers.push(NotificationRenderer::PaidSubscription {
                     tier: sub_tier_convert(sub.sub_tier.clone()),
                     cumulative: None,
@@ -1204,6 +1287,9 @@ impl TwitchServiceHandler {
             }
 
             Notification::Resubscription(sub) => {
+                let mut lock = self.user_subscriptions.lock().await; 
+                lock.invalidate(&payload.chatter_user_id()).await;
+
                 notification_renderers.push(NotificationRenderer::PaidSubscription {
                     tier: sub_tier_convert(sub.sub_tier.clone()),
                     cumulative: Some(sub.cumulative_months as u64),
@@ -1219,6 +1305,9 @@ impl TwitchServiceHandler {
             }
 
             Notification::SubGift(gift) => {
+                let mut lock = self.user_subscriptions.lock().await; 
+                lock.invalidate(&gift.recipient_user_id).await;
+
                 notification_renderers.push(NotificationRenderer::GiftSubscription {
                     tier: sub_tier_convert(gift.sub_tier.clone()),
                     recipient_name: gift.recipient_user_name.to_string(),
@@ -1301,9 +1390,9 @@ impl TwitchServiceHandler {
         };
 
         let adapter = self.adapter();
-        let user = adapter.client.get_user_from_id(&id, token).await;
+        let user = adapter.get_user_from_id(&id, token).await;
 
-        let Ok(Some(user)) = user else {
+        let Ok(user) = user else {
             return None;
         };
 
@@ -1409,10 +1498,8 @@ impl TwitchServiceHandler {
 
         let chatter = self
             .adapter()
-            .client
             .get_user_from_id(&payload.user_id, &token)
-            .await?
-            .unwrap();
+            .await?;
 
         let service = self
             .app
@@ -1533,10 +1620,8 @@ impl TwitchServiceHandler {
 
         let chatter = self
             .adapter()
-            .client
             .get_user_from_id(&payload.user_id, &token)
-            .await?
-            .unwrap();
+            .await?;
 
         let service = self
             .app
@@ -1643,12 +1728,13 @@ pub struct TwitchServiceAdapter {
     app: AppHandle,
     client: HelixClient<'static, reqwest::Client>,
     http: reqwest::Client,
+    users_cache: Mutex<TtlMap<UserId, User>>,
     handlers: RwLock<Vec<Arc<TwitchServiceHandler>>>,
     authenticate_lock: Mutex<Option<UserToken>>,
     websocket_lock: Mutex<()>,
     websocket_session: Arc<RwLock<Option<String>>>,
     websocket_tx: RwLock<Option<Arc<Mutex<SplitSink>>>>,
-    global_badges: Mutex<Option<(Vec<BadgeSet>, DateTime<Utc>)>>,
+    global_badges: Mutex<Option<Ttl<Vec<BadgeSet>>>>,
     pending_auth: Mutex<Option<DeviceCodeResponse>>,
     loop_handle: Mutex<Option<JoinHandle<()>>>,
     hermes_handle: Mutex<Option<Arc<HermesClient>>>,
@@ -1665,6 +1751,7 @@ impl TwitchServiceAdapter {
                 .http1_only()
                 .build()
                 .expect("Failed to create HTTP client"),
+            users_cache: Mutex::new(TtlMap::new()),
             handlers: RwLock::new(vec![]),
             authenticate_lock: Mutex::new(None),
             websocket_lock: Mutex::new(()),
@@ -1694,12 +1781,28 @@ impl TwitchServiceAdapter {
         self.websocket_session.write().await
     }
 
+    async fn get_user_from_id(&self, id: impl Into<&types::UserIdRef> + Send, token: &UserToken) -> Result<User> {
+        let mut lock = self.users_cache.lock().await;
+        let id = id.into().to_owned();
+        if let Some(user) = lock.get_cloned(&id).await {
+            return Ok(user);
+        }
+
+        let user = self.client
+            .get_user_from_id(&id, token)
+            .await?
+            .unwrap();
+
+        lock.set(id, user.clone(), TimeDelta::hours(1)).await;
+        Ok(user)
+    }
+
     /// Get Twitch global badges via Helix.
     async fn get_global_badges(&self, token: &UserToken) -> Result<Vec<BadgeSet>> {
         let mut lock = self.global_badges.lock().await;
 
-        if let Some((badges, time)) = &*lock {
-            if Utc::now() - time <= TimeDelta::minutes(30) {
+        if let Some(badges) = &*lock {
+            if let Some(badges) = badges.cached() {
                 return Ok(badges.clone());
             }
         }
@@ -1710,7 +1813,11 @@ impl TwitchServiceAdapter {
             .await?
             .data;
 
-        *lock = Some((badges.clone(), Utc::now()));
+        if let Some(lock) = &mut *lock {
+            lock.replace(badges.clone());
+        } else {
+            *lock = Some(Ttl::new(badges.clone(), TimeDelta::hours(24)));
+        }
         Ok(badges)
     }
 
