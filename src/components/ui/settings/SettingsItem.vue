@@ -18,7 +18,7 @@ const { icon, label, variant } = defineProps<{
 
 <template>
     <SettingsItemContainer>    
-        <div class="min-w-[40cqi]"
+        <div class="grow shrink-100! min-w-2/5 max-w-7/10"
             :class="isLight ? 'text-accent-600 fill-accent-600' : 'text-accent-100 fill-accent-100'">
             <HStack alignment="center" :spacing="2" class="px-5 py-3">
                 <slot name="icon">
@@ -30,11 +30,13 @@ const { icon, label, variant } = defineProps<{
             </HStack>
         </div>
 
-        <VStack alignment="trailing" grow class="shrink! h-full w-full min-w-0"> 
-            <HStack alignment="center" class="w-full h-full min-w-0">
-                <Spacer />
-                <slot />
-            </HStack>
+        <VStack grow class="min-w-0 shrink! grow-100!">
+            <VStack alignment="trailing" grow class="shrink! h-full max-w-full min-w-0"> 
+                <HStack alignment="center" class="w-full h-full min-w-0">
+                    <Spacer />
+                    <slot />
+                </HStack>
+            </VStack>
         </VStack>
     </SettingsItemContainer>
 </template>

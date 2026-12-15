@@ -12,6 +12,8 @@ import { AppAlertDialog } from "@/components/ui/dialog/index.ts";
 import { useDebouncedComputed, useTheme } from "@/composables/index.ts";
 import { Backend, Commands } from "@/backend";
 import HStack from "./ui/view/HStack.vue";
+import MofuChatBrand from "./ui/MofuChatBrand.vue";
+import MofuChatIcon from "./ui/MofuChatIcon.vue";
 
 type Item = Service;
 type Kinds = { type: "item", value: Item };
@@ -244,7 +246,9 @@ onBeforeUnmount(() => ticket.unregister());
                     <AppAlertDialog.Content>
                         <AppAlertDialog.SubContent>
                             <AppAlertDialog.Title>{{ $t("dialogs.serviceRemove.title") }}</AppAlertDialog.Title>
-                            <AppAlertDialog.Description>{{ $t("dialogs.serviceRemove.description", [item.name]) }}</AppAlertDialog.Description>
+                            <AppAlertDialog.Description>
+                                <span>{{ $t("dialogs.serviceRemove.description", [item.name]) }}</span>
+                            </AppAlertDialog.Description>
                         </AppAlertDialog.SubContent>
                         <AppAlertDialog.ActionBar>
                             <AppAlertDialog.Cancel>{{ $t("general.actions.cancel") }}</AppAlertDialog.Cancel>

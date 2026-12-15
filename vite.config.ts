@@ -62,13 +62,25 @@ const electronOptions: ElectronSimpleOptions = {
     vite: {
       base: "./",
       plugins: [],
+      resolve: {
+        alias: {
+          "@": path.resolve(__dirname, "src-electron"),
+          "@frontend": path.resolve(__dirname, "src"),
+        }
+      },
     }
   },
   preload: {
     input: "src-electron/preload.ts",
     vite: {
       base: "./",
-      plugins: []
+      plugins: [],
+      resolve: {
+        alias: {
+          "@": path.resolve(__dirname, "src-electron"),
+          "@frontend": path.resolve(__dirname, "src"),
+        }
+      },
     }
   },
   renderer: {}
@@ -83,7 +95,7 @@ export default defineConfig(() => ({
 
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "src")
+      "@": path.resolve(__dirname, "src"),
     }
   },
 

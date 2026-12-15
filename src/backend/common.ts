@@ -124,8 +124,9 @@ export interface FileFilter {
 }
 
 export interface OpenFileDialogOptions {
-    pickerMode: "document" | "media" | "image" | "video";
-    filters: FileFilter[];
+    title?: string;
+    pickerMode?: "document" | "media" | "image" | "video";
+    filters?: FileFilter[];
 }
 
 export interface IBackend {

@@ -2,18 +2,28 @@
     "language": {
         "name": "English"
     },
+    "actions": {
+        "clearComments": "Clear comments",
+        "stopSpeech": "Stop speech",
+        "viewersList": "Commenters"
+    },
     "general": {
         "settings": "Settings",
         "actions": {
             "ok": "OK",
             "add": "Add",
             "remove": "Remove",
+            "delete": "Delete",
+            "clear": "Clear",
             "cancel": "Cancel",
             "back": "Back",
             "prevPage": "Previous",
             "nextPage": "Next",
-            "skip": "Skip"
+            "skip": "Skip",
+            "search": "Search"
         },
+        "chooseFileButton": "Choose file...",
+        "link": "Link",
         "badges": {
             "beta": "Beta"
         },
@@ -31,46 +41,102 @@
             "others": "Others"
         },
         "speech": {
-            "voice": "Speech Voice",
-            "volume": "Speech Volume",
-            "rate": "Speech Speed",
-            "pitch": "Speech Pitch",
+            "voice": "Speech voice",
+            "volume": "Speech volume",
+            "rate": "Speech speed",
+            "pitch": "Speech pitch",
             "commentLengthLimit": "Comments' character speech limit",
-            "usernameLengthLimit": "Username character speech limit"
+            "nameLengthLimit": "Username character speech limit",
+            "excludeEmoji": "Exclude Emoji",
+            "youtubeNoReadCustomStamps": "Don't read custom stamps (YouTube)",
+            "noReadGifts": "Don't read gifts",
+            "emojiOrImageLimit": "Emoji or image limit",
+            "readSystemMessages": "Read System Messages",
+            "speechReplacement": "Speech Replacement",
+            "speechFormat": "Format for speech",
+            "excludedUser": "Excluded users from speech"
         },
         "comments": {},
-        "site": {},
-        "ui": {
-
+        "site": {
+            "twitch": {
+                "getChannelPointMessage": "Receive channel point notifications",
+                "exportChannelPointMessage": "Output channel point notifications",
+                "sharedChatGetForeignComment": "Receive comments from Shared Chat",
+                "sharedChatExportForeignComment": "Output comments from Shared Chat",
+                "sharedChatMarkForeignComment": "Flag comments from Shared Chat",
+                "sharedChatSpeechForeignComment": "Speech comments from Shared Chat"
+            },
+            "youtube": {
+                "cutHandleAt": "Remove the \\@ from the handle name"
+            }
         },
-        "notification": {},
+        "ui": {
+            "settingGroups": {
+                "theme": {
+                    "heading": "Theme",
+                    "footer": "Customize your style and apply it."
+                }
+            },
+            "accentColor": "Accent color",
+            "darkMode": "Dark mode",
+            "mofuTheme": "Theme",
+            "mofuThemes": {
+                "accent": "Accent",
+                "leonida": "Vice City"
+            },
+            "mofuWindowStyle": "Window style",
+            "mofuWindowStyles": {
+                "normal": "Normal",
+                "acrylic": "Windows 10 Acrylic",
+                "mica": "Windows 11 Mica",
+                "vibrancy": "macOS Vibrancy",
+                "glass": "macOS Liquid Glass"
+            }
+        },
+        "notification": {
+            "enabled": "Comment ringtone",
+            "defaultSound": "Default sound",
+            "chooseAudioFileTitle": "Choose an audio file",
+            "main": {
+                "volume": "Volume",
+                "file": "Audio file"
+            }
+        },
         "api": {},
         "others": {
-            "language": "Language"
+            "language": "Language",
+            "importOneCommeConfigs": "Import settings from OneComme",
+            "importOneCommeTemplates": "Import templates from OneComme",
+            "importOneCommeCommentLogs": "Import comment logs from OneComme"
         }
     },
     "menu": {
         "main": {
             "templates": "Templates",
-            "dummyCommenter": "Dummy Commenter",
+            "dummyCommenter": "Dummy commenter",
             "dictionary": "Dictionary",
             "integration": "Integration",
-            "interaction": "Viewer-participating System",
+            "interaction": "Viewer-participating system",
             "setlist": "Setlist",
             "poll": "Poll",
             "backup": "Backup",
-            "remoteView": "Remote View",
+            "remoteView": "Remote view",
             "timestamps": "Timestamps",
-            "commentLog": "Comment Log",
+            "commentLog": "Comment log",
             "plugins": "Plugins",
             "openFolder": "Open folder",
             "notice": "Notice",
-            "changelogs": "Release Note",
+            "changelogs": "Release note",
             "support": "Support",
             "others": {
                 "about": "About",
                 "debugLogs": "Debug Logs"
             }
+        },
+        "commentLog": {
+            "analytics": "Analytics",
+            "search": "Search",
+            "cleanup": "Clean up"
         },
         "services": {
             "openInBrowser": "Open in web browser"
@@ -88,14 +154,23 @@
             "firstTimeImportPromptLine1": "It looks like this is your first time using MofuChat.", 
             "firstTimeImportPromptLine2": "Would you like to import your existing OneComme settings?",
             "import": "Import",
-            "skipImportMessageLine1": "Skip importing from OneComme for now?",
+            "skipImportMessageLine1": "Skip importing settings from OneComme for now?",
             "skipImportMessageLine2": "You can open {0} settings anytime to import your OneComme settings later."
         },
         "importOneCommeConfig": {
-            "line1": "Are you sure you want to import from OneComme?",
+            "line1": "Are you sure you want to import settings from OneComme?",
             "line2": "This will overwrite your current {0} settings, and this action cannot be undone.",
             "inProgress": "Importing from OneComme...",
+            "errored": "An error occurred while importing.",
             "completed": "Import completed."
+        },
+        "importOneCommeTemplates": {
+            "line1": "Are you sure you want to import templates from OneComme?",
+            "line2": "This will overwrite your current {0} templates, and this action cannot be undone."
+        },
+        "importOneCommeCommentsDatabase": {
+            "line1": "Are you sure you want to import comment logs from OneComme?",
+            "line2": "This will overwrite your current {0} comment logs, and this action cannot be undone."
         },
         "postLanding": {
             "completed": "Initial setup complete! You can now add a chat room from the top using a URL!",
@@ -124,16 +199,47 @@
             "downloading": "Downloading and installing update...",
             "installing": "Installing update..."
         },
+        "confirms": {
+            "skipHint": "You can hold down shift when performing this action to bypass this confirmation entirely."
+        },
+        "commentRemove": {
+            "description": "Are you sure you want to delete this comment?"
+        },
         "serviceRemove": {
-            "title": "移除聊天室",
-            "description": "確定要移除「{0}」嗎？"
+            "title": "Delete service",
+            "description": "Are you sure you want to remove \"{0}\"?"
         },
         "speechReplacementRemove": {
-            "title": "移除朗讀轉換",
-            "description": "確定要移除嗎？"
+            "title": "Delete speech replacement",
+            "description": "Are you sure you want to remove this?"
+        },
+        "file": {
+            "open": "Open",
+            "formats": {
+                "audio": "Audio File"
+            }
+        },
+        "commentDetail": {
+            "service": "Service",
+            "userId": "User ID",
+            "comment": "Comment"
         }
     },
     "components": {
+        "callout": {
+            "tips": "Tips"
+        },
+        "datePicker": {
+            "weekdays": {
+                "sun": "S",
+                "mon": "M",
+                "tue": "T",
+                "wed": "W",
+                "thu": "T",
+                "fri": "F",
+                "sat": "S"
+            }
+        },
         "colorPicker": {
             "sliders": {
                 "red": "R",
@@ -149,6 +255,11 @@
         "gifts": {
             "heading": "Gifts / Superchat"
         },
+        "platforms": {
+            "any": "Any service",
+            "twitch": "Twitch",
+            "youtube": "YouTube"
+        },
         "fields": {
             "name": "Stream Name",
             "url": "Stream URL",
@@ -162,6 +273,20 @@
             "viewersCount": "Viewers",
             "totalViewersCount": "Total Viewers",
             "followers": "Followers"
+        }
+    },
+    "commentLog": {
+        "search": {
+            "dateRange": "Date range",
+            "service": "Service",
+            "name": "Name",
+            "userId": "User ID",
+            "comment": "Comment",
+            "sort": "Sort",
+            "sortOptions": {
+                "asc": "Ascending (oldest first)",
+                "desc": "Descending (newest first)"
+            }
         }
     },
     "events": {
@@ -181,9 +306,19 @@
                 "source": "From {0} chat"
             },
 
-            "twitch": {
-                "redeemedChannelPoints": "Redeemed with {0} channel point | Redeemed with {0} channel points",
-                "rewardPromptFallback": "Reward redeemed"
+            "raid": {
+                "title": "Raid!",
+                "titleShared": "Raid in Shared Chat!",
+                "description": "Landed with {0} viewer! | Landed with {0} viewers!"
+            },
+
+            "redeemed": {
+                "hint": "Redeemed with {0} {1}",
+                "descriptionFallback": "Reward redeemed",
+                "units": {
+                    "cheerBits": "cheer bit | cheer bits",
+                    "channelPoints": "channel point | channel points"
+                }
             }
         },
         "connected": "Connected: {0}",

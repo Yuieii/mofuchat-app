@@ -3,11 +3,9 @@ import { IS_DEV, PRODUCT_NAME, productVersion, releaseVersion } from "@/constant
 import { ConfigStore, startImportFromOneComme, useConfig } from "@/stores/config.ts";
 import { Log } from "@/log.ts";
 import { Backend, Commands } from "@/backend";
-import { Utils } from "@/utils.ts";
 import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
 
 import { computed, markRaw, onMounted, Raw, ref } from "vue";
-import { useAccentStyle, useTheme, useWindowStyling } from "@/composables/index.ts";
 
 import { AppSplitter } from "@/components/ui/splitter/index.ts";
 import ServiceList from "@/components/ServiceList.vue";
@@ -142,10 +140,6 @@ function stopSpeech() {
 }
 
 const backendVersion = ref("...");
-
-const { defaultBackground } = useWindowStyling();
-const { theme } = useTheme();
-const { accentStyle } = useAccentStyle();
 
 const allEvents = computed(() => EventStore.events.toReversed());
 
@@ -428,9 +422,9 @@ onMounted(async () => {
                     <AppMenu.Sub>
                         <AppMenu.SubActivator>{{ $t("menu.main.commentLog") }}</AppMenu.SubActivator>
                         <AppMenu.SubContent position-area="left span-bottom">
-                            <AppMenu.Item @click="Commands.openCommentsLogSearchWindow()">搜尋</AppMenu.Item>
+                            <AppMenu.Item @click="Commands.openCommentsLogSearchWindow()">{{ $t("menu.commentLog.search") }}</AppMenu.Item>
                             <AppMenu.Separator />
-                            <AppMenu.Item item-style="destructive" @click="clearCommentsLogDialogOpen = true">清理</AppMenu.Item>
+                            <AppMenu.Item item-style="destructive" @click="clearCommentsLogDialogOpen = true">{{ $t("menu.commentLog.cleanup") }}</AppMenu.Item>
                         </AppMenu.SubContent>
                     </AppMenu.Sub>
                     <!-- <AppMenu.Item>{{ $t("menu.main.plugins") }}</AppMenu.Item> -->
@@ -457,7 +451,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>{{ $t("dialogs.update.available") }}</p>
                     <i18n-t tag="p" keypath="dialogs.update.currentVersion">
@@ -478,7 +472,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateDownloadDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <VStack :spacing="1">
                         <VStack>
                             <p>{{ $t("dialogs.update.downloading") }}</p>
@@ -504,7 +498,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-if="updateCheckResult !== null" v-model="updateInstallDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2 min-w-auto">
+                <AppAlertDialog.Description class="min-w-auto">
                     <HStack alignment="center" :spacing="2">
                         <FontAwesome.CircleNotch class="w-8 animate-spin" />
                         <p>{{ $t("dialogs.update.installing") }}</p>
@@ -517,7 +511,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="updateErrorDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>下載安裝更新的過程中發生錯誤。</p>
                 </AppAlertDialog.Description>
@@ -531,7 +525,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="closeAppDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>您確定要關閉嗎？</p>
                 </AppAlertDialog.Description>
@@ -546,7 +540,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="landingDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>{{ $t("dialogs.landing.welcome", [PRODUCT_NAME]) }}</p>
                     <p>{{ $t("dialogs.landing.firstTimeImportPromptLine1") }}</p>
@@ -564,7 +558,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="landingSkipDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>{{ $t("dialogs.landing.skipImportMessageLine1", [PRODUCT_NAME]) }}</p>
                     <p>{{ $t("dialogs.landing.skipImportMessageLine2", [PRODUCT_NAME]) }}</p>
@@ -580,7 +574,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="landingImportDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>{{ $t("dialogs.importOneCommeConfig.line1", [PRODUCT_NAME]) }}</p>
                     <p>{{ $t("dialogs.importOneCommeConfig.line2", [PRODUCT_NAME]) }}</p>
@@ -596,7 +590,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="landingImportInProgressDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <HStack alignment="center" :spacing="2">
                         <FontAwesome.CircleNotch class="w-9 animate-spin" />
@@ -711,19 +705,19 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="clearCommentsDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <VStack :spacing="1">
                         <p>您確定要清除留言嗎？</p>
                         <Callout class="text-xs">
-                            長按 Shift 可以完全跳過這個確認。
+                            {{ $t("dialogs.confirms.skipHint") }}
                         </Callout>
                     </VStack> 
                 </AppAlertDialog.Description>
             </AppAlertDialog.SubContent>
             <AppAlertDialog.ActionBar>
-                <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
-                <AppAlertDialog.Action @click="clearComments()">清除</AppAlertDialog.Action>
+                <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                <AppAlertDialog.Action @click="clearComments()">{{ $t("general.actions.clear") }}</AppAlertDialog.Action>
             </AppAlertDialog.ActionBar>
         </AppAlertDialog.Content>
     </AppAlertDialog.Root>
@@ -731,7 +725,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="clearCommentsLogDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <VStack :spacing="1">
                         <p>您確定要清理「留言記錄」嗎？</p>
@@ -740,7 +734,7 @@ onMounted(async () => {
                 </AppAlertDialog.Description>
             </AppAlertDialog.SubContent>
             <AppAlertDialog.ActionBar>
-                <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
+                <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
                 <AppAlertDialog.Action @click="clearCommentsLog()">清除</AppAlertDialog.Action>
             </AppAlertDialog.ActionBar>
         </AppAlertDialog.Content>
@@ -749,7 +743,7 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="portErrorDialogOpen">
         <AppAlertDialog.Content>
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description class="px-2">
+                <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>本次啟動的模板伺服器 Port 並非 11180。</p>
                     <p>因有其他程式占用，本次啟動已改為使用 {{ serverPort }}。</p>

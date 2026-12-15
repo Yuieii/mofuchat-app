@@ -5,6 +5,9 @@ import { AppTooltip } from "../ui/tooltip";
 import LinkIcon from "@/assets/link.svg?component";
 import { Backend } from "@/backend";
 import Image from "../ui/widgets/Image.vue";
+import { useI18n } from "vue-i18n";
+
+const i18n = useI18n();
 
 const { renderer } = defineProps<{
     renderer: MofuCommentRenderer
@@ -36,7 +39,7 @@ function render(): VNode | null {
                         h(LinkIcon, {
                             class: ["w-4"]
                         }),
-                        "連結"
+                        i18n.t("general.link")
                     ])
                 ]),
                 h(AppTooltip.Content, null, () => [

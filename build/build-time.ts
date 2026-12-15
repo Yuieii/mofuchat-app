@@ -30,7 +30,8 @@ if (currentVersion.startsWith(datePrefix)) {
   nextVersion = `${datePrefix}.0`;
 }
 
-pkg.version = nextVersion;
-fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf-8');
-
-console.log(`Updated version to CalVer: ${nextVersion}`);
+if (pkg.version !== nextVersion) {
+  pkg.version = nextVersion;
+  fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf-8');
+  console.log(`Updated version to CalVer: ${nextVersion}`);
+}

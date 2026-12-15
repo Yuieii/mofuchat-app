@@ -4,7 +4,7 @@ import { useConfig } from "@/stores/config.ts";
 import { LogEntry, LogLevel, useLogging } from "@/plugins/logging.ts";
 
 import { computed, onMounted, watch } from "vue";
-import { useAccentStyle, useDebouncedRefNoTemp, useWindowStyling } from "@/composables";
+import { useDebouncedRefNoTemp } from "@/composables";
 import { FontAwesome } from "@/components/ui/icons";
 import TitleBar from "@/components/TitleBar.vue";
 import VStack from "@/components/ui/view/VStack.vue";
@@ -15,9 +15,6 @@ const i18n = useI18n();
 useConfig();
 
 const { entries } = useLogging();
-const { defaultBackground } = useWindowStyling();
-
-const { accentStyle } = useAccentStyle();
 
 const regexInput = useDebouncedRefNoTemp("", 300);
 

@@ -13,7 +13,7 @@ import SettingsGroup from "@/components/ui/settings/SettingsGroup.vue";
 import SettingsItem from "@/components/ui/settings/SettingsItem.vue";
 import Switch from "@/components/ui/widgets/Switch.vue";
 import SettingsPage from "@/components/ui/settings/SettingsPage.vue";
-import { useAccentStyle, useTheme } from "@/composables/index.ts";
+import { useTheme } from "@/composables/index.ts";
 
 import "@/assets/scss/style.scss";
 import HStack from "@/components/ui/view/HStack.vue";
@@ -28,6 +28,7 @@ import ContainerFrame from "@/components/ContainerFrame.vue";
 import SiteSettings from "./settings/SiteSettings.vue";
 import SpeechSettings from "./settings/SpeechSettings.vue";
 import NotificationSettings from "./settings/NotificationSettings.vue";
+import SettingsControl from "@/components/ui/settings/SettingsControl.vue";
 
 const i18n = useI18n();
 
@@ -103,7 +104,7 @@ const visualStyles: VisualStyle[] = (() => {
     ].filter(c => c.platform.includes(platform) && (!c.requirement || c.requirement()));
 })();
 
-const tabIndex = ref(3);
+const tabIndex = ref(0);
 
 const tabKey = computed(() => tabs[tabIndex.value].translationKey);
 
@@ -205,8 +206,6 @@ const accentProfile = makeConfigRef({
 function applyAccent(color: { hue: number, saturation: number }) {
     accentProfile.value = color;
 }
-
-const { accentStyle } = useAccentStyle();
 
 useConfig();
 
@@ -370,27 +369,29 @@ async function importCommentsDatabaseFromOneComme() {
                 <SettingsPage v-if="tabKey === 'ui'" key="ui">
                     <SettingsGroup :label="$t('settings.ui.settingGroups.theme.heading')" :footer="$t('settings.ui.settingGroups.theme.footer')">
                         <SettingsItem :label="$t('settings.ui.mofuTheme')">
-                            <AppSelect.Root v-model="themeConfig" :mandatory="true" :multiple="false">
-                                <AppSelect.Activator class="mr-5 min-w-0">
-                                    <AppSelect.Value v-slot="{ selectedValue }">
-                                        <HStack alignment="center" :spacing="1">
-                                            {{ $t(`settings.ui.mofuThemes.${(selectedValue as ThemeDefinition).id}`) }}
-                                            <Badge v-if="(selectedValue as ThemeDefinition).criteria" class="-my-1">限時</Badge>
-                                        </HStack>
-                                    </AppSelect.Value>
-                                    <AppSelect.Placeholder />
-                                    <AppSelect.Cue />
-                                </AppSelect.Activator>
+                            <SettingsControl>
+                                <AppSelect.Root v-model="themeConfig" :mandatory="true" :multiple="false">
+                                    <AppSelect.Activator>
+                                        <AppSelect.Value v-slot="{ selectedValue }">
+                                            <HStack alignment="center" :spacing="1">
+                                                {{ $t(`settings.ui.mofuThemes.${(selectedValue as ThemeDefinition).id}`) }}
+                                                <Badge v-if="(selectedValue as ThemeDefinition).criteria" class="-my-1">限時</Badge>
+                                            </HStack>
+                                        </AppSelect.Value>
+                                        <AppSelect.Placeholder />
+                                        <AppSelect.Cue />
+                                    </AppSelect.Activator>
 
-                                <AppSelect.Content>
-                                    <AppSelect.Item v-for="theme in themes" :key="theme.id" :value="theme">
-                                        <HStack alignment="center" :spacing="1">
-                                            {{ $t(`settings.ui.mofuThemes.${theme.id}`) }}
-                                            <Badge v-if="theme.criteria" class="-my-1">限時</Badge>
-                                        </HStack>
-                                    </AppSelect.Item>
-                                </AppSelect.Content>
-                            </AppSelect.Root>
+                                    <AppSelect.Content>
+                                        <AppSelect.Item v-for="theme in themes" :key="theme.id" :value="theme">
+                                            <HStack alignment="center" :spacing="1">
+                                                {{ $t(`settings.ui.mofuThemes.${theme.id}`) }}
+                                                <Badge v-if="theme.criteria" class="-my-1">限時</Badge>
+                                            </HStack>
+                                        </AppSelect.Item>
+                                    </AppSelect.Content>
+                                </AppSelect.Root>
+                            </SettingsControl>
                         </SettingsItem>
 
                         <SettingsItem>
@@ -398,40 +399,46 @@ async function importCommentsDatabaseFromOneComme() {
                                 <span>{{ $t("settings.ui.darkMode") }}</span>
                                 <ExperimentalBadge />
                             </template>
-                            <Switch v-model="darkMode" class="mr-5" />
+                            <SettingsControl>
+                                <Switch v-model="darkMode" />
+                            </SettingsControl>
                         </SettingsItem>
 
                         <SettingsItem v-if="isAccentTheme" :label="$t('settings.ui.accentColor')">
-                            <div class="flex flex-row gap-2 mr-5">
-                                <div v-for="color in colors"
-                                    class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
-                                    :class="color.hue == accentProfile.hue && color.saturation == accentProfile.saturation ? 'outline-4' : ''"
-                                    :style="{ '--mofu-accent-color-h': `${color.hue}deg`, '--mofu-accent-color-s': `${color.saturation}%` }"
-                                    @click="applyAccent(color)">
+                            <SettingsControl>
+                                <div class="flex flex-row gap-2">
+                                    <div v-for="color in colors"
+                                        class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
+                                        :class="color.hue == accentProfile.hue && color.saturation == accentProfile.saturation ? 'outline-4' : ''"
+                                        :style="{ '--mofu-accent-color-h': `${color.hue}deg`, '--mofu-accent-color-s': `${color.saturation}%` }"
+                                        @click="applyAccent(color)">
+                                    </div>
                                 </div>
-                            </div>
+                            </SettingsControl>
                         </SettingsItem>
                     </SettingsGroup>
 
                     <SettingsGroup>
                         <SettingsItem :label="$t('settings.ui.mofuWindowStyle')">
-                            <AppSelect.Root v-model="visualStyle" :mandatory="true" :multiple="false">
-                                <AppSelect.Activator class="grow mr-5">
-                                    <AppSelect.Value v-slot="{ selectedValue }">
-                                        {{ $t(`settings.ui.mofuWindowStyles.${(selectedValue as VisualStyle).id}`) }}
-                                    </AppSelect.Value>
-                                    <AppSelect.Placeholder />
-                                    <AppSelect.Cue />
-                                </AppSelect.Activator>
+                            <SettingsControl class="grow">
+                                <AppSelect.Root v-model="visualStyle" :mandatory="true" :multiple="false">
+                                    <AppSelect.Activator class="grow">
+                                        <AppSelect.Value v-slot="{ selectedValue }">
+                                            {{ $t(`settings.ui.mofuWindowStyles.${(selectedValue as VisualStyle).id}`) }}
+                                        </AppSelect.Value>
+                                        <AppSelect.Placeholder />
+                                        <AppSelect.Cue />
+                                    </AppSelect.Activator>
 
-                                <AppSelect.Content>
-                                    <template v-for="visual in visualStyles" :key="visual.id">
-                                        <AppSelect.Item :value="visual">
-                                            {{ $t(`settings.ui.mofuWindowStyles.${visual.id}`) }}
-                                        </AppSelect.Item>
-                                    </template>
-                                </AppSelect.Content>
-                            </AppSelect.Root>
+                                    <AppSelect.Content>
+                                        <template v-for="visual in visualStyles" :key="visual.id">
+                                            <AppSelect.Item :value="visual">
+                                                {{ $t(`settings.ui.mofuWindowStyles.${visual.id}`) }}
+                                            </AppSelect.Item>
+                                        </template>
+                                    </AppSelect.Content>
+                                </AppSelect.Root>
+                            </SettingsControl>
                         </SettingsItem>
                     </SettingsGroup>
                 </SettingsPage>
@@ -444,7 +451,12 @@ async function importCommentsDatabaseFromOneComme() {
                 <!-- MARK: Tab: Others -->
                 <SettingsPage v-if="tabKey === 'others'" key="others">
                     <SettingsGroup>
-                        <SettingsItem :label="$t('settings.others.language')">
+                        <SettingsItem>
+                            <template #label>
+                                <span>{{ $t("settings.others.language") }}</span>
+                                <ExperimentalBadge />
+                            </template>
+
                             <AppSelect.Root v-model="languageConfig" :mandatory="true" :multiple="false">
                                 <AppSelect.Activator class="grow mr-5">
                                     <AppSelect.Value v-slot="{ selectedValue }">
@@ -467,11 +479,11 @@ async function importCommentsDatabaseFromOneComme() {
 
                     <VStack alignment="leading" class="px-1" :spacing="2">
                         <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
-                            @click="landingImportDialogOpen = true">匯入 OneComme 設定</button>
+                            @click="landingImportDialogOpen = true">{{ $t("settings.others.importOneCommeConfigs") }}</button>
                         <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
-                            @click="landingImportTemplatesDialogOpen = true">匯入 OneComme 模板</button>
+                            @click="landingImportTemplatesDialogOpen = true">{{ $t("settings.others.importOneCommeTemplates") }}</button>
                         <button class="bg-[#f003] hover:bg-[#f005] text-red-800 dark:text-red-300 text-sm px-3 py-2 rounded-md transition cursor-pointer"
-                            @click="landingImportCommentsDatabaseDialogOpen = true">匯入 OneComme 留言記錄</button>
+                            @click="landingImportCommentsDatabaseDialogOpen = true">{{ $t("settings.others.importOneCommeCommentLogs") }}</button>
                     </VStack>
 
                     <AppAlertDialog.Root v-model="landingImportDialogOpen">

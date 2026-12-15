@@ -1,6 +1,7 @@
 import { ipcRenderer, shell } from "electron";
 import { BackendType, IBackendImpl, ICommands, ILogger, IPath, IPlatformInformation, IWindow } from "./common";
 import { Service, Preferences } from "@/stores/config";
+import { platform } from "node:os";
 
 const Commands: ICommands = {
     createService() {
@@ -85,7 +86,13 @@ export const ElectronBackend: IBackendImpl = {
     },
 
     get os(): IPlatformInformation { 
-        return { platform: "macos", version: "26" };
+        const currentPlatform = platform();
+        switch (currentPlatform) {
+            case "darwin":
+                return { platform: "macos", version: "26" };
+            default:
+                return { platform: "windows", version: "10" };
+        }
     },
 
     get commands() {

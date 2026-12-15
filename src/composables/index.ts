@@ -134,11 +134,11 @@ export function useWindowStyling() {
 
     const lightBackground = toRef(() => {
         const table: Partial<Record<MofuWindowStyles, string>> = {
-            normal: "bg-[#fffe]",
-            mica: "",
-            acrylic: "bg-[#fff8]",
+            normal:   "bg-[#fffe]",
+            mica:     "",
+            acrylic:  "bg-[#fff8]",
             vibrancy: "bg-[#fff5]",
-            glass: "bg-[#fff5]"
+            glass:    "bg-[#fff5]"
         };
 
         return [table[currentStyling.value] ?? table.normal, "scheme-only-light"];
@@ -146,24 +146,23 @@ export function useWindowStyling() {
 
     const darkBackground = toRef(() => {
         const table: Partial<Record<MofuWindowStyles, string>> = {
-            normal: "bg-accent-900 bg-accent-alpha-95",
-            mica: "bg-accent-800 bg-accent-alpha-20",
-            acrylic: "bg-accent-800 bg-accent-alpha-70",
+            normal:   "bg-accent-900 bg-accent-alpha-95",
+            mica:     "bg-accent-800 bg-accent-alpha-20",
+            acrylic:  "bg-accent-800 bg-accent-alpha-70",
             vibrancy: "bg-accent-800 bg-accent-alpha-20",
-            glass: "bg-accent-800 bg-accent-alpha-20"
+            glass:    "bg-accent-800 bg-accent-alpha-20"
         };
 
         return [table[currentStyling.value] ?? table.normal, "scheme-only-dark"];
     });
 
-    const leonida = "bg-linear-leonida bg-linear-leonida-alpha-20 ";
     const leonidaBackground = toRef(() => {
         const table: Partial<Record<MofuWindowStyles, string>> = {
-            normal: leonida + "bg-[#fffe]",
-            mica: leonida + "",
-            acrylic: leonida + "bg-[#fff8]",
-            vibrancy: leonida + "bg-[#fff5]",
-            glass: leonida + "bg-[#fff5]"
+            normal:   "bg-linear-leonida bg-linear-leonida-alpha-35 " + (isLight.value ? "bg-[#fffe]" : "bg-accent-900 bg-accent-alpha-90"),
+            mica:     "bg-linear-leonida bg-linear-leonida-alpha-20 ",
+            acrylic:  "bg-linear-leonida bg-linear-leonida-alpha-20 " + (isLight.value ? "bg-[#fff5]" : "bg-accent-950 bg-accent-alpha-40"),
+            vibrancy: "bg-linear-leonida bg-linear-leonida-alpha-20 " + (isLight.value ? "bg-[#fff5]" : "bg-accent-800 bg-accent-alpha-20"),
+            glass:    "bg-linear-leonida bg-linear-leonida-alpha-20 " + (isLight.value ? "bg-[#fff5]" : "bg-accent-800 bg-accent-alpha-20")
         };
 
         return [table[currentStyling.value] ?? table.normal, isLight.value ? "scheme-only-light" : "scheme-only-dark"];

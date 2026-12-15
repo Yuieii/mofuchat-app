@@ -30,7 +30,7 @@ const ticket = dnd.draggables.register({
 const deleteConfirmShown = ref(false);
 
 function getClasses() {
-    const defaults = "divide-x-1 border-[#0002] *:border-[#0002] bg-white dark:bg-accent-800 grid grid-cols-subgrid col-span-7 rounded-lg overflow-clip".split(" ");
+    const defaults = "divide-x-1 border-[#0002] *:border-[#0002] bg-white dark:bg-accent-750 grid grid-cols-subgrid col-span-7 rounded-lg overflow-clip".split(" ");
 
     if (ticket.isDragging.value) {
         defaults.push("opacity-50");

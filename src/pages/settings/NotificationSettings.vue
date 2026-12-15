@@ -54,6 +54,7 @@ async function mainClearFile() {
 
 async function showOpenFilePicker() {
     return await Backend.openFileDialog({
+        title: i18n.t("settings.notification.chooseAudioFileTitle"),
         pickerMode: "media",
         filters: [
             {
@@ -142,16 +143,16 @@ watch(() => mainSoundVolume.value, volume => {
 
 <template>
     <SettingsGroup>
-        <SettingsItem label="收到留言時播放音效">
+        <SettingsItem :label="$t('settings.notification.enabled')">
             <Switch class="mr-5" v-model="mainSoundEnabled" />
         </SettingsItem>
     </SettingsGroup>
     <KeepAlive>
         <SettingsGroup v-if="mainSoundEnabled">
-            <SettingsItem label="音訊檔案">
+            <SettingsItem :label="$t('settings.notification.main.file')">
                 <HStack alignment="center" :spacing="2" class="mr-5">
-                    <Button @click="mainClearFile()">清除</Button>
-                    <Button @click="mainShowOpenFilePicker()">選擇檔案...</Button>
+                    <Button @click="mainClearFile()">{{ $t("general.actions.clear") }}</Button>
+                    <Button @click="mainShowOpenFilePicker()">{{ $t("general.chooseFileButton") }}</Button>
                 </HStack>
             </SettingsItem>
             <SettingsItemContainer>
@@ -160,7 +161,7 @@ watch(() => mainSoundVolume.value, volume => {
                     <HStack class="max-w-full min-w-0 overflow-x-auto scrollbar-none px-5">
                         <HStack>
                             <span v-if="mainSoundFile">{{ mainSoundFile }}</span>
-                            <span v-else>預設通知</span>
+                            <span v-else>{{ $t("settings.notification.defaultSound") }}</span>
                         </HStack>
                     </HStack>
 

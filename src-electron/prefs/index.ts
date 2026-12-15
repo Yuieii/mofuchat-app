@@ -12,6 +12,9 @@ import { IS_WINDOWS_11, MicaBrowserWindow } from "mica-electron";
 
 export function createBrowserWindow(context: AppContext, label: string, options?: Electron.BrowserWindowConstructorOptions) { 
     const window = new BrowserWindow({
+        title: "MofuChat",
+        titleBarStyle: "hidden",
+        ...(platform() === "darwin" ? { transparent: true } : {}),
         ...options,
         webPreferences: {
             preload: path.resolve(__dirname, "preload.js"),
@@ -23,8 +26,12 @@ export function createBrowserWindow(context: AppContext, label: string, options?
         }
     });
 
-    context.prefs.applyWindowStyle(context, window);
+    window.webContents.on("did-finish-load", () => {
+        window.show();
+        window.focus();
+    });
 
+    // context.prefs.applyWindowStyle(context, window);
     return window;
 }
 
@@ -407,8 +414,10 @@ export class Prefs {
                         dictionary: defaultDictionary,
                     },
                     app: {
-                        darkMode: false,
                         lang: "zh_TW"
+                    },
+                    ui: {
+                        darkMode: false,
                     },
                     mofu: {
                         windowStyle: "normal",
@@ -448,7 +457,7 @@ export class Prefs {
     }
 
     applyWindowStyle(context: AppContext, window: BrowserWindow) {
-        const { windowStyle } = this.#value.config.config.mofu;
+        const { windowStyle } = this.#value.config.config.ui;
         const currentPlatform = platform();
         if (currentPlatform === "darwin") {
             const vibrancy = windowStyle === "vibrancy";
@@ -456,32 +465,33 @@ export class Prefs {
         } else if (currentPlatform === "win32") { 
             const mica = windowStyle === "mica";
             const acrylic = windowStyle === "acrylic";
-            const micaWindow = window as MicaBrowserWindow;
 
-            if (mica || acrylic) {
-                const darkMode = context.preferences.config.config.app.darkMode;
-                if (darkMode) {
-                    micaWindow.setDarkTheme();
-                } else {
-                    micaWindow.setLightTheme();
-                }
+            if (window instanceof MicaBrowserWindow) {
+                if (mica || acrylic) {
+                    const darkMode = context.preferences.config.config.ui.darkMode;
+                    if (darkMode) {
+                        window.setDarkTheme();
+                    } else {
+                        window.setLightTheme();
+                    }
 
-                if (IS_WINDOWS_11) {
-                    if (mica) {
-                        micaWindow.setMicaEffect();
-                    } else if (acrylic) {
-                        micaWindow.setMicaAcrylicEffect();
+                    if (IS_WINDOWS_11) {
+                        if (mica) {
+                            window.setMicaEffect();
+                        } else if (acrylic) {
+                            window.setMicaAcrylicEffect();
+                        }
+                    } else {
+                        if (acrylic) {
+                            window.setAcrylic();
+                        }
                     }
                 } else {
-                    if (acrylic) { 
-                        micaWindow.setAcrylic();
+                    if (IS_WINDOWS_11) {
+                        window.disableDWM();
+                    } else {
+                        window.disableUser32();
                     }
-                }
-            } else {
-                if (IS_WINDOWS_11) {
-                    micaWindow.disableDWM();
-                } else {
-                    micaWindow.disableUser32();
                 }
             }
         }

@@ -48,7 +48,7 @@ const { isLight } = useTheme();
 
 <template>
     <AlertDialog.Content 
-        class="mf-dialog m-auto backdrop-blur-xl rounded-2xl drop-shadow-[0_0_1em] select-none outline-none overflow-clip max-w-[55vw]"
+        class="mf-dialog m-auto backdrop-blur-xl rounded-2xl drop-shadow-[0_0_1em] select-none outline-none overflow-clip max-w-[55vw] min-w-80"
         :class="isLight ? 'drop-shadow-accent-200 drop-shadow-accent-alpha-50 bg-[#fffc]' : 'drop-shadow-accent-1000 drop-shadow-accent-alpha-50 bg-accent-800'"
         v-bind="$attrs">
         <slot />

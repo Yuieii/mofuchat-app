@@ -9,6 +9,7 @@ import { AppSplitter } from '@/components/ui/splitter';
 import HStack from '@/components/ui/view/HStack.vue';
 import VStack from '@/components/ui/view/VStack.vue';
 import Button from '@/components/ui/widgets/Button.vue';
+import CommonInputContainer from '@/components/ui/widgets/CommonInputContainer.vue';
 import DatePicker from '@/components/ui/widgets/DatePicker.vue';
 import { MofuComment, MofuEvent } from '@/stores/events';
 import { Utils } from '@/utils';
@@ -18,7 +19,7 @@ import { useI18n } from 'vue-i18n';
 const i18n = useI18n();
 
 watch(() => i18n.locale.value, () => { 
-    Backend.window.setTitle("搜尋");
+    Backend.window.setTitle(i18n.t("general.actions.search"));
 }, {
     immediate: true
 });
@@ -44,7 +45,7 @@ const orders = [
     { sort: "ASC", key: "asc" },
 ] as SortOption[];
 
-const inputClasses = "min-w-0 overflow-x-hidden overflow-y-hidden text-nowrap text-ellipsis px-3 py-1.5 outline-none rounded-lg border text-sm text-accent-selectmenu-text border-accent-selectmenu-border bg-accent-selectmenu-bg backdrop-blur-xl";
+const inputClasses = "px-3 py-1.5 outline-none";
 
 const events = reactive<(MofuEvent & { key: string })[]>([]);
 
@@ -143,30 +144,30 @@ async function startQuery() {
 </script>
 
 <template>
-    <TitleBar title="搜尋"></TitleBar>
+    <TitleBar :title="$t('general.actions.search')" />
 
     <HStack grow class="shrink! relative max-w-full min-w-0 min-h-0">
         <VStack grow class="relative max-w-full max-h-full min-w-0 min-h-0">
             <AppSplitter.Root orientation="horizontal">
                 <AppSplitter.Panel :min-size="30" :default-size="30" :max-size="50">
-                    <VStack grow class="shrink! overflow-y-auto">
+                    <VStack grow class="shrink! overflow-y-auto bg-accent-subtle-bg-1">
                         <VStack :spacing="2" grow class="shrink! p-2 overflow-y-auto">
                             <VStack>
-                                <span class="text-accent-700 text-sm ml-3 mb-1">日期範圍</span>
+                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.dateRange") }}</span>
                                 <VStack :spacing="1" class="bg-accent-subtle-bg-2 rounded-xl py-2 px-3">
                                     <DatePicker v-model="startDate" />
-                                    <span class="self-center rotate-90">～</span>
+                                    <span class="text-accent-700 dark:text-accent-200 self-center rotate-90">～</span>
                                     <DatePicker v-model="endDate" />
                                 </VStack>
                             </VStack>
                             <VStack>
-                                <span class="text-accent-700 text-sm ml-3 mb-1">服務</span>
+                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.service") }}</span>
                                 <AppSelect.Root v-model="filteredService">
                                     <AppSelect.Activator>
                                         <AppSelect.Value v-slot="{ selectedValue }">
                                             {{ $t(`services.platforms.${(selectedValue as ServiceOption).key}`) }}
                                         </AppSelect.Value>
-                                        <AppSelect.Placeholder>服務</AppSelect.Placeholder>
+                                        <AppSelect.Placeholder>{{ $t("commentLog.search.service") }}</AppSelect.Placeholder>
                                         <AppSelect.Cue />
                                     </AppSelect.Activator>
                                     <AppSelect.Content>
@@ -178,38 +179,44 @@ async function startQuery() {
                             </VStack>
 
                             <VStack>
-                                <span class="text-accent-700 text-sm ml-3 mb-1">名稱</span>
-                                <input :class="inputClasses" v-model="userNameQuery" placeholder="名稱" />
+                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.name") }}</span>
+                                <CommonInputContainer>
+                                    <input :class="inputClasses" v-model="userNameQuery" :placeholder="$t('commentLog.search.name')" />
+                                </CommonInputContainer>
                             </VStack>
                             <VStack>
-                                <span class="text-accent-700 text-sm ml-3 mb-1">使用者 ID</span>
-                                <input :class="inputClasses" v-model="userIdQuery" placeholder="使用者 ID" />
+                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.userId") }}</span>
+                                <CommonInputContainer>
+                                    <input :class="inputClasses" v-model="userIdQuery" :placeholder="$t('commentLog.search.userId')" />
+                                </CommonInputContainer>
                             </VStack>
                             <VStack>
-                                <span class="text-accent-700 text-sm ml-3 mb-1">留言</span>
-                                <textarea :class="inputClasses" v-model="commentContentQuery" placeholder="留言" />
+                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.comment") }}</span>
+                                <CommonInputContainer>
+                                    <textarea :class="inputClasses" v-model="commentContentQuery" :placeholder="$t('commentLog.search.comment')" />
+                                </CommonInputContainer>
                             </VStack>
                             
                             <VStack>
-                                <span class="text-accent-700 text-sm ml-3 mb-1">排序</span>
+                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.sort") }}</span>
                                 <AppSelect.Root v-model="sortOption">
                                     <AppSelect.Activator>
                                         <AppSelect.Value v-slot="{ selectedValue }">
-                                            {{ $t(`services.sort.${(selectedValue as SortOption).key}`) }}
+                                            {{ $t(`commentLog.search.sortOptions.${(selectedValue as SortOption).key}`) }}
                                         </AppSelect.Value>
-                                        <AppSelect.Placeholder>排序</AppSelect.Placeholder>
+                                        <AppSelect.Placeholder>{{ $t("commentLog.search.sort") }}</AppSelect.Placeholder>
                                         <AppSelect.Cue />
                                     </AppSelect.Activator>
                                     <AppSelect.Content>
                                         <AppSelect.Item v-for="sort in orders" :value="sort">
-                                            {{ $t(`services.sort.${sort.key}`) }}
+                                            {{ $t(`commentLog.search.sortOptions.${sort.key}`) }}
                                         </AppSelect.Item>
                                     </AppSelect.Content>
                                 </AppSelect.Root>
                             </VStack>
                         </VStack>
                         <HStack class="p-2">
-                            <Button class="grow inline-flex py-2! items-center justify-center" @click="startQuery()">搜尋</Button>
+                            <Button class="grow inline-flex py-2! items-center justify-center" @click="startQuery()">{{ $t("general.actions.search") }}</Button>
                         </HStack>
                     </VStack>
                 </AppSplitter.Panel>

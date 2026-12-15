@@ -19,12 +19,8 @@ const audioBuffer = ref<AudioBuffer | null>(null);
 const now = ref(performance.now());
 
 watch(() => props.buffer, async buffer => {
-    if (!buffer) {
-        console.log("buffer is null!");
-        return;
-    }
+    if (!buffer) return;
     audioBuffer.value = await audioContext.decodeAudioData(buffer);
-    console.log("Parsed!!!!!");
 }, {
     immediate: true
 });
@@ -49,7 +45,7 @@ function calcSampleCount() {
 function getSample(idx: number): number {
     const sampled = (() => {
         const buffer = audioBuffer.value;
-        if (!buffer) return Math.abs(Math.sin((idx / count.value) * 2 * Math.PI));
+        if (!buffer) return 0; // Math.abs(Math.sin((idx / count.value) * 2 * Math.PI));
 
         const channel = buffer.getChannelData(0);
         const section = channel.length / count.value;
@@ -64,7 +60,6 @@ function getSample(idx: number): number {
 
 function getProgress() {
     const since = props.since;
-    console.log("A",  since);
     if (typeof since === "undefined") return 1;
 
     const buffer = audioBuffer.value;

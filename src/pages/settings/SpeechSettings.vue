@@ -4,6 +4,7 @@ import { AppSelect } from '@/components/ui/select';
 import SettingsGroup from '@/components/ui/settings/SettingsGroup.vue';
 import SettingsItem from '@/components/ui/settings/SettingsItem.vue';
 import VStack from '@/components/ui/view/VStack.vue';
+import CommonInputContainer from '@/components/ui/widgets/CommonInputContainer.vue';
 import Slider from '@/components/ui/widgets/Slider.vue';
 import Switch from '@/components/ui/widgets/Switch.vue';
 import { makeConfigRef, makeDictRef } from '@/composables/config';
@@ -196,26 +197,34 @@ speechSynthesis.addEventListener("voiceschanged", _ => {
     <SettingsGroup>
         <SettingsItem :label="$t('settings.speech.commentLengthLimit')">
             <VStack v-if="commentLengthLimit">
-                <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" type="number" :min="0" :max="50" v-model="commentLength" />
+                <CommonInputContainer>
+                    <input class="outline-none px-3 py-1" type="number" :min="0" :max="50" v-model="commentLength" />
+                </CommonInputContainer>
             </VStack>
             <Switch v-model="commentLengthLimit" class="mx-5" />
         </SettingsItem>
         <SettingsItem :label="$t('settings.speech.nameLengthLimit')">
             <VStack v-if="nameLengthLimit">
-                <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" type="number" :min="0" :max="50" v-model="nameLength" />
+                <CommonInputContainer>
+                    <input class="outline-none px-3 py-1" type="number" :min="0" :max="50" v-model="nameLength" />
+                </CommonInputContainer>
             </VStack>
             <Switch v-model="nameLengthLimit" class="mx-5" />
         </SettingsItem>
     </SettingsGroup>
 
     <SettingsGroup :label="$t('settings.speech.excludedUser')">
-        <textarea class="font-mono bg-white px-5 py-3 outline-none" v-model="excludedUser"></textarea>
+        <CommonInputContainer class="border-none">
+            <textarea class="font-mono px-5 py-3 outline-none" v-model="excludedUser"></textarea>
+        </CommonInputContainer>
     </SettingsGroup>
 
     <SettingsGroup>
         <SettingsItem :label="$t('settings.speech.speechFormat')">
             <VStack grow class="h-full w-full pr-5">
-                <input class="text-sm bg-accent-input-bg rounded-md outline-none border border-accent-input-border px-3 py-1 text-accent-input-text" v-model="speechFormat" />
+                <CommonInputContainer>
+                    <input class="outline-none px-3 py-1" v-model="speechFormat" />
+                </CommonInputContainer>
             </VStack>
         </SettingsItem>
         <template #footer>

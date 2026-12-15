@@ -196,7 +196,7 @@ function getProcessedComment(comment: MofuComment) {
                                 </AppAlertDialog.Activator>
                                 <AppAlertDialog.Content>
                                     <AppAlertDialog.SubContent>
-                                        <AppAlertDialog.Title>
+                                        <AppAlertDialog.Title no-logo>
                                             <HStack alignment="center" :spacing="2">
                                                 <div class="shrink-0 py-1">
                                                     <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 8)" class="aspect-square rounded-full" alt="" />
@@ -212,17 +212,17 @@ function getProcessedComment(comment: MofuComment) {
                                             <VStack alignment="leading" :spacing="3">
                                                 <HStack alignment="top" class="divide-x-1 *:border-accent-500 *:border-accent-alpha-30">
                                                     <VStack class="pr-3 not-first:pl-3" alignment="leading" :spacing="1">
-                                                        <span>使用者ID</span>
+                                                        <span>{{ $t("dialogs.commentDetail.userId") }}</span>
                                                         <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ comment.data.userId }}</span>
                                                     </VStack>
                                                     <VStack class="pr-3 not-first:pl-3" alignment="leading" :spacing="1">
-                                                        <span>服務</span>
+                                                        <span>{{ $t("dialogs.commentDetail.service") }}</span>
                                                         <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ comment.service }}</span>
                                                     </VStack>
                                                 </HStack>
 
                                                 <VStack :spacing="1" class="min-w-0 self-stretch">
-                                                    <span>留言內容</span>
+                                                    <span>{{ $t("dialogs.commentDetail.comment") }}</span>
 
                                                     <VStack class="px-3 py-2 bg-accent-subtle-bg-1 rounded-xl">
                                                         <NotificationRenderer v-for="renderer in getProcessedComment(comment).data.notificationRenderers" class="select-text" :renderer />
@@ -257,11 +257,11 @@ function getProcessedComment(comment: MofuComment) {
                         <AppAlertDialog.Root v-model="removeCommentDialogOpen">
                             <AppAlertDialog.Content>
                                 <AppAlertDialog.SubContent>
-                                    <AppAlertDialog.Description class="px-2">
+                                    <AppAlertDialog.Description>
                                         <MofuChatBrand class="pb-3 pt-1" />
 
                                         <VStack :spacing="2" class="wrap-break-word">
-                                            <p>您確定要刪除這則留言嗎？</p>
+                                            <p>{{ $t("dialogs.commentRemove.description") }}</p>
 
                                             <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0 bg-accent-subtle-bg-2 rounded-md">
                                                 <div class="shrink-0 py-1">
@@ -290,14 +290,14 @@ function getProcessedComment(comment: MofuComment) {
                                             </HStack>
 
                                             <Callout class="text-xs">
-                                                長按 Shift 可以完全跳過這個確認。
+                                                {{ $t("dialogs.confirms.skipHint") }}
                                             </Callout>
                                         </VStack>
                                     </AppAlertDialog.Description>
                                 </AppAlertDialog.SubContent>
                                 <AppAlertDialog.ActionBar>
-                                    <AppAlertDialog.Cancel>返回</AppAlertDialog.Cancel>
-                                    <AppAlertDialog.Action @click="removeComment()">刪除</AppAlertDialog.Action>
+                                    <AppAlertDialog.Cancel>{{ $t("general.actions.back") }}</AppAlertDialog.Cancel>
+                                    <AppAlertDialog.Action @click="removeComment()">{{ $t("general.actions.delete") }}</AppAlertDialog.Action>
                                 </AppAlertDialog.ActionBar>
                             </AppAlertDialog.Content>
                         </AppAlertDialog.Root>

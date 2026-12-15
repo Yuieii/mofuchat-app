@@ -44,11 +44,11 @@ async fn open_window(
     let window = tauri::WebviewWindowBuilder::new(&app, label, url)
         .fullscreen(false)
         .resizable(true)
-        .transparent(true)
         .inner_size(900.0, 600.0)
         .min_inner_size(900.0, 600.0)
         .title(APP_NAME)
-        .visible(false);
+        .visible(false)
+        .transparent(true);
 
     #[cfg(target_os = "windows")]
     let window = window.scroll_bar_style(tauri::webview::ScrollBarStyle::FluentOverlay);

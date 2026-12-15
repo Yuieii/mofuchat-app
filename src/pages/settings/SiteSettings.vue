@@ -88,7 +88,7 @@ const youtubeCutHandleAt = makeConfigRef({
                 <SettingsItem :label="$t('settings.site.twitch.sharedChatGetForeignComment')">
                     <Switch class="mr-5" v-model="twitchSharedChatGetForeignComment" />
                 </SettingsItem>
-                <SettingsItem :label="$t('settings.site.twitch.sharedChatExportForeignComment')">
+                <SettingsItem v-if="twitchSharedChatGetForeignComment" :label="$t('settings.site.twitch.sharedChatExportForeignComment')">
                     <Switch class="mr-5" v-model="twitchSharedChatExportForeignComment" />
                 </SettingsItem>
                 <SettingsItem v-if="twitchSharedChatGetForeignComment" :label="$t('settings.site.twitch.sharedChatMarkForeignComment')">

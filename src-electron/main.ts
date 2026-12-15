@@ -1,20 +1,21 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, net, protocol } from "electron";
 import { ipcMain } from "electron/main";
 
 import path from "node:path";
 import process from "node:process";
-import os from "node:os";
+import os, { platform } from "node:os";
 
 import type { Preferences, Service } from "@frontend/stores/config";
 import type { MofuAppEvent, MofuComment, MofuEvent } from "@frontend/stores/events";
+import { Result } from "@frontend/fp";
 
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { AdapterRegistry } from "@/services";
 import { channel, Sender } from "@/broadcast";
 import { createBrowserWindow, Prefs } from "@/prefs";
-import { Result } from "@frontend/fp";
 
 import * as serviceCommands from "@/services/commands.ts";
+import { exists, existsSync, statSync } from "node:fs";
 
 // const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -107,24 +108,59 @@ export class AppContext {
     }
 }
 
+function loadURL(win: BrowserWindow, pathname: string) {
+    const url = new URL("app://" + pathname);
+    if (process.env.VITE_DEV_SERVER_URL) {
+        console.log("Loading from vite: " + pathname);
+        win.loadURL(process.env.VITE_DEV_SERVER_URL + url.pathname.substring(1));
+    } else {
+        console.log("Loading from app protocol: " + pathname);
+        win.loadURL(url.toString());
+    }
+}
+
 console.log("Test");
 const context = new AppContext();
+
+protocol.registerSchemesAsPrivileged([
+    {
+        scheme: "app",
+        privileges: {
+            standard: true,
+            secure: true,
+            supportFetchAPI: true,
+            corsEnabled: true,
+        }
+    }
+]);
 
 (async () => {
     await app.whenReady();
 
+    protocol.handle("app", request => { 
+        const { pathname } = new URL(request.url);
+        const decoded = decodeURIComponent(pathname);
+        const distDir = path.resolve(__dirname, "../dist");;
+        const candidate = path.resolve(distDir, `.${decoded}`);
+
+        const isInsideDist = candidate === distDir || candidate.startsWith(`${distDir}${path.sep}`);
+        const isExistingFile = isInsideDist && existsSync(candidate) && statSync(candidate).isFile();
+
+        const targetFile = isExistingFile ? candidate : path.resolve(__dirname, "../index.html");
+        return net.fetch(pathToFileURL(targetFile).toString());
+    });
+
     const win = createBrowserWindow(context, "main", {
         width: 1280,
         height: 720,
-        minWidth: 1280,
-        minHeight: 720,
-        title: "MofuChat",
-        transparent: true,
-        titleBarStyle: "hidden",
+        minWidth: 640,
+        minHeight: 640,
     });
 
-    win.setWindowButtonVisibility(true);
-    win.setWindowButtonPosition({ x: 17, y: 17 });
+    if (platform() === "darwin") {
+        win.setWindowButtonVisibility(true);
+        win.setWindowButtonPosition({ x: 17, y: 17 });
+    }
 
     context.windows.push(win);
 
@@ -155,9 +191,6 @@ const context = new AppContext();
             height: 600,
             minWidth: 400,
             minHeight: 600,
-            title: "MofuChat",
-            transparent: true,
-            titleBarStyle: "hidden"
         });
 
         context.windows.push(win);
@@ -165,10 +198,10 @@ const context = new AppContext();
         try {
             if (process.env.VITE_DEV_SERVER_URL) {
                 console.log("Loading from vite");
-                win.loadURL(process.env.VITE_DEV_SERVER_URL + "logs.html");
+                win.loadURL(process.env.VITE_DEV_SERVER_URL + "logs");
             } else {
                 console.log("Loading from file");
-                win.loadFile(path.resolve(__dirname, "../logs.html"));
+                win.loadFile(path.resolve(__dirname, "../logs"));
             }
             win.webContents.on("did-finish-load", onLoad);
             win.on("closed", () => { 
@@ -188,21 +221,12 @@ const context = new AppContext();
             height: 600,
             minWidth: 900,
             minHeight: 600,
-            title: "MofuChat",
-            transparent: true,
-            titleBarStyle: "hidden",
         });
 
         context.windows.push(win);
 
         try {
-            if (process.env.VITE_DEV_SERVER_URL) {
-                console.log("Loading from vite");
-                win.loadURL(process.env.VITE_DEV_SERVER_URL + "settings.html");
-            } else {
-                console.log("Loading from file");
-                win.loadFile(path.resolve(__dirname, "../settings.html"));
-            }
+            loadURL(win, "/settings");
             win.webContents.on("did-finish-load", onLoad);
             win.on("closed", () => {
                 const index = context.windows.findIndex(w => w.id === win.id);
@@ -272,13 +296,7 @@ const context = new AppContext();
     }
 
     try {
-        if (process.env.VITE_DEV_SERVER_URL) {
-            console.log("Loading from vite");
-            win.loadURL(process.env.VITE_DEV_SERVER_URL);
-        } else {
-            console.log("Loading from file");
-            win.loadFile(path.resolve(__dirname, "../index.html"));
-        }
+        loadURL(win, "/");
 
         let isQuitting = false;
         app.on("before-quit", () => {

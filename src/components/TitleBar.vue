@@ -39,7 +39,7 @@ const titleBarHeight = (() => {
         case "macos":
             return isMain ? "48px" : "35px";
         default:
-            return isMain ? "40px" : "30px";
+            return isMain ? "42px" : "32px";
     }
 })();
 
@@ -79,8 +79,6 @@ function updateBounds() {
 
     const rightRect = rightElem.getBoundingClientRect();
     rightWrapperWidth.value = rightRect.width;
-
-    console.log(leftWrapperWidth.value, rightWrapperWidth.value);
 }
 
 onMounted(async () => {
@@ -144,14 +142,14 @@ onUnmounted(() => {
                         </div>
 
                         <div v-if="currentPlatform !== 'macos'" data-tauri-drag-region class="flex flex-row self-stretch items-stretch">
-                            <button v-if="minimizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="Backend.window.minimize()">
+                            <button v-if="minimizable" class="outline-none z-1000 flex flex-row items-center justify-center w-[45px] hover:bg-accent-400 transition" @click="Backend.window.minimize()">
                                 <FontAwesome.WindowMinimize class="h-4 fill-white" />
                             </button>
-                            <button v-if="maximizable" class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-accent-400 transition" @click="toggleMaximize()">
+                            <button v-if="maximizable" class="outline-none z-1000 flex flex-row items-center justify-center w-[45px] hover:bg-accent-400 transition" @click="toggleMaximize()">
                                 <FontAwesome.WindowRestore v-if="maximized" class="h-4 fill-white" />
                                 <FontAwesome.Square v-else class="h-4 fill-white" />
                             </button>
-                            <button class="z-1000 flex flex-row items-center justify-center w-11 hover:bg-red-500 transition" @click="Backend.window.close()">
+                            <button class="outline-none z-1000 flex flex-row items-center justify-center w-[45px] hover:bg-red-500 transition" @click="Backend.window.close()">
                                 <FontAwesome.Xmark class="h-4 fill-white" />
                             </button>
                         </div>

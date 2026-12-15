@@ -26,7 +26,7 @@ function getClasses() {
 <template>
     <Menu.SubActivator :as="HStack" alignment="center" :class="getClasses()">
         <slot />
-        <Spacer />
+        <Spacer class="min-w-3" />
         <FontAwesome.ChevronRight class="h-4 " />
     </Menu.SubActivator>
 </template>

@@ -13,12 +13,17 @@
             "ok": "確定",
             "add": "新增",
             "remove": "移除",
+            "delete": "刪除",
+            "clear": "清除",
             "cancel": "取消",
             "back": "返回",
             "prevPage": "上一頁",
             "nextPage": "下一頁",
-            "skip": "跳過"
+            "skip": "跳過",
+            "search": "搜尋"
         },
+        "chooseFileButton": "選擇檔案...",
+        "link": "連結",
         "badges": {
             "beta": "Beta"
         },
@@ -89,13 +94,20 @@
             }
         },
         "notification": {
+            "enabled": "收到留言時播放音效",
+            "defaultSound": "預設音效",
+            "chooseAudioFileTitle": "選擇音訊檔案",
             "main": {
-                "volume": "音量"
+                "volume": "音量",
+                "file": "音訊檔案"
             }
         },
         "api": {},
         "others": {
-            "language": "語言"
+            "language": "語言",
+            "importOneCommeConfigs": "匯入 OneComme 設定",
+            "importOneCommeTemplates": "匯入 OneComme 模板",
+            "importOneCommeCommentLogs": "匯入 OneComme 留言記錄"
         }
     },
     "menu": {
@@ -121,6 +133,11 @@
                 "debugLogs": "除錯記錄"
             }
         },
+        "commentLog": {
+            "analytics": "分析",
+            "search": "搜尋",
+            "cleanup": "清理"
+        },
         "services": {
             "openInBrowser": "在瀏覽器中開啟"
         }
@@ -137,11 +154,11 @@
             "firstTimeImportPromptLine1": "這似乎是您首次使用本軟體，是否需要匯入現有的 OneComme 設定？",
             "firstTimeImportPromptLine2": "",
             "import": "匯入",
-            "skipImportMessageLine1": "目前先不從 OneComme 匯入嗎？",
+            "skipImportMessageLine1": "目前先不從 OneComme 匯入設定嗎？",
             "skipImportMessageLine2": "您隨時可以開啟 {0} 設定，從那裡重新匯入 OneComme 設定。"
         },
         "importOneCommeConfig": {
-            "line1": "您確定要從 OneComme 匯入嗎？",
+            "line1": "您確定要從 OneComme 匯入設定嗎？",
             "line2": "這將會覆蓋目前的 {0} 設定，此動作無法撤銷。",
             "inProgress": "正在從 OneComme 匯入...",
             "errored": "匯入時發生錯誤。",
@@ -182,6 +199,12 @@
             "downloading": "正在下載並安裝更新",
             "installing": "正在安裝更新..."
         },
+        "confirms": {
+            "skipHint": "長按 Shift 可以完全跳過這個確認。"
+        },
+        "commentRemove": {
+            "description": "您確定要刪除這則留言嗎？"
+        },
         "serviceRemove": {
             "title": "移除聊天室",
             "description": "確定要移除「{0}」嗎？"
@@ -191,12 +214,32 @@
             "description": "確定要移除嗎？"
         },
         "file": {
+            "open": "開啟檔案",
             "formats": {
                 "audio": "音訊檔案"
             }
+        },
+        "commentDetail": {
+            "service": "服務",
+            "userId": "使用者 ID",
+            "comment": "留言內容"
         }
     },
     "components": {
+        "callout": {
+            "tips": "提示"
+        },
+        "datePicker": {
+            "weekdays": {
+                "sun": "日",
+                "mon": "一",
+                "tue": "二",
+                "wed": "三",
+                "thu": "四",
+                "fri": "五",
+                "sat": "六"
+            }
+        },
         "colorPicker": {
             "sliders": {
                 "red": "R",
@@ -217,10 +260,6 @@
             "twitch": "Twitch",
             "youtube": "YouTube"
         },
-        "sort": {
-            "asc": "升序（舊的在前）",
-            "desc": "降序（新的在前）"
-        },
         "fields": {
             "name": "聊天室名稱",
             "url": "直播網址",
@@ -234,6 +273,20 @@
             "viewersCount": "觀眾人數",
             "totalViewersCount": "總觀眾數",
             "followers": "追隨者"
+        }
+    },
+    "commentLog": {
+        "search": {
+            "dateRange": "日期範圍",
+            "service": "服務",
+            "name": "名稱",
+            "userId": "使用者 ID",
+            "comment": "留言",
+            "sort": "排序",
+            "sortOptions": {
+                "asc": "升序（舊的在前）",
+                "desc": "降序（新的在前）"
+            }
         }
     },
     "events": {
