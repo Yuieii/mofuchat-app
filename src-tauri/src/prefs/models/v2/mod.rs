@@ -2,7 +2,7 @@ use std::mem;
 
 use eyre::Result;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager, Theme, WebviewWindow};
 use window_vibrancy::*;
 
 use crate::prefs::models::{onecomme, v1};
@@ -45,6 +45,13 @@ impl UiConfig {
     ) -> Result<()> {
         let window_style = &self.window_style;
         log::trace!("Applying window style: {window_style:?}, dark mode: {dark_mode:?}");
+
+        app.set_theme(if dark_mode {
+            Some(Theme::Dark)
+        } else {
+            Some(Theme::Light)
+        });
+
         match window_style {
             #[cfg(target_os = "windows")]
             VisualStyle::Mica => {
