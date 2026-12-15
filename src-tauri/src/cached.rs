@@ -21,7 +21,7 @@ impl<T> Ttl<T> {
 
     pub fn cached(&self) -> Option<&T> {
         if Utc::now() - self.created_at > self.ttl {
-            None 
+            None
         } else {
             Some(&self.inner)
         }
@@ -66,7 +66,7 @@ impl<K: Hash + Eq, V: Clone> TtlMap<K, V> {
         let mut map = self.inner.lock().await;
         map.retain(|_, v| v.cached().is_some());
         let ttl = map.get(key);
-        
+
         match ttl {
             None => None,
             Some(ttl) => ttl.cached().cloned(),
@@ -77,7 +77,9 @@ impl<K: Hash + Eq, V: Clone> TtlMap<K, V> {
         let mut map = self.inner.lock().await;
         let cloned = value.clone();
         map.entry(key)
-            .and_modify(move |ttl| { ttl.replace(cloned); })
+            .and_modify(move |ttl| {
+                ttl.replace(cloned);
+            })
             .or_insert_with(move || Ttl::new(value, ttl));
     }
 }

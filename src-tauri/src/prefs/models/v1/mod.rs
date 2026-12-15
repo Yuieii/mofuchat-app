@@ -5,12 +5,7 @@ use crate::prefs::models::onecomme;
 mod platform;
 pub use platform::PlatformConfig;
 
-pub use super::onecomme::{
-    SpeechConfig,
-    app::Language,
-    service::RgbColor,
-    Service,
-};
+pub use super::onecomme::{Service, SpeechConfig, app::Language, service::RgbColor};
 
 #[cfg(target_os = "windows")]
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq, Eq)]

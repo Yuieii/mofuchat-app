@@ -107,14 +107,14 @@ eventBus.on("streamInfoInvalidate", event => {
     <VStack class="shrink! max-h-full min-h-0 overflow-y-auto overscroll-contain">
         <div class="grid grid-cols-[repeat(2,auto)_repeat(1,minmax(auto,100vw))_repeat(5,auto)]">
             <div class="divide-x-1 *:border-[#0001] grid grid-cols-subgrid col-span-8 sticky top-0 backdrop-blur-xl z-1 border-b-1 text-xs bg-[#fff3] border-b-[#0003] dark:bg-accent-600 dark:bg-accent-alpha-60 dark:border-b-[#fff3]">
-                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">OnAir</HStack>
-                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.name") }}</HStack>
-                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.title") }}</HStack>
-                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.loginState") }}</HStack>
-                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.liveDuration") }}</HStack>
-                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.viewersCount") }}</HStack>
-                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.totalViewersCount") }}</HStack>
-                <HStack alignment="center" class="justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("general.others") }}</HStack>
+                <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50" :class="textColor">OnAir</HStack>
+                <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.name") }}</HStack>
+                <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.title") }}</HStack>
+                <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.loginState") }}</HStack>
+                <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.liveDuration") }}</HStack>
+                <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.viewersCount") }}</HStack>
+                <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("services.fields.totalViewersCount") }}</HStack>
+                <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50" :class="textColor">{{ $t("general.others") }}</HStack>
             </div>
 
             <div class="grid grid-cols-subgrid col-span-8 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-750 dark:bg-accent-alpha-60">

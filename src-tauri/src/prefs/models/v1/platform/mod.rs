@@ -5,16 +5,8 @@ use tauri::AppHandle;
 
 use super::onecomme;
 use super::onecomme::platform::{
-    PlatformCommonConfig,
-    NicoNamaConfig,
-    ShowroomConfig,
-    BilibiliConfig,
-    TwitterConfig,
-    YouTubeConfig,
-    MirrativConfig,
-    TiktokConfig,
-    MixchConfig,
-    WhoWatchConfig,
+    BilibiliConfig, MirrativConfig, MixchConfig, NicoNamaConfig, PlatformCommonConfig,
+    ShowroomConfig, TiktokConfig, TwitterConfig, WhoWatchConfig, YouTubeConfig,
 };
 
 pub mod twitch;

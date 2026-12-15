@@ -88,6 +88,4 @@ pub struct CommandViewOptions {
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
-pub struct WhoWatchConfig {
-
-}
+pub struct WhoWatchConfig {}

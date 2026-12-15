@@ -15,13 +15,17 @@ pub use ui::UiConfig;
 pub mod service;
 pub use service::Service;
 
+pub mod notification;
+pub use notification::NotificationConfig;
+
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Config {
     pub speech: SpeechConfig,
-    pub app: AppConfig,
     pub platform: PlatformConfig,
     pub ui: UiConfig,
+    pub notification: NotificationConfig,
+    pub app: AppConfig,
 }
 
 #[derive(Default, Serialize, Deserialize, Clone, Debug)]

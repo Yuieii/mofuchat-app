@@ -48,6 +48,8 @@ export interface FontAwesomeComponentDefinitions {
     GripVertical: "solid";
     /** FontAwesome SVG icon: `magnifying-glass-*.svg` */
     MagnifyingGlass: "solid";
+    /** FontAwesome SVG icon: `play-*.svg` */
+    Play: "solid";
     /** FontAwesome SVG icon: `plus-*.svg` */
     Plus: "solid";
     /** FontAwesome SVG icon: `poo-*.svg` */

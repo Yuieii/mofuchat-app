@@ -2,27 +2,35 @@ pub mod onecomme;
 mod v1;
 mod v2;
 mod v3;
+mod v4;
 
 use std::fs;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
-pub use v3::*;
+pub use v4::*;
 
 use eyre::Result;
 
 #[derive(Default, Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
 struct ConfigVersion {
-    pub version: Option<usize>
+    pub version: Option<usize>,
 }
 
-const CURRENT_VERSION: usize = 3;
+const CURRENT_VERSION: usize = 4;
 
 impl ConfigFile {
     pub fn migrate_json(json: &str, app: &AppHandle) -> Result<Self> {
+        log::debug!("Current config version is {CURRENT_VERSION}");
+
         let version = serde_json::from_str::<ConfigVersion>(json)?;
+        if let Some(version) = &version.version {
+            log::debug!("Local saved config version is {version}");
+        }
+
         let mut version = version.version.unwrap_or(1);
+        let original_version = version;
 
         let mut json = json.to_string();
 
@@ -34,7 +42,7 @@ impl ConfigFile {
             let mut config_path = path.clone();
             config_path.push(&format!("config.{version}.json"));
 
-            log::trace!("Saving config backup to {:?}", &config_path);
+            log::debug!("Saving config backup to {:?}", &config_path);
             fs::write(config_path, &json)?;
         }
 
@@ -61,7 +69,11 @@ impl ConfigFile {
                             service.write = true;
                         }
                     }
-                    json = serde_json::to_string(&v2::ConfigFile::from(config))?;
+                    json = serde_json::to_string(&v3::ConfigFile::from(config))?;
+                }
+                3 => {
+                    let config = serde_json::from_str::<v3::ConfigFile>(&json)?;
+                    json = serde_json::to_string(&v4::ConfigFile::from(config))?;
                 }
                 _ => {
                     // Noop for unknown versions
@@ -71,7 +83,14 @@ impl ConfigFile {
             version += 1
         }
 
-        let config = serde_json::from_str(&json)?;
+        let config = serde_json::from_str::<Self>(&json)?;
+        if original_version != config.version {
+            log::debug!("Config has been updated to version {}", config.version);
+        }
+        if config.version != CURRENT_VERSION {
+            log::warn!("Config version is not keep up with current version!");
+            log::warn!("Expected {CURRENT_VERSION}, found {}", config.version);
+        }
         Ok(config)
     }
 }

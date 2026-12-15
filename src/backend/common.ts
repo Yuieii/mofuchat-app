@@ -116,6 +116,18 @@ export interface UpdateCheckResult {
     version: string;
 }
 
+export interface FileFilter {
+    name: string;
+
+    /** Example: `["mp3", "ogg"]` */
+    extensions: string[];
+}
+
+export interface OpenFileDialogOptions {
+    pickerMode: "document" | "media" | "image" | "video";
+    filters: FileFilter[];
+}
+
 export interface IBackend {
     type: BackendType;
     name: string;
@@ -140,5 +152,9 @@ export interface IBackend {
     addEventListener<K extends keyof EventHandlerTypes>(type: K, callback: (ev: EventHandlerTypes[K]) => void): UnlistenTicket;
     addEventListener<T>(type: string, callback: (ev: T) => void): UnlistenTicket;
 
+    openFileDialog(options: OpenFileDialogOptions): Promise<string | null>;
+
     addLogListener(callback: (entry: LogEntry) => void): UnlistenTicket;
+
+    readFile(path: string): Promise<ArrayBuffer>;
 }

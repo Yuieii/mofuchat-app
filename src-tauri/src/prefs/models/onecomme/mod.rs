@@ -1,6 +1,4 @@
 mod v1;
 pub use v1::*;
 
-impl ConfigFile {
-    
-}
+impl ConfigFile {}

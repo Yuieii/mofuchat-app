@@ -1,5 +1,5 @@
 //! `v3` is just config value default value change.
-//! 
+//!
 //! Since we never used that value before, we are safe to just set that to true for now.
 //! (Assuming user did not disable some of them in OneComme)
 
@@ -14,15 +14,8 @@ use super::v2;
 
 #[allow(unused_imports)]
 pub use super::v2::{
-    SpeechConfig,
-    VisualStyle,
-    AccentProfile,
-    PlatformConfig,
-    AppTheme,
-    Language,
-    RgbColor,
-    Service,
-    Config,
+    AccentProfile, AppTheme, Config, Language, PlatformConfig, RgbColor, Service, SpeechConfig,
+    VisualStyle, AppConfig, UiConfig,
 };
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -59,6 +52,7 @@ impl Default for ConfigFile {
     }
 }
 
+#[allow(dead_code)]
 impl ConfigFile {
     pub fn replace(&mut self, other: Self, app: &AppHandle) {
         self.config.replace(other.config, app);

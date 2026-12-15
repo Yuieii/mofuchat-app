@@ -88,7 +88,11 @@
                 "glass": "macOS Liquid Glass"
             }
         },
-        "notification": {},
+        "notification": {
+            "main": {
+                "volume": "音量"
+            }
+        },
         "api": {},
         "others": {
             "language": "語言"
@@ -185,6 +189,11 @@
         "speechReplacementRemove": {
             "title": "移除朗讀轉換",
             "description": "確定要移除嗎？"
+        },
+        "file": {
+            "formats": {
+                "audio": "音訊檔案"
+            }
         }
     },
     "components": {

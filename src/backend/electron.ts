@@ -177,5 +177,13 @@ export const ElectronBackend: IBackendImpl = {
 
     addLogListener(callback) {
         return () => { }
-    }
+    },
+
+    openFileDialog(options) {
+        return Promise.reject();
+    },
+
+    readFile(path) {
+        return Promise.reject();
+    },
 };

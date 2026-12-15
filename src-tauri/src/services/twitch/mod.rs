@@ -5,7 +5,6 @@ use chrono::{TimeDelta, Utc};
 use futures_util::{SinkExt, StreamExt, TryStreamExt, future};
 use keyring::Entry;
 use serde::{Deserialize, Serialize};
-use url::Url;
 use std::pin::Pin;
 use std::sync::Weak;
 use std::task::{Context, Poll};
@@ -13,6 +12,7 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 use tauri::AppHandle;
 use tauri::async_runtime::JoinHandle;
 use tokio::sync::{Mutex, MutexGuard, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use url::Url;
 
 use twitch_api::common::chat::{Fragment, Message};
 use twitch_api::eventsub::channel::chat::message::{Badge, MessageType, Reply};
@@ -44,10 +44,12 @@ use twitch_api::{
 use crate::cached::{Ttl, TtlMap};
 use crate::comments::twitch::{MessageEffect, SourceRoom, SubscriberState};
 use crate::comments::{
+    CommentDataBuilder, NotificationRenderer, RedeemableImage, RedeemableUnit, SubscriptionTier,
+};
+use crate::comments::{
     CommentPlatform, CommonCommentData, RedemptionUnion, RewardUnion, UserBadge,
     twitch::TwitchCommentData,
 };
-use crate::comments::{CommentDataBuilder, NotificationRenderer, RedeemableImage, RedeemableUnit, SubscriptionTier};
 use crate::prefs::Service;
 use crate::services::AppEvent;
 use crate::services::twitch::hermes::{DropGuard, HermesClient};
@@ -96,7 +98,6 @@ enum TwitchError {
 
     #[error("General error: {0}")]
     General(String),
-
     // #[error("Need authentication")]
     // NeedAuth,
 }
@@ -475,7 +476,7 @@ impl TwitchServiceHandler {
             .upgrade()
             .expect("Should be able to upgrade adapter")
     }
-    
+
     async fn lock_write_subscriptions(&self) -> MutexGuard<'_, Vec<EventSubId>> {
         self.subscriptions.lock().await
     }
@@ -950,7 +951,11 @@ impl TwitchServiceHandler {
         }
     }
 
-    pub async fn get_user_subscription(&self, token: &UserToken, user_id: &str) -> Option<BroadcasterSubscription> {
+    pub async fn get_user_subscription(
+        &self,
+        token: &UserToken,
+        user_id: &str,
+    ) -> Option<BroadcasterSubscription> {
         let mut lock = self.user_subscriptions.lock().await;
         let id = UserId::new(user_id.into());
         if let Some(subscription) = lock.get_cloned(&id).await {
@@ -969,7 +974,8 @@ impl TwitchServiceHandler {
             .ok()?;
 
         if let Some(subscription) = &subscription {
-            lock.set(id, subscription.clone(), TimeDelta::minutes(5)).await;
+            lock.set(id, subscription.clone(), TimeDelta::minutes(5))
+                .await;
         }
 
         subscription
@@ -980,7 +986,8 @@ impl TwitchServiceHandler {
         let config = prefs.config.config.clone();
         drop(prefs);
 
-        let data = comment.data
+        let data = comment
+            .data
             .try_as_twitch()
             .expect("Twitch handler can only produce Twitch comments");
 
@@ -1109,7 +1116,8 @@ impl TwitchServiceHandler {
         }
 
         let adapter = self.adapter();
-        let badges = adapter.client
+        let badges = adapter
+            .client
             .req_get(
                 GetChannelChatBadgesRequest::broadcaster_id(self.user_id().await),
                 token,
@@ -1136,25 +1144,28 @@ impl TwitchServiceHandler {
 
         let chatter_user_id = payload.chatter_user_id();
 
-        let (
-            chatter,
-            global_badges, 
-            channel_badges, 
-            subscription,
-            source_room,
-        ) = tokio::join!(
-            benchmark("Get user from ID", adapter.get_user_from_id(&chatter_user_id, token)),
+        let (chatter, global_badges, channel_badges, subscription, source_room) = tokio::join!(
+            benchmark(
+                "Get user from ID",
+                adapter.get_user_from_id(&chatter_user_id, token)
+            ),
             benchmark("Get global badges", adapter.get_global_badges(token)),
             benchmark("Get channel badges", self.get_channel_badges(token)),
-            benchmark("Get user subscription", self.get_user_subscription(token, chatter_user_id.as_str())),
-            benchmark("Get source room", self.get_source_room_from_option_id(token, payload.source_broadcaster_user_id()))
+            benchmark(
+                "Get user subscription",
+                self.get_user_subscription(token, chatter_user_id.as_str())
+            ),
+            benchmark(
+                "Get source room",
+                self.get_source_room_from_option_id(token, payload.source_broadcaster_user_id())
+            )
         );
-        
+
         let delta_time = Instant::now() - start_time;
         log::debug!("Fetching comment info took {:?}", delta_time);
 
         let chatter = chatter?;
-        
+
         let mut should_invalidate = false;
         let mut invalidate_count = 0;
 
@@ -1274,7 +1285,7 @@ impl TwitchServiceHandler {
 
         match &payload.notification {
             Notification::Subscription(sub) => {
-                let mut lock = self.user_subscriptions.lock().await; 
+                let mut lock = self.user_subscriptions.lock().await;
                 lock.invalidate(&payload.chatter_user_id()).await;
 
                 notification_renderers.push(NotificationRenderer::PaidSubscription {
@@ -1285,7 +1296,7 @@ impl TwitchServiceHandler {
             }
 
             Notification::Resubscription(sub) => {
-                let mut lock = self.user_subscriptions.lock().await; 
+                let mut lock = self.user_subscriptions.lock().await;
                 lock.invalidate(&payload.chatter_user_id()).await;
 
                 notification_renderers.push(NotificationRenderer::PaidSubscription {
@@ -1303,7 +1314,7 @@ impl TwitchServiceHandler {
             }
 
             Notification::SubGift(gift) => {
-                let mut lock = self.user_subscriptions.lock().await; 
+                let mut lock = self.user_subscriptions.lock().await;
                 lock.invalidate(&gift.recipient_user_id).await;
 
                 notification_renderers.push(NotificationRenderer::GiftSubscription {
@@ -1382,7 +1393,11 @@ impl TwitchServiceHandler {
         Ok(())
     }
 
-    async fn get_source_room_from_option_id(&self, token: &UserToken, id: Option<UserId>) -> Option<SourceRoom> {
+    async fn get_source_room_from_option_id(
+        &self,
+        token: &UserToken,
+        id: Option<UserId>,
+    ) -> Option<SourceRoom> {
         let Some(id) = id else {
             return None;
         };
@@ -1399,7 +1414,7 @@ impl TwitchServiceHandler {
             login: user.login.to_string(),
             name: user.display_name.to_string(),
             profile_image: user.profile_image_url.clone(),
-            is_own: user.id.to_string() == self.user_id().await
+            is_own: user.id.to_string() == self.user_id().await,
         })
     }
 
@@ -1440,16 +1455,20 @@ impl TwitchServiceHandler {
         let bits = payload.cheer.map(|c| c.bits);
 
         let builder = builder
-            .with_reply_comment_id(payload
-                .reply
-                .map(|r| format!("tw-{}", r.parent_message_id.to_string())))
+            .with_reply_comment_id(
+                payload
+                    .reply
+                    .map(|r| format!("tw-{}", r.parent_message_id.to_string())),
+            )
             .with_gift(bits.is_some())
             .with_effect(effect)
             .with_bits(bits)
-            .with_partial_reward_id(payload
-                .channel_points_custom_reward_id
-                .clone()
-                .map(|r| r.to_string()));
+            .with_partial_reward_id(
+                payload
+                    .channel_points_custom_reward_id
+                    .clone()
+                    .map(|r| r.to_string()),
+            );
 
         let comment = Comment {
             id: service.id.clone(),
@@ -1779,17 +1798,18 @@ impl TwitchServiceAdapter {
         self.websocket_session.write().await
     }
 
-    async fn get_user_from_id(&self, id: impl Into<&types::UserIdRef> + Send, token: &UserToken) -> Result<User> {
+    async fn get_user_from_id(
+        &self,
+        id: impl Into<&types::UserIdRef> + Send,
+        token: &UserToken,
+    ) -> Result<User> {
         let mut lock = self.users_cache.lock().await;
         let id = id.into().to_owned();
         if let Some(user) = lock.get_cloned(&id).await {
             return Ok(user);
         }
 
-        let user = self.client
-            .get_user_from_id(&id, token)
-            .await?
-            .unwrap();
+        let user = self.client.get_user_from_id(&id, token).await?.unwrap();
 
         lock.set(id, user.clone(), TimeDelta::hours(1)).await;
         Ok(user)

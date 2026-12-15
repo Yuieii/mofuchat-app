@@ -9,7 +9,7 @@ pub struct BilibiliConfig {
 impl Default for BilibiliConfig {
     fn default() -> Self {
         Self {
-            lowest_price_gift: 500
+            lowest_price_gift: 500,
         }
     }
 }

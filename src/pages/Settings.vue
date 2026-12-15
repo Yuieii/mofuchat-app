@@ -27,6 +27,7 @@ import MofuChatBrand from "@/components/ui/MofuChatBrand.vue";
 import ContainerFrame from "@/components/ContainerFrame.vue";
 import SiteSettings from "./settings/SiteSettings.vue";
 import SpeechSettings from "./settings/SpeechSettings.vue";
+import NotificationSettings from "./settings/NotificationSettings.vue";
 
 const i18n = useI18n();
 
@@ -35,7 +36,7 @@ const tabs = [
     // { icon: "", translationKey: "comments" },
     { icon: "", translationKey: "site" },
     { icon: "", translationKey: "ui" },
-    // { icon: "", translationKey: "notification" },
+    { icon: "", translationKey: "notification" },
     // { icon: "", translationKey: "api" },
     { icon: "", translationKey: "others" },
 ];
@@ -102,7 +103,7 @@ const visualStyles: VisualStyle[] = (() => {
     ].filter(c => c.platform.includes(platform) && (!c.requirement || c.requirement()));
 })();
 
-const tabIndex = ref(0);
+const tabIndex = ref(3);
 
 const tabKey = computed(() => tabs[tabIndex.value].translationKey);
 
@@ -433,6 +434,11 @@ async function importCommentsDatabaseFromOneComme() {
                             </AppSelect.Root>
                         </SettingsItem>
                     </SettingsGroup>
+                </SettingsPage>
+
+                <!-- MARK: Tab: Notifications -->
+                <SettingsPage v-if="tabKey === 'notification'" key="notification">
+                    <NotificationSettings />
                 </SettingsPage>
 
                 <!-- MARK: Tab: Others -->

@@ -11,9 +11,7 @@ pub struct RgbColor {
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
-pub struct ServiceOptions {
-    
-}
+pub struct ServiceOptions {}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]

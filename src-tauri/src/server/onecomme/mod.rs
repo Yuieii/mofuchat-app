@@ -174,7 +174,7 @@ async fn handle_service_event(
             if let None = services.iter().find(|s| s.id == comment.id) {
                 return Ok(());
             }
-            
+
             let json = serde_json::to_string(&&SubMessage::Comments(SubMessageCommentsPayload {
                 comments: vec![comment],
             }))?;

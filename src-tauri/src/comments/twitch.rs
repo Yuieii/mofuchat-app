@@ -1,4 +1,6 @@
-use crate::comments::{AsCommentDataMut, CommentData, CommonCommentData, RedemptionUnion, RewardUnion};
+use crate::comments::{
+    AsCommentDataMut, CommentData, CommonCommentData, RedemptionUnion, RewardUnion,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

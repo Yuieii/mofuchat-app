@@ -57,7 +57,8 @@ impl From<onecomme::platform::TwitchConfig> for TwitchConfig {
             use_franker_face_z: value.use_franker_face_z,
             get_channel_point_message: value.get_channel_point_message,
             export_channel_point_message: value.export_channel_point_message,
-            export_channel_point_message_with_user_input: value.export_channel_point_message_with_user_input,
+            export_channel_point_message_with_user_input: value
+                .export_channel_point_message_with_user_input,
             show_auto_moderated_item: value.show_auto_moderated_item,
             output_auto_moderated_comment: value.output_auto_moderated_comment,
             speech_auto_moderated_comment: value.speech_auto_moderated_comment,

@@ -4,7 +4,10 @@ use eyre::Result;
 use serde::{Deserialize, Serialize};
 use sqlite::{Connection, State};
 use tauri::AppHandle;
-use tokio::{fs, sync::{Mutex, MutexGuard}};
+use tokio::{
+    fs,
+    sync::{Mutex, MutexGuard},
+};
 
 use crate::{comments::Comment, utils};
 
@@ -37,7 +40,7 @@ impl Display for QueryOrder {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             QueryOrder::Ascendent => f.write_str("ASC"),
-            QueryOrder::Descendent => f.write_str("DESC")
+            QueryOrder::Descendent => f.write_str("DESC"),
         }
     }
 }
@@ -51,14 +54,14 @@ pub struct Query {
     comment_pattern: String,
     start_timestamp: String,
     end_timestamp: String,
-    order: QueryOrder
+    order: QueryOrder,
 }
 
 impl DatabaseManager {
     pub fn new(app: &AppHandle) -> Result<Self> {
         let connection = Self::new_connection(app)?;
         Ok(Self {
-            connection: Mutex::new(Some(connection))
+            connection: Mutex::new(Some(connection)),
         })
     }
 
@@ -68,7 +71,8 @@ impl DatabaseManager {
             return Ok(vec![]);
         };
 
-        let mut statement = connection.prepare(format!(r#"
+        let mut statement = connection.prepare(format!(
+            r#"
             SELECT * FROM 'comments'
                 WHERE 
                     id LIKE :id_pattern AND
@@ -78,7 +82,9 @@ impl DatabaseManager {
                     created_at BETWEEN :start_timestamp AND :end_timestamp
                 ORDER BY created_at {}
                 LIMIT 0, 30;
-        "#, query.order))?;
+        "#,
+            query.order
+        ))?;
 
         statement.bind((":id_pattern", query.id_pattern.as_str()))?;
         statement.bind((":user_id_pattern", query.user_id_pattern.as_str()))?;
@@ -129,10 +135,12 @@ impl DatabaseManager {
             return Ok(());
         };
 
-        let mut statement = connection.prepare(r#"
+        let mut statement = connection.prepare(
+            r#"
             INSERT INTO comments (id, service_id, user_id, comment, created_at)
             VALUES (:id, :service_id, :user_id, json(:comment), :created_at)
-        "#)?;
+        "#,
+        )?;
 
         statement.bind((":id", row.id.as_str()))?;
         statement.bind((":service_id", row.service_id.as_str()))?;
@@ -153,15 +161,15 @@ impl DatabaseManager {
         let mut file = destination.clone();
         file.push("comments.db");
         let _ = fs::remove_file(file).await;
-        
+
         let mut file = destination.clone();
         file.push("comments.db-shm");
         let _ = fs::remove_file(file).await;
-        
+
         let mut file = destination.clone();
         file.push("comments.db-wal");
         let _ = fs::remove_file(file).await;
-        
+
         *lock = Some(DatabaseManager::new_connection(app)?);
         Ok(())
     }
@@ -173,7 +181,7 @@ impl DatabaseManager {
     pub(crate) fn new_connection(app: &AppHandle) -> Result<Connection> {
         let mut path = utils::prepare_app_data_path(app)?;
         path.push("comments.db");
-        
+
         let connection = sqlite::open(path.clone())?;
 
         let schema = r#"

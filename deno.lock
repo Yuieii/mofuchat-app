@@ -4,9 +4,12 @@
     "npm:@onecomme.com/onesdk@9.2.0-beta.1": "9.2.0-beta.1",
     "npm:@tailwindcss/postcss@^4.3.5": "4.3.5",
     "npm:@tailwindcss/vite@^4.3.5": "4.3.5_vite@8.3.8_@types+node@26.6.11",
-    "npm:@tauri-apps/api@2": "2.12.4",
+    "npm:@tauri-apps/api@2": "2.13.0",
     "npm:@tauri-apps/cli@2": "2.12.4",
+    "npm:@tauri-apps/plugin-dialog@^2.9.0": "2.9.0",
+    "npm:@tauri-apps/plugin-fs@^2.8.0": "2.8.0",
     "npm:@tauri-apps/plugin-log@~2.10.2": "2.10.2",
+    "npm:@tauri-apps/plugin-notification@~2.8.1": "2.8.1",
     "npm:@tauri-apps/plugin-opener@2": "2.7.3",
     "npm:@tauri-apps/plugin-os@2.4": "2.4.0",
     "npm:@tauri-apps/plugin-process@2.4": "2.4.0",
@@ -538,8 +541,8 @@
         "vite"
       ]
     },
-    "@tauri-apps/api@2.12.4": {
-      "integrity": "sha512-pVmfis+4zT8H0Qhp3xPZx9Ju7kpzvA6rr/PSJPyuwfvucTQ8sVt61NYU9KMkK703UFlYadFmjKA4HhybOtN0gg=="
+    "@tauri-apps/api@2.13.0": {
+      "integrity": "sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA=="
     },
     "@tauri-apps/cli-darwin-arm64@2.12.4": {
       "integrity": "sha512-OxqKSckIkoJ6vX2AjifIJpTasFC0Hbdoo7gEiCmAjauABO3U8m2MRsLWe+QTiBwDx1mIrvgA+rvI7tvDnbnHVg==",
@@ -613,8 +616,26 @@
       ],
       "bin": true
     },
+    "@tauri-apps/plugin-dialog@2.9.0": {
+      "integrity": "sha512-2IMHbcnBGurmEEe88uPd3/okUZdL9RgAkQem7N1lNWDnegsnQufHyeu79sIm+A20GeN34jZlxj5KEckAQIWk6w==",
+      "dependencies": [
+        "@tauri-apps/api"
+      ]
+    },
+    "@tauri-apps/plugin-fs@2.8.0": {
+      "integrity": "sha512-CapOJxFvXx9hguQ0dOERgoHlpy6RwmEqafXZHWULWCkxYWSLmJOjLt5WZtyirbpMQVDWhYdHQUH4jSUoJ3oOow==",
+      "dependencies": [
+        "@tauri-apps/api"
+      ]
+    },
     "@tauri-apps/plugin-log@2.10.2": {
       "integrity": "sha512-Vx6uLv9GIqzrnze3poz1LThP1dFi7PHkOVesVewlT8zhYiVFhF7lQIIGXgjh5qtUUUNTzC9/Cv1DiRcSyxI/Mw==",
+      "dependencies": [
+        "@tauri-apps/api"
+      ]
+    },
+    "@tauri-apps/plugin-notification@2.8.1": {
+      "integrity": "sha512-B+OCJv17XCFQxAhe2+fn2bHqQ1fz/hGnYHeT++yv8+q0daOH5o1ghX7MmxWgoGFp7POaNn4UMONclHeZn65mJA==",
       "dependencies": [
         "@tauri-apps/api"
       ]
@@ -2533,7 +2554,10 @@
         "npm:@tailwindcss/vite@^4.3.5",
         "npm:@tauri-apps/api@2",
         "npm:@tauri-apps/cli@2",
+        "npm:@tauri-apps/plugin-dialog@^2.9.0",
+        "npm:@tauri-apps/plugin-fs@^2.8.0",
         "npm:@tauri-apps/plugin-log@~2.10.2",
+        "npm:@tauri-apps/plugin-notification@~2.8.1",
         "npm:@tauri-apps/plugin-opener@2",
         "npm:@tauri-apps/plugin-os@2.4",
         "npm:@tauri-apps/plugin-process@2.4",

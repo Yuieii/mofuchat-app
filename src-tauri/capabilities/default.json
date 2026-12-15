@@ -52,6 +52,13 @@
           "path": "$APPDATA"
         }
       ]
+    },
+    "notification:default",
+    "dialog:allow-open",
+    "fs:read-all",
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "**/*" }]
     }
   ]
 }

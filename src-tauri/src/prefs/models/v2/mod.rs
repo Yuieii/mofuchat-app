@@ -8,13 +8,7 @@ use window_vibrancy::*;
 use crate::prefs::models::{onecomme, v1};
 
 pub use v1::{
-    SpeechConfig,
-    VisualStyle,
-    AccentProfile,
-    PlatformConfig,
-    AppTheme,
-    RgbColor,
-    Service,
+    AccentProfile, AppTheme, PlatformConfig, RgbColor, Service, SpeechConfig, VisualStyle,
 };
 
 impl SpeechConfig {
@@ -31,6 +25,14 @@ pub struct UiConfig {
     pub accent_profile: AccentProfile,
     pub shown_landing: bool,
     pub dark_mode: bool,
+}
+
+impl From<onecomme::UiConfig> for UiConfig {
+    fn from(value: onecomme::UiConfig) -> Self {
+        let mut ui = UiConfig::default();
+        ui.dark_mode = value.dark_mode;
+        ui
+    }
 }
 
 impl UiConfig {
@@ -139,8 +141,7 @@ impl UiConfig {
 
         if visual_dirty {
             for window in app.webview_windows().values() {
-                let _ = self
-                    .apply_window_style(app, window, self.dark_mode);
+                let _ = self.apply_window_style(app, window, self.dark_mode);
             }
         }
     }
@@ -160,7 +161,7 @@ pub enum Language {
 
     #[serde(rename = "ja-JP")]
     Japanese,
-    
+
     #[serde(rename = "th-TH")]
     Thai,
 
@@ -221,6 +222,7 @@ pub struct Config {
     pub ui: UiConfig,
 }
 
+#[allow(dead_code)]
 impl Config {
     pub fn replace(&mut self, other: Self, app: &AppHandle) {
         self.speech.replace(other.speech, app);
@@ -240,15 +242,12 @@ pub struct ConfigFile {
 
 impl From<onecomme::ConfigFile> for ConfigFile {
     fn from(value: onecomme::ConfigFile) -> Self {
-        let mut ui = UiConfig::default();
-        ui.dark_mode = value.config.ui.dark_mode;
-
         Self {
-            config: Config { 
-                speech: value.config.speech, 
-                app: value.config.app.into(), 
-                platform: value.config.platform.into(), 
-                ui,
+            config: Config {
+                speech: value.config.speech,
+                app: value.config.app.into(),
+                platform: value.config.platform.into(),
+                ui: value.config.ui.into(),
             },
             services: value.services,
             ..Default::default()
@@ -267,11 +266,11 @@ impl From<v1::ConfigFile> for ConfigFile {
         };
 
         Self {
-            config: Config { 
-                speech: value.config.speech, 
-                app: value.config.app.into(), 
-                platform: Default::default(), 
-                ui
+            config: Config {
+                speech: value.config.speech,
+                app: value.config.app.into(),
+                platform: Default::default(),
+                ui,
             },
             services: value.services,
             ..Default::default()

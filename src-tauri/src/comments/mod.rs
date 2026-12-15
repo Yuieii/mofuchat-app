@@ -115,9 +115,9 @@ pub enum CommentPlatform {
     Unknown,
     WhoWatch,
     YouTube,
-    
+
     External,
-    
+
     #[serde(untagged)]
     Other(String),
 }
@@ -517,7 +517,7 @@ impl CommentData {
     pub fn try_into_twitch(self) -> std::result::Result<TwitchCommentData, CommentData> {
         match self {
             CommentData::Twitch(data) => Ok(data),
-            _ => Err(self)
+            _ => Err(self),
         }
     }
 

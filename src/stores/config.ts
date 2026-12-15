@@ -78,10 +78,32 @@ export interface UIConfig {
     shownLanding: boolean;
 }
 
+export interface NotificationSoundVariantConfig {
+    enabled: boolean;
+    file: string;
+    volume: number;
+}
+
+export interface NotificationSoundConfig {
+    mainSound: NotificationSoundVariantConfig;
+}
+
+export interface NotificationNotifyConfig {
+    enabled: boolean;
+    sound: boolean;
+    excludeUser: string;
+}
+
+export interface NotificationConfig {
+    sound: NotificationSoundConfig;
+    notify: NotificationNotifyConfig;
+}
+
 export interface Config { 
     speech: SpeechConfig;
     app: AppConfig;
     platform: PlatformConfig;
+    notification: NotificationConfig;
     ui: UIConfig;
 }
 

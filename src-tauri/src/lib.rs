@@ -1,14 +1,14 @@
 mod build_time;
+mod cached;
 mod comments;
+mod database;
 mod error;
 mod prefs;
-mod server;
 mod restore;
-mod database;
+mod server;
 pub mod services;
 mod state;
 mod utils;
-mod cached;
 
 use crate::error::{ResultExt, TauriResult};
 use crate::{services::commands::toggle_channel, state::ManagerExt};
@@ -279,7 +279,9 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let mut app = tauri::Builder::default().plugin(tauri_plugin_updater::Builder::new().build());
+    let mut app = tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build());
 
     #[cfg(desktop)]
     {
@@ -291,14 +293,18 @@ pub fn run() {
         }));
     }
 
-    fn colored_format(callback: fern::FormatCallback, message: &std::fmt::Arguments<'_>, record: &log::Record<'_>) {
+    fn colored_format(
+        callback: fern::FormatCallback,
+        message: &std::fmt::Arguments<'_>,
+        record: &log::Record<'_>,
+    ) {
         let timestamp = Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
 
         let level_color = match record.level() {
             log::Level::Info => "\x1b[92m",
             log::Level::Warn => "\x1b[93m",
             log::Level::Error => "\x1b[91m",
-            _ => "\x1b[37m"
+            _ => "\x1b[38;2;128;128;128m",
         };
 
         callback.finish(format_args!(
@@ -310,9 +316,16 @@ pub fn run() {
         ))
     }
 
-    fn plain_format(callback: fern::FormatCallback, message: &std::fmt::Arguments<'_>, record: &log::Record<'_>) {
+    fn plain_format(
+        callback: fern::FormatCallback,
+        message: &std::fmt::Arguments<'_>,
+        record: &log::Record<'_>,
+    ) {
         let mut buffer = String::new();
-        Utc::now().format("[%Y-%m-%d][%H:%M:%S]").write_to(&mut buffer).unwrap();
+        Utc::now()
+            .format("[%Y-%m-%d][%H:%M:%S]")
+            .write_to(&mut buffer)
+            .unwrap();
 
         callback.finish(format_args!(
             "{}[{}][{}] {}",
@@ -347,6 +360,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_decorum::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .setup(setup)
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {

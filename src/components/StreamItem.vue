@@ -4,6 +4,7 @@ import { useTheme } from "@/composables";
 import { ConfigStore } from "@/stores/config";
 import TimerText from "@/components/ui/widgets/TimerText.vue";
 import HStack from "./ui/view/HStack.vue";
+import VStack from "./ui/view/VStack.vue";
 
 interface StreamState {
     id: string;
@@ -49,8 +50,10 @@ const textColor = computed(() => {
         <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span :class="[textColor, 'grow']">{{ service.name }}</span>
         </HStack>
-        <HStack alignment="center" :spacing="3" class="px-3 py-1">
-            <span :class="[textColor, 'grow', 'select-text']">{{ data.title || '-' }}</span>
+        <HStack :spacing="3" class="px-3 py-1 overflow-x-auto scrollbar-none">
+            <HStack alignment="center" grow>
+                <span :class="[textColor, 'grow', 'select-text']">{{ data.title || '-' }}</span>
+            </HStack>
         </HStack>
         <HStack alignment="center" :spacing="3" class="px-3 py-1">
             <span :class="[textColor, 'grow']">{{ data.loggedInAs ?? "-" }}</span>

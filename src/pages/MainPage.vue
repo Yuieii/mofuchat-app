@@ -782,7 +782,7 @@ onMounted(async () => {
                     
                     <AppSplitter.Handle />
 
-                    <AppSplitter.Panel :default-size="50" :min-size="30">
+                    <AppSplitter.Panel :default-size="50" :min-size="15">
                         <NamedPanel :heading="$t('services.gifts.heading')">
                             <AppSplitter.Root class="h-full mr-2" orientation="horizontal">
                                 <AppSplitter.Panel :default-size="50" :min-size="20">

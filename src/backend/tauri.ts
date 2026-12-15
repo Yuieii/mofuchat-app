@@ -4,9 +4,11 @@ import { app, path } from "@tauri-apps/api";
 import { platform, version } from "@tauri-apps/plugin-os";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
+import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { check, Update } from "@tauri-apps/plugin-updater";
 import { relaunch as relaunchApp } from "@tauri-apps/plugin-process";
 import * as logging from "@tauri-apps/plugin-log";
+import { readFile } from "@tauri-apps/plugin-fs";
 
 import { BackendType, CommentQueryResponse, IBackend, IBackendImpl, ICommands, ILogger, IPath, IPlatformInformation, IWindow } from "./common";
 import { Preferences, Service } from "@/stores/config";
@@ -234,4 +236,13 @@ export const TauriBackend: IBackendImpl = {
         logHandler = callback;
         return this.addEventListener("log://log", onLog);
     },
+
+    openFileDialog(options) {
+        return openFileDialog(options);
+    },
+
+    async readFile(path) { 
+        const buffer = await readFile(path);
+        return buffer.buffer;
+    }
 };

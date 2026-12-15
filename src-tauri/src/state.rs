@@ -12,10 +12,10 @@ use tokio::{
 };
 
 use crate::{
-    comments::Comment, 
-    database::DatabaseManager, 
-    prefs::Prefs, 
-    server::onecomme, 
+    comments::Comment,
+    database::DatabaseManager,
+    prefs::Prefs,
+    server::onecomme,
     services::{AppEvent, ServiceEvent, adapter::AdapterRegistry},
 };
 
@@ -111,8 +111,14 @@ impl AppState {
 
     pub async fn export_comment(&self, mut comment: Comment) -> Result<()> {
         let prefs = self.lock_prefs().await;
-        let Some(service) = prefs.config.services.iter().find(|s| s.id == comment.id).cloned() else {
-            return Ok(())
+        let Some(service) = prefs
+            .config
+            .services
+            .iter()
+            .find(|s| s.id == comment.id)
+            .cloned()
+        else {
+            return Ok(());
         };
         drop(prefs);
 
@@ -129,7 +135,7 @@ impl AppState {
 
     pub async fn push_comment(&self, mut comment: Comment) -> Result<()> {
         comment.data.generate_comment_from_renderer();
-        
+
         if let Err(err) = self.connection.insert(&comment).await {
             log::warn!("Failed to write to database: {err:?}");
         }

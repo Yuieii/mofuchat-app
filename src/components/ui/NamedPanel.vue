@@ -14,7 +14,7 @@ const { isLight } = useTheme();
     <VStack alignment="stretch" class="max-h-full h-full">
         <HStack alignment="center" class="justify-between rounded-t-lg backdrop-blur-xl z-1 border-b-1 border-b-[#0003]"
             :class="isLight ? 'bg-white' : 'bg-accent-600'">
-            <span class="text-accent-400 dark:text-accent-200 text-sm px-3 py-2">{{ heading ?? "" }}</span>
+            <span class="text-accent-400 dark:text-accent-200 text-sm px-3 py-2 text-nowrap">{{ heading ?? "" }}</span>
             <div class="text-accent-400 dark:text-accent-200 text-sm px-3 py-2">
                 <slot name="toolbar" />
             </div>

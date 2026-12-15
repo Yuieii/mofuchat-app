@@ -11,7 +11,7 @@ pub async fn copy_templates(app: &AppHandle) -> Result<()> {
     let mut source = utils::onecomme_data_path(app)?;
     source.push("templates");
     if !source.exists() {
-        return Ok(())
+        return Ok(());
     }
 
     let mut destination = utils::prepare_app_data_path(app)?;
@@ -33,7 +33,7 @@ pub async fn copy_comments_database(app: &AppHandle) -> Result<()> {
     utils::copy_if_exist(&source, &destination, "comments.db").await?;
     utils::copy_if_exist(&source, &destination, "comments.db-shm").await?;
     utils::copy_if_exist(&source, &destination, "comments.db-wal").await?;
-    
+
     *lock = Some(DatabaseManager::new_connection(app)?);
     Ok(())
 }

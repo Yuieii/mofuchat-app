@@ -1,10 +1,13 @@
-import { onUnmounted, reactive } from "vue";
+import { onUnmounted, reactive, watch } from "vue";
 
 import { MofuAppEvent, MofuAppEventTypeLookup, MofuComment, MofuCommentRenderer, MofuNotificationRenderer, type MofuEvent } from "@/stores/events/typings.ts";
 import { Utils } from "@/utils";
 import { ConfigStore } from "@/stores/config.ts";
 import { Backend } from "@/backend";
 export * from "@/stores/events/typings.ts";
+
+import { resolveResource } from "@tauri-apps/api/path";
+import { sendNotification } from "@tauri-apps/plugin-notification";
 
 type MofuKeyedEvent = MofuEvent & { key: string };
 
@@ -130,6 +133,113 @@ function transformRendererToSpeech(r: MofuCommentRenderer) {
     return "";
 }
 
+const playingNodes: AudioBufferSourceNode[] = [];
+let mainAudioBuffer: AudioBuffer | null = null;
+let mainAudioData: ArrayBuffer | undefined = undefined;
+const audioContext = new AudioContext();
+
+const masterGain = audioContext.createGain();
+masterGain.connect(audioContext.destination);
+
+const compressor = audioContext.createDynamicsCompressor();
+compressor.threshold.value = -1;
+compressor.knee.value = 0;
+compressor.ratio.value = 20;
+compressor.attack.value = 0.001;
+compressor.release.value = 0.05;
+compressor.connect(masterGain);
+
+const mainGain = audioContext.createGain();
+mainGain.connect(compressor);
+
+function playOneShot(buffer: AudioBuffer | null, gain: GainNode, onStart: () => void) {
+    if (!buffer) return;
+
+    playingNodes
+        .filter(n => n.buffer === buffer)
+        .forEach(n => n.stop());
+
+    const node = audioContext.createBufferSource();
+    node.buffer = buffer;
+    node.connect(gain);
+    node.addEventListener("ended", e => { 
+        const index = playingNodes.indexOf(node);
+        playingNodes.splice(index, 1);
+    });
+    node.start();
+    onStart();
+
+    playingNodes.push(node);
+}
+
+async function getNotifySound(path: string) {
+    const buffer = await (async () => {
+        if (!path || path.trim().length === 0) {
+            const response = await fetch("/assets/sounds/beep.ogg");
+            return await response.arrayBuffer();
+        } else {
+            return await Backend.readFile(path);
+        }
+    })();
+
+    return await audioContext.decodeAudioData(buffer);
+}
+
+(async () => { 
+    await Utils.delay(100);
+    
+    watch(() => ConfigStore.data, c => { 
+        if (!c) return;
+        mainGain.gain.value = c.config.config.notification.sound.mainSound.volume;
+        console.log("Gain: ", mainGain.gain.value);
+    }, {
+        immediate: true
+    });
+})();
+
+async function notifyComment(comment: MofuComment) {
+    // Sound
+    const config = ConfigStore.config(c => c.config.notification);
+    if (!config) return;
+
+    const volume = ConfigStore.config(c => c.config.notification.sound.mainSound.volume) ?? 0.5;
+    mainGain.gain.value = Math.pow(volume, 2);
+
+    if (config.sound.mainSound.enabled) {
+        const buffer = await getNotifySound(config.sound.mainSound.file);
+        playOneShot(buffer, mainGain, () => { });
+    }
+
+    if (false) {
+        const plainText = comment.data.renderers.map(r => { 
+            switch (r.type) {
+                case "text":
+                    return r.content;
+                case "emote":
+                    return r.name;
+                case "mention":
+                    return "@" + r.content;
+                case "url":
+                    return r.content;
+                case "twitchCheermote":
+                    return `${r.type}${r.bits}`;
+                default:
+                    return "";
+            }
+        }).join("");
+
+        const iconPath = "file:///" + (await resolveResource("icons/monochrome.png"))
+            .replace(/\\/g, "/");
+        
+        console.log(iconPath);
+        await sendNotification({
+            title: comment.data.displayName,
+            body: plainText,
+            icon: iconPath
+        });
+    }
+}
+
 function speechComment(comment: MofuComment) {
     const config = ConfigStore.config(c => c.config.speech);
     const platform = ConfigStore.config(c => c.config.platform);
@@ -212,6 +322,7 @@ export function useMofuServiceEvents() {
 
             if (payload.event === "commentCreated") {
                 speechComment(payload.data);
+                notifyComment(payload.data);
             }
 
             EventStore.events.push({
@@ -236,10 +347,21 @@ export function useMofuServiceEvents() {
         }
     }
 
+    async function handleInvalidated(label: string) {
+        const currentLabel = Backend.window.label;
+        if (currentLabel === label) return;
+        await Utils.delay(100);
+        const volume = ConfigStore.config(c => c.config.notification.sound.mainSound.volume) ?? 0.5;
+        mainGain.gain.value = Math.pow(volume, 2);
+        console.log("Gain: ", mainGain.gain.value);
+    }
+    
+    const unlistenInvalidate = Backend.addEventListener("mofu://settings/invalidated", handleInvalidated);
     const unlisten = Backend.addEventListener("mofu://services/event", handleServiceEvent);
 
     onUnmounted(() => {
         unlisten();
+        unlistenInvalidate();
     });
 }
 

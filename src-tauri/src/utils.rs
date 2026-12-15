@@ -18,7 +18,6 @@ pub fn onecomme_data_path(app: &AppHandle) -> Result<PathBuf> {
     Ok(path)
 }
 
-
 pub async fn clear_dir<P: AsRef<Path>>(path: P) -> Result<()> {
     let mut iter = fs::read_dir(path).await?;
     while let Some(entry) = iter.next_entry().await? {
@@ -34,17 +33,21 @@ pub async fn clear_dir<P: AsRef<Path>>(path: P) -> Result<()> {
     Ok(())
 }
 
-pub async fn copy_if_exist(src: &impl AsRef<Path>, dst: &impl AsRef<Path>, filename: impl AsRef<Path>) -> Result<()> {
+pub async fn copy_if_exist(
+    src: &impl AsRef<Path>,
+    dst: &impl AsRef<Path>,
+    filename: impl AsRef<Path>,
+) -> Result<()> {
     let mut source = PathBuf::new();
     let mut destination = PathBuf::new();
-    
+
     source.push(src);
     source.push(filename.as_ref());
 
     if !source.exists() {
-        return Ok(())
+        return Ok(());
     }
-    
+
     destination.push(dst);
     destination.push(filename.as_ref());
     fs::copy(source, destination).await?;
@@ -57,7 +60,11 @@ pub async fn copy_dir_all(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> Resul
     while let Some(entry) = iter.next_entry().await? {
         let ty = entry.file_type().await?;
         if ty.is_dir() {
-            Box::pin(copy_dir_all(entry.path(), dst.as_ref().join(entry.file_name()))).await?;
+            Box::pin(copy_dir_all(
+                entry.path(),
+                dst.as_ref().join(entry.file_name()),
+            ))
+            .await?;
         } else {
             fs::copy(entry.path(), dst.as_ref().join(entry.file_name())).await?;
         }

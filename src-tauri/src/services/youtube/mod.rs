@@ -1,14 +1,30 @@
-use std::{sync::{Arc, Weak}, time::Duration};
+use std::{
+    sync::{Arc, Weak},
+    time::Duration,
+};
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use eyre::{OptionExt, Result};
 use tauri::{AppHandle, async_runtime::JoinHandle};
-use tokio::{sync::{Mutex, RwLock}};
+use tokio::sync::{Mutex, RwLock};
 use url::Url;
-use youtube_chat::{item::{ChatItem, MessageItem}, live_chat::{InvokeOnChat, InvokeOnEnd, InvokeOnError, InvokeOnStart, LiveChatClient, LiveChatClientBuilder}};
+use youtube_chat::{
+    item::{ChatItem, MessageItem},
+    live_chat::{
+        InvokeOnChat, InvokeOnEnd, InvokeOnError, InvokeOnStart, LiveChatClient,
+        LiveChatClientBuilder,
+    },
+};
 
-use crate::{comments::{Comment, CommentData, CommentRenderer, CommonCommentData, youtube::YouTubeCommentData}, prefs::Service, services::{ServiceEvent, adapter::ServiceAdapter}, state::ManagerExt};
+use crate::{
+    comments::{
+        Comment, CommentData, CommentRenderer, CommonCommentData, youtube::YouTubeCommentData,
+    },
+    prefs::Service,
+    services::{ServiceEvent, adapter::ServiceAdapter},
+    state::ManagerExt,
+};
 
 #[async_trait]
 trait ErasedLiveChatClient {
@@ -23,13 +39,13 @@ where
     SF: InvokeOnStart + Send,
     ENF: InvokeOnEnd + Send,
     CF: InvokeOnChat + Send,
-    ERF: InvokeOnError + Send
+    ERF: InvokeOnError + Send,
 {
     async fn start(&mut self) -> Result<()> {
         self.start().await.ok().ok_or_eyre("error")?;
         Ok(())
     }
-    
+
     async fn execute(&mut self) {
         self.execute().await
     }
@@ -42,13 +58,13 @@ where
 
 #[derive(Clone)]
 struct LiveChatClientBox {
-    inner: Arc<Mutex<Box<dyn ErasedLiveChatClient + Send>>>
+    inner: Arc<Mutex<Box<dyn ErasedLiveChatClient + Send>>>,
 }
 
 impl LiveChatClientBox {
     pub fn new<E: ErasedLiveChatClient + Send + 'static>(inner: E) -> Self {
         Self {
-            inner: Arc::new(Mutex::new(Box::new(inner)))
+            inner: Arc::new(Mutex::new(Box::new(inner))),
         }
     }
 
@@ -81,14 +97,14 @@ unsafe impl Send for YouTubeServiceAdapter {}
 unsafe impl Sync for YouTubeServiceAdapter {}
 
 impl YouTubeServiceHandler {
-    pub fn new_shared(adapter: Weak<YouTubeServiceAdapter>, service_id: String,) -> Arc<Self> {
+    pub fn new_shared(adapter: Weak<YouTubeServiceAdapter>, service_id: String) -> Arc<Self> {
         Arc::new_cyclic(|weak| Self {
             client: Mutex::new(None),
             service_id,
             join_handle: Mutex::new(None),
             is_enabled: RwLock::new(None),
             weak_adapter: adapter,
-            weak_self: weak.clone()
+            weak_self: weak.clone(),
         })
     }
 
@@ -97,7 +113,9 @@ impl YouTubeServiceHandler {
     }
 
     pub fn adapter(&self) -> Arc<YouTubeServiceAdapter> {
-        self.weak_adapter.upgrade().expect("Upgrading from weak YouTubeServiceAdapter")
+        self.weak_adapter
+            .upgrade()
+            .expect("Upgrading from weak YouTubeServiceAdapter")
     }
 
     fn app_handle(&self) -> AppHandle {
@@ -105,41 +123,43 @@ impl YouTubeServiceHandler {
     }
 
     pub async fn start(&self) {
-        let service = self.app_handle()
+        let service = self
+            .app_handle()
             .lock_prefs()
             .await
             .get_service_by_id(&self.service_id)
             .unwrap()
             .clone();
 
-        let client = LiveChatClientBuilder::new()
-            .url(&service.url)
-            .unwrap();
+        let client = LiveChatClientBuilder::new().url(&service.url).unwrap();
 
         let shared = self.shared();
-        let client = client
-            .on_chat(move |item| {
-                let shared = shared.clone();
-                tauri::async_runtime::spawn(async move {
-                    shared.handle_item(item).await;
-                });
+        let client = client.on_chat(move |item| {
+            let shared = shared.clone();
+            tauri::async_runtime::spawn(async move {
+                shared.handle_item(item).await;
             });
+        });
 
         let shared = self.shared();
-        let client = client
-            .on_start(move |_| {
-                let _ = shared.app_handle().service_tx().send(ServiceEvent::ServiceConnected { 
-                    id: shared.service_id.clone()
+        let client = client.on_start(move |_| {
+            let _ = shared
+                .app_handle()
+                .service_tx()
+                .send(ServiceEvent::ServiceConnected {
+                    id: shared.service_id.clone(),
                 });
-            });
+        });
 
         let shared = self.shared();
-        let client = client
-            .on_end(move || {
-                let _ = shared.app_handle().service_tx().send(ServiceEvent::ServiceDeactivated { 
-                    id: shared.service_id.clone()
+        let client = client.on_end(move || {
+            let _ = shared
+                .app_handle()
+                .service_tx()
+                .send(ServiceEvent::ServiceDeactivated {
+                    id: shared.service_id.clone(),
                 });
-            });
+        });
 
         let client = LiveChatClientBox::new(client.build());
         let _ = client.start().await;
@@ -156,7 +176,7 @@ impl YouTubeServiceHandler {
             loop {
                 let enabled = shared.is_enabled.read().await;
                 if enabled.is_none() {
-                    break
+                    break;
                 }
                 drop(enabled);
 
@@ -192,63 +212,75 @@ impl YouTubeServiceHandler {
             return;
         };
 
-        if let Some(time) = item.timestamp && &time < start_time {
+        if let Some(time) = item.timestamp
+            && &time < start_time
+        {
             return;
         }
 
-        let service = self.app_handle()
+        let service = self
+            .app_handle()
             .lock_prefs()
             .await
             .get_service_by_id(&self.service_id)
             .unwrap()
             .clone();
-        
+
         if item.superchat.is_some() {
             log::debug!("Superchat ChatItem: {item:?}");
         }
 
-        let renderers: Vec<_> = item.message
+        let renderers: Vec<_> = item
+            .message
             .iter()
-            .map(|message| {
-                match message {
-                    MessageItem::Text(text) => vec![CommentRenderer::Text { content: text.clone() }],
-                    MessageItem::Emoji(emote) => emote.image_item
-                        .iter()
-                        .map(|i| CommentRenderer::Emote { 
-                            name: i.alt.clone().unwrap_or_default(), 
-                            url: {
-                                let mut url = i.url.clone();
-                                url = url.replace("w24", "h72");
-                                url = url.replace("h24", "h72");
-                                url
-                            }
-                        })
-                        .collect(),
-    
-                    #[allow(unreachable_patterns)]
-                    _ => vec![CommentRenderer::Text { content: format!("{message:?}") }],
-                }
+            .map(|message| match message {
+                MessageItem::Text(text) => vec![CommentRenderer::Text {
+                    content: text.clone(),
+                }],
+                MessageItem::Emoji(emote) => emote
+                    .image_item
+                    .iter()
+                    .map(|i| CommentRenderer::Emote {
+                        name: i.alt.clone().unwrap_or_default(),
+                        url: {
+                            let mut url = i.url.clone();
+                            url = url.replace("w24", "h72");
+                            url = url.replace("h24", "h72");
+                            url
+                        },
+                    })
+                    .collect(),
+
+                #[allow(unreachable_patterns)]
+                _ => vec![CommentRenderer::Text {
+                    content: format!("{message:?}"),
+                }],
             })
             .flatten()
             .collect();
 
-        let _ = self.push_comment(Comment {
-            id: service.id.clone(),
-            url: service.url.clone(),
-            color: service.color.clone(),
-            data: CommentData::YouTube(YouTubeCommentData {
-                base: CommonCommentData {
-                    id: format!("yt-{}", item.id.clone()),
-                    user_id: format!("yt-{}", item.author.channel_id.clone()),
-                    name: item.author.name.clone().unwrap_or_default(),
-                    display_name: item.author.name.clone(),
-                    profile_image: item.author.thumbnail.map(|i| i.url),
-                    timestamp: item.timestamp.unwrap_or_else(|| Utc::now()).to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                    renderers,
-                    ..Default::default()
-                }
+        let _ = self
+            .push_comment(Comment {
+                id: service.id.clone(),
+                url: service.url.clone(),
+                color: service.color.clone(),
+                data: CommentData::YouTube(YouTubeCommentData {
+                    base: CommonCommentData {
+                        id: format!("yt-{}", item.id.clone()),
+                        user_id: format!("yt-{}", item.author.channel_id.clone()),
+                        name: item.author.name.clone().unwrap_or_default(),
+                        display_name: item.author.name.clone(),
+                        profile_image: item.author.thumbnail.map(|i| i.url),
+                        timestamp: item
+                            .timestamp
+                            .unwrap_or_else(|| Utc::now())
+                            .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                        renderers,
+                        ..Default::default()
+                    },
+                }),
             })
-        }).await;
+            .await;
     }
 
     async fn push_comment(&self, mut comment: Comment) -> Result<()> {
@@ -261,11 +293,13 @@ impl YouTubeServiceHandler {
                 comment.data.name.remove(0);
             }
 
-            if let Some(name) = &mut comment.data.display_name && name.starts_with("@") {
+            if let Some(name) = &mut comment.data.display_name
+                && name.starts_with("@")
+            {
                 name.remove(0);
             }
         }
-        
+
         self.app_handle().push_comment(comment.clone()).await?;
         self.app_handle().export_comment(comment).await
     }
@@ -282,14 +316,14 @@ impl YouTubeServiceAdapter {
         Arc::new_cyclic(move |weak| Self {
             app,
             handlers: RwLock::new(vec![]),
-            weak_self: weak.clone()
+            weak_self: weak.clone(),
         })
     }
-    
+
     pub fn shared(&self) -> Arc<Self> {
         self.weak_self.upgrade().expect("Upgrading from self weak")
     }
-    
+
     async fn get_handler(&self, service_id: String) -> Option<Arc<YouTubeServiceHandler>> {
         let handlers = self.handlers.read().await;
         handlers
@@ -347,8 +381,7 @@ fn extract_url(url: &str) -> Option<UrlKind> {
         return None;
     }
 
-    let paths = url.path_segments()
-        .map(|c| c.collect::<Vec<_>>())?;
+    let paths = url.path_segments().map(|c| c.collect::<Vec<_>>())?;
 
     let mut paths = paths.iter().cloned();
     let route = paths.next()?;
@@ -373,7 +406,7 @@ fn extract_url(url: &str) -> Option<UrlKind> {
             Some(UrlKind::ChannelId(channel_id.to_string()))
         }
 
-        _ => None
+        _ => None,
     }
 }
 
@@ -395,7 +428,5 @@ impl ServiceAdapter for YouTubeServiceAdapter {
         self.unsubscribe(service_id).await
     }
 
-    async fn terminate(&self) {
-        
-    }
+    async fn terminate(&self) {}
 }

@@ -75,7 +75,6 @@ pub struct RankingIn(pub CommandViewOptions);
 #[serde(default, rename_all = "camelCase")]
 pub struct RankingUpdated(pub CommandViewOptions);
 
-
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Visited(pub CommandViewOptions);
