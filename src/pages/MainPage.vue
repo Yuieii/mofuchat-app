@@ -33,6 +33,7 @@ import { UpdateCheckResult } from "@/backend/common";
 import ContainerFrame from "@/components/ContainerFrame.vue";
 import App from "./App.vue";
 import Callout from "@/components/ui/widgets/Callout.vue";
+import CommonInputContainer from "@/components/ui/widgets/CommonInputContainer.vue";
 
 useMofuServiceEvents();
 
@@ -690,8 +691,10 @@ onMounted(async () => {
 
                     <VStack class="mt-3 border-accent-500 border-accent-alpha-30 text-sm" alignment="leading" :spacing="1">
                         <span>模板伺服器</span>
-                        <input class="opacity-50 w-full px-3 py-1.5 rounded-md border border-accent-input-border bg-accent-input-bg text-accent-input-text" disabled 
-                            :value="`http://localhost:${serverPort}/templates/`">
+
+                        <CommonInputContainer class="w-full opacity-50">
+                            <input class="px-3 py-1.5" disabled :value="`http://localhost:${serverPort}/templates/`">
+                        </CommonInputContainer>
                     </VStack>
                 </AppAlertDialog.Description>
             </AppAlertDialog.SubContent>
