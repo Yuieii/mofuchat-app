@@ -34,7 +34,7 @@ async function openBrowser() {
             {{ $t("events.requiresSignIn.heading", [getServiceName()]) }}
         </template>
 
-        <VStack class="px-3 py-1">
+        <VStack class="px-3 py-1 text-sm">
             <template v-if="!data.code">
                 <i18n-t keypath="events.requiresSignIn.message" tag="span">
                     請點擊<AppTooltip.Root>

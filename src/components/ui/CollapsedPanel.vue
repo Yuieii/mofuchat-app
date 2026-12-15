@@ -78,8 +78,8 @@ onUnmounted(() => {
 </style>
 
 <template>
-    <VStack class="text-sm border border-accent-300 dark:border-accent-400 bg-accent-100 dark:bg-accent-700 fill-accent-500 text-accent-500 dark:fill-accent-200 dark:text-accent-200 m-1 rounded-xl overflow-clip">
-        <HStack alignment="center" :spacing="2" class="select-none z-2 justify-between px-3 py-1.5 cursor-pointer" @click="collapsed = !collapsed">
+    <VStack class="border border-accent-300 dark:border-accent-400 bg-accent-100 dark:bg-accent-700 fill-accent-500 text-accent-500 dark:fill-accent-200 dark:text-accent-200 m-1 rounded-xl overflow-clip">
+        <HStack alignment="center" :spacing="2" class="text-sm select-none z-2 justify-between px-3 py-1.5 cursor-pointer" @click="collapsed = !collapsed">
             <slot name="label">
                 <span>{{ label }}</span>
             </slot>

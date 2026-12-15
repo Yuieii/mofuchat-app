@@ -74,7 +74,7 @@ const youtubeCutHandleAt = makeConfigRef({
 
 <template>
     <CollapsedPanel label="Twitch" class="my-0">
-        <VStack class="gap-5 p-3">
+        <VStack class="gap-5 p-3 text-sm">
             <SettingsGroup>
                 <SettingsItem :label="$t('settings.site.twitch.getChannelPointMessage')">
                     <Switch class="mr-5" v-model="twitchGetChannelPointMessage" />
@@ -102,7 +102,7 @@ const youtubeCutHandleAt = makeConfigRef({
     </CollapsedPanel>
     
     <CollapsedPanel label="YouTube" class="my-0">
-        <VStack class="gap-5 p-3">
+        <VStack class="gap-5 p-3 text-sm">
             <SettingsGroup>
                 <SettingsItem :label="$t('settings.site.youtube.cutHandleAt')">
                     <Switch class="mr-5" v-model="youtubeCutHandleAt" />
