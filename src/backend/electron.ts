@@ -2,6 +2,7 @@ import { ipcRenderer, shell } from "electron";
 import { BackendType, IBackendImpl, ICommands, ILogger, IPath, IPlatformInformation, IWindow } from "./common";
 import { Service, Preferences } from "@/stores/config";
 import { platform } from "node:os";
+import { Log } from "@/logging/frontend";
 
 const Commands: ICommands = {
     createService() {
@@ -144,13 +145,28 @@ export const ElectronBackend: IBackendImpl = {
         };
     },
 
-    get logger(): ILogger { 
+    get logger(): ILogger {
         return {
-            trace() { },
-            debug() { },
-            info() { },
-            warn() { },
-            error() { },
+            trace(target, message) {  
+                const logger = Log.createLogger(target);
+                logger.log(message);
+            },
+            debug(target, message) {  
+                const logger = Log.createLogger(target);
+                logger.log(message);
+            },
+            info(target, message) {  
+                const logger = Log.createLogger(target);
+                logger.log(message);
+            },
+            warn(target, message) {  
+                const logger = Log.createLogger(target);
+                logger.warn(message);
+            },
+            error(target, message) {  
+                const logger = Log.createLogger(target);
+                logger.error(message);
+            },
         }
     },
 

@@ -67,7 +67,7 @@ pub struct MofuConfig {
     pub shown_landing: bool,
 }
 
-#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AppConfig {
     pub lang: Language,
@@ -75,12 +75,22 @@ pub struct AppConfig {
     pub dark_mode: bool,
 }
 
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            lang: Default::default(),
+            dark_mode: Default::default(),
+            test_comments: onecomme::AppConfig::default_test_comments(),
+        }
+    }
+}
+
 impl From<onecomme::AppConfig> for AppConfig {
     fn from(value: onecomme::AppConfig) -> Self {
         Self {
             lang: value.lang,
             test_comments: value.test_comments,
-            dark_mode: false,
+            ..Default::default()
         }
     }
 }

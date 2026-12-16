@@ -71,11 +71,11 @@ export interface IPath {
 }
 
 export interface ILogger { 
-    trace(message: string): void;
-    debug(message: string): void;
-    info(message: string): void;
-    warn(message: string): void;
-    error(message: string): void;
+    trace(target: string, message: string): void;
+    debug(target: string, message: string): void;
+    info(target: string, message: string): void;
+    warn(target: string, message: string): void;
+    error(target: string, message: string): void;
 }
 
 export interface EventHandlerTypes { 

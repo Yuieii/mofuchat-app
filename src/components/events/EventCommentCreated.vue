@@ -19,6 +19,10 @@ import MofuChatBrand from "../ui/MofuChatBrand.vue";
 import CommentContainer from "../comments/CommentContainer.vue";
 import Callout from "../ui/widgets/Callout.vue";
 import { Contexts } from "@/context.ts";
+import { IS_DEV } from "@/constants.ts";
+import { makeConfigRef, useDevMode } from "@/composables/config.ts";
+import { useToasts } from "@/toast.ts";
+import { Utils } from "@/utils.ts";
 
 const { t } = useI18n();
 
@@ -28,6 +32,8 @@ const { comment, canDeleteComment } = defineProps<{
     comment: MofuComment,
     canDeleteComment?: boolean,
 }>();
+
+const { notifyPill } = useToasts();
 
 function serviceCssColor() {
     const color = comment.color;
@@ -90,6 +96,8 @@ function goToReply() {
     location.href = `#mofu-comment-${replyComment.value.data.id}`;
 }
 
+const { devMode } = useDevMode();
+
 const redemption = computed(() => comment.service === 'twitch' ? comment.data?.redemption : undefined);
 const reward = computed(() => comment.service === 'twitch' ? comment.data?.reward : undefined);
 
@@ -100,6 +108,23 @@ const magic = [
     "before:bg-(image:--color-cosmic-abyss)",
     "before:bg-(image:--color-rainbow-eclipse)",
 ];
+
+async function copyComment() {
+    const plainText = Utils.commentToPlainText(comment);
+    await navigator.clipboard.writeText(plainText);
+    notifyPill("已複製", {
+        id: "pill-comment-copied",
+        variant: "success",
+    });
+}
+
+async function copyCommentJson() {
+    await navigator.clipboard.writeText(JSON.stringify(comment, null, 2));
+    notifyPill("已複製 JSON", {
+        id: "pill-comment-json-copied",
+        variant: "success",
+    });
+}
 
 function getProcessedComment(comment: MofuComment) {
     if (typeof comment.data.renderers === "undefined") {
@@ -302,9 +327,9 @@ function getProcessedComment(comment: MofuComment) {
                             </AppAlertDialog.Content>
                         </AppAlertDialog.Root>
 
+                        <!-- MARK: - Floating menu -->
                         <div class="absolute -top-1 -right-1 flex flex-col align-end group">
-                            <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row overflow-clip"
-                                :class="[...(canDeleteComment ? ['group-hover:opacity-0 group-hover:h-0 group-hover:-z-10'] : [])]">
+                            <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row overflow-clip group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
                                 <span class="px-1.5 shrink-0 opacity-50">{{ serviceName }}</span>
                                 <span class="px-1.5 shrink-0 opacity-50">{{ getDateString(comment.data.timestamp) }}&nbsp; {{ getTimeString(comment.data.timestamp) }}</span>
                             </div>
@@ -320,10 +345,23 @@ function getProcessedComment(comment: MofuComment) {
                                         <AppTooltip.Content>
                                             <span>{{ $t("events.comments.block") }}</span>
                                         </AppTooltip.Content>
+                                    </AppTooltip.Root> -->
+                                    <AppTooltip.Root v-if="devMode" position-area="bottom">
+                                        <AppTooltip.Activator>
+                                            <button
+                                                @click="copyCommentJson()"
+                                                class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
+                                                <FontAwesome.Code class="h-4" />
+                                            </button>
+                                        </AppTooltip.Activator>
+                                        <AppTooltip.Content>
+                                            <span>{{ $t("events.comments.copyCommentJson") }}</span>
+                                        </AppTooltip.Content>
                                     </AppTooltip.Root>
                                     <AppTooltip.Root position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button
+                                                @click="copyComment()"
                                                 class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
                                                 <FontAwesome.Copy class="h-4" />
                                             </button>
@@ -331,7 +369,7 @@ function getProcessedComment(comment: MofuComment) {
                                         <AppTooltip.Content>
                                             <span>{{ $t("events.comments.copyComment") }}</span>
                                         </AppTooltip.Content>
-                                    </AppTooltip.Root> -->
+                                    </AppTooltip.Root>
                                     <AppTooltip.Root v-if="canDeleteComment" position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button

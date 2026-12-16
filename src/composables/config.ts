@@ -62,6 +62,21 @@ export function makeConfigRef<T, S = T>(options: ConfigRefOptions<T, S>) {
     });
 }
 
+export function useDevMode() {
+    const devMode = makeConfigRef({
+        getFromConfig(c) {
+            return c.config.app.developerMode;
+        },
+        defaultValue() {
+            return false;
+        }
+    });
+
+    return {
+        devMode: computed(() => devMode.value)
+    };
+}
+
 export function makeDictRef<T, S = T>(options: DictRefOptions<T, S>) {
     return makeGenericConfigRef({
         ...options,

@@ -12,9 +12,12 @@ import Button from '@/components/ui/widgets/Button.vue';
 import CommonInputContainer from '@/components/ui/widgets/CommonInputContainer.vue';
 import DatePicker from '@/components/ui/widgets/DatePicker.vue';
 import { MofuComment, MofuEvent } from '@/stores/events';
+import { useToasts } from '@/toast';
 import { Utils } from '@/utils';
 import { computed, reactive, ref, shallowRef, toRaw, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+
+const { notifyPill } = useToasts();
 
 const i18n = useI18n();
 
@@ -140,6 +143,13 @@ async function startQuery() {
 
     events.splice(0, events.length);
     events.push(...converted);
+
+    if (result.length === 0) {
+        notifyPill("沒有符合條件的留言", {
+            id: "pill-comment-log-no-matching-comments",
+            variant: "error",
+        });
+    }
 }
 </script>
 

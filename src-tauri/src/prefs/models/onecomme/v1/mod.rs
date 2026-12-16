@@ -18,6 +18,9 @@ pub use service::Service;
 pub mod notification;
 pub use notification::NotificationConfig;
 
+pub mod integration;
+pub use integration::IntegrationConfig;
+
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Config {
@@ -25,6 +28,7 @@ pub struct Config {
     pub platform: PlatformConfig,
     pub ui: UiConfig,
     pub notification: NotificationConfig,
+    pub integration: IntegrationConfig,
     pub app: AppConfig,
 }
 

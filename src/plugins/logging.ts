@@ -1,6 +1,6 @@
 import { definePlugin } from "./common";
 import { inject, InjectionKey, Ref, ref } from "vue";
-import { Log } from "../log";
+import { Log } from "@/logging/frontend";
 import { Backend } from "@/backend";
 
 /*
@@ -86,7 +86,11 @@ export function createLogging() {
                     logEntries.value.splice(0, logEntries.value.length - threshold);
                 }
 
-                const logger = Log.createLogger(`Backend/${entry.target}`);
+                const name = entry.target.startsWith("webview::")
+                    ? entry.target.substring(9)
+                    : `Backend/${entry.target}`;
+
+                const logger = Log.createLogger(name);
                 logger.log(entry.message);
             }
 

@@ -106,7 +106,7 @@ onUnmounted(() => {
                     <DragRegion>
                         <div class="flex flex-row gap-2 w-screen items-center grow">
                             <Spacer :style="{ minWidth: `${leftWrapperWidth}px` }" />
-                            <span class="opacity-50 text-[85%] leading-[1] text-center font-black">
+                            <span class="opacity-50 text-[85%] leading-[1] text-center">
                                 <slot name="title">
                                     <HStack alignment="center" :spacing="3">
                                         <FontAwesome.RoadBarrier v-if="IS_DEV" class="w-5 -my-0.5" />

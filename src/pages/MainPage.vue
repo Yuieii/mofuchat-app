@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { IS_DEV, PRODUCT_NAME, productVersion, releaseVersion } from "@/constants.ts";
 import { ConfigStore, startImportFromOneComme, useConfig } from "@/stores/config.ts";
-import { Log } from "@/log.ts";
+import { Log } from "@/logging";
 import { Backend, Commands } from "@/backend";
 import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
 
@@ -102,12 +102,17 @@ async function importFromOneComme() {
     let services = ConfigStore.config(c => c.services);
     if (!services) return;
 
+    const logger = Log.createLogger("Importer");
+    logger.log("Importing settings from OneComme...");
+
     landingImportInProgressDialogOpen.value = true;
 
     await startImportFromOneComme();
 
     landingImportInProgressDialogOpen.value = false;
     landingStep2DialogOpen.value = true;
+
+    logger.log("Import completed");
 }
 
 async function openFolder() {
@@ -156,6 +161,7 @@ const commentsCount = computed(() => {
 });
 
 const aboutDialogOpen = ref(false);
+
 const landingDialogOpen = ref(false);
 const landingSkipDialogOpen = ref(false);
 const landingImportDialogOpen = ref(false);
@@ -203,7 +209,7 @@ async function startUpdate() {
         await Backend.relaunch();
     } catch (err) {
         console.error(err);
-        Backend.logger.error(`${err}`);
+        Backend.logger.error("Updater", `${err}`);
 
         updateDownloadDialogOpen.value = false;
         updateInstallDialogOpen.value = false;
@@ -605,56 +611,65 @@ onMounted(async () => {
     <AppAlertDialog.Root v-model="landingStep2DialogOpen">
         <AppAlertDialog.Content class="overflow-clip">
             <AppAlertDialog.SubContent>
-                <AppAlertDialog.Description>
+                <AppAlertDialog.Description class="relative">
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>{{ $t("dialogs.postLanding.completed") }}</p>
 
                     <TransitionGroup name="tab-content">
-                        <div v-if="landingHintPage === 0" class="border-l-3 pl-3 mt-3 border-accent-700">
-                            <Badge>1 ／ 3</Badge>
-                            <div class="mt-1">
-                                <p>{{ $t("dialogs.postLanding.page1.line1", [PRODUCT_NAME]) }}</p>
-                                <p>{{ $t("dialogs.postLanding.page1.line2", [PRODUCT_NAME]) }}</p>
-                                <p>{{ $t("dialogs.postLanding.page1.line3", [PRODUCT_NAME]) }}</p>
-                            </div>
-                            <div class="mt-1 opacity-50 text-sm">
-                                <ol class="list-decimal ml-5">
-                                    <li>{{ $t("dialogs.postLanding.page1.hint1", [PRODUCT_NAME]) }}</li>
-                                    <li>{{ $t("dialogs.postLanding.page1.hint2", [PRODUCT_NAME]) }}</li>
-                                </ol>
-                            </div>
-                        </div>
-                        <div v-if="landingHintPage === 1" class="border-l-3 pl-3 mt-3 border-accent-700">
-                            <Badge>2 ／ 3</Badge>
-                            <div class="mt-1">
-                                <p>{{ $t("dialogs.postLanding.page2.line1", [PRODUCT_NAME]) }}</p>
-                                <i18n-t tag="p" keypath="dialogs.postLanding.page2.line2">
-                                    <span>{{ PRODUCT_NAME }}</span>
-                                    <code class="bg-accent-subtle-bg-2 px-1 py-0.5 rounded-md select-text">templates</code>
-                                </i18n-t>
-                                <p>{{ $t("dialogs.postLanding.page2.line3", [PRODUCT_NAME]) }}</p>
-                            </div>
-                            <div class="mt-1 opacity-50 text-sm">
-                                <ol class="list-decimal ml-5">
-                                    <li>{{ $t("dialogs.postLanding.page2.hint1", [PRODUCT_NAME]) }}</li>
-                                </ol>
-                            </div>
-                        </div>
-                        <div v-if="landingHintPage === 2" class="border-l-3 pl-3 mt-3 border-accent-700">
-                            <Badge>3 ／ 3</Badge>
-                            <div class="mt-1">
-                                <IndevNotice />
-                            </div>
-                            <div class="mt-1 opacity-50 text-sm">
-                                <ol class="list-decimal ml-5">
-                                    <!-- Bug? Typing URL fails to compile -->
-                                    <i18n-t tag="li" keypath="dialogs.postLanding.page3.hint1">
+                        <HStack v-if="landingHintPage === 0" :spacing="4" class="mt-3 min-w-0">
+                            <VStack class="bg-accent-700 bg-accent-alpha-30 w-2 rounded-full"></VStack>
+                            <VStack alignment="leading" class="shrink!">
+                                <Badge>1 ／ 3</Badge>
+                                <div class="mt-1">
+                                    <p>{{ $t("dialogs.postLanding.page1.line1", [PRODUCT_NAME]) }}</p>
+                                    <p>{{ $t("dialogs.postLanding.page1.line2", [PRODUCT_NAME]) }}</p>
+                                    <p>{{ $t("dialogs.postLanding.page1.line3", [PRODUCT_NAME]) }}</p>
+                                </div>
+                                <div class="mt-1 opacity-50 text-sm">
+                                    <ol class="list-decimal ml-5">
+                                        <li>{{ $t("dialogs.postLanding.page1.hint1", [PRODUCT_NAME]) }}</li>
+                                        <li>{{ $t("dialogs.postLanding.page1.hint2", [PRODUCT_NAME]) }}</li>
+                                    </ol>
+                                </div>
+                            </VStack>
+                        </HStack>
+                        <HStack v-if="landingHintPage === 1" :spacing="4" class="mt-3 min-w-0">
+                            <VStack class="bg-accent-700 bg-accent-alpha-30 w-2 rounded-full"></VStack>
+                            <VStack alignment="leading" class="shrink!">
+                                <Badge>2 ／ 3</Badge>
+                                <div class="mt-1">
+                                    <p>{{ $t("dialogs.postLanding.page2.line1", [PRODUCT_NAME]) }}</p>
+                                    <i18n-t tag="p" keypath="dialogs.postLanding.page2.line2">
                                         <span>{{ PRODUCT_NAME }}</span>
-                                        <LinkText :href="'https:/' + '/github.com/Yuieii/mofuchat-app'">GitHub</LinkText>
+                                        <code class="bg-accent-subtle-bg-2 px-1 py-0.5 rounded-md select-text">templates</code>
                                     </i18n-t>
-                                </ol>
-                            </div>
-                        </div>
+                                    <p>{{ $t("dialogs.postLanding.page2.line3", [PRODUCT_NAME]) }}</p>
+                                </div>
+                                <div class="mt-1 opacity-50 text-sm">
+                                    <ol class="list-decimal ml-5">
+                                        <li>{{ $t("dialogs.postLanding.page2.hint1", [PRODUCT_NAME]) }}</li>
+                                    </ol>
+                                </div>
+                            </VStack>
+                        </HStack>
+                        <HStack v-if="landingHintPage === 2" :spacing="4" class="mt-3 min-w-0">
+                            <VStack class="bg-accent-700 bg-accent-alpha-30 w-2 rounded-full"></VStack>
+                            <VStack alignment="leading" class="shrink!">
+                                <Badge>3 ／ 3</Badge>
+                                <div class="mt-1">
+                                    <IndevNotice />
+                                </div>
+                                <div class="mt-1 opacity-50 text-sm">
+                                    <ol class="list-decimal ml-5">
+                                        <!-- Bug? Typing URL fails to compile -->
+                                        <i18n-t tag="li" keypath="dialogs.postLanding.page3.hint1">
+                                            <span>{{ PRODUCT_NAME }}</span>
+                                            <LinkText :href="'https:/' + '/github.com/Yuieii/mofuchat-app'">GitHub</LinkText>
+                                        </i18n-t>
+                                    </ol>
+                                </div>
+                            </VStack>
+                        </HStack>
                     </TransitionGroup>
                 </AppAlertDialog.Description>
             </AppAlertDialog.SubContent>

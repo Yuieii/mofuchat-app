@@ -1,6 +1,10 @@
+import { Log } from "./logging";
+
 export const audioContext = new AudioContext();
 
 let keepAliveCalled = false;
+
+const logger = Log.createLogger("AudioContext");
 
 export function startAudioKeepAlive() {
     if (keepAliveCalled) return;
@@ -17,4 +21,6 @@ export function startAudioKeepAlive() {
     oscillator.connect(gain);
 
     oscillator.start();
+
+    logger.log("Oscillator started to keep audio context alive");
 }

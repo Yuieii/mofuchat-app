@@ -26,6 +26,8 @@ export interface FontAwesomeComponentDefinitions {
     ChevronRight: "solid";
     /** FontAwesome SVG icon: `circle-arrow-up-*.svg` */
     CircleArrowUp: "solid";
+    /** FontAwesome SVG icon: `circle-check-*.svg` */
+    CircleCheck: "solid";
     /** FontAwesome SVG icon: `circle-info-*.svg` */
     CircleInfo: "solid";
     /** FontAwesome SVG icon: `circle-notch-*.svg` */
@@ -34,6 +36,10 @@ export interface FontAwesomeComponentDefinitions {
     CircleQuestion: "solid";
     /** FontAwesome SVG icon: `circle-stop-*.svg` */
     CircleStop: "solid";
+    /** FontAwesome SVG icon: `circle-xmark-*.svg` */
+    CircleXmark: "solid";
+    /** FontAwesome SVG icon: `code-*.svg` */
+    Code: "solid";
     /** FontAwesome SVG icon: `comments-*.svg` */
     Comments: "solid";
     /** FontAwesome SVG icon: `copy-*.svg` */

@@ -1,6 +1,6 @@
 import { IBackend } from "./common";
 import { DummyBackend } from "./dummy";
-import { Log } from "@/log";
+import { Log } from "@/logging/frontend";
 import { TauriBackend } from "./tauri";
 
 const backend: IBackend = await (async () => {

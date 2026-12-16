@@ -189,18 +189,33 @@ impl From<v1::Language> for Language {
     }
 }
 
-#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AppConfig {
     pub lang: Language,
+    pub logs: bool,
+    pub developer_mode: bool,
     pub test_comments: String,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            lang: Default::default(),
+            logs: true,
+            developer_mode: Default::default(),
+            test_comments: onecomme::AppConfig::default_test_comments(),
+        }
+    }
 }
 
 impl From<onecomme::AppConfig> for AppConfig {
     fn from(value: onecomme::AppConfig) -> Self {
         Self {
             lang: value.lang.into(),
+            logs: value.logs,
             test_comments: value.test_comments,
+            ..Default::default()
         }
     }
 }
@@ -210,6 +225,7 @@ impl From<v1::AppConfig> for AppConfig {
         Self {
             lang: value.lang.into(),
             test_comments: value.test_comments,
+            ..Default::default()
         }
     }
 }

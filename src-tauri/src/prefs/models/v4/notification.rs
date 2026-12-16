@@ -30,6 +30,9 @@ pub struct SoundConfig {
     pub gift_sound: SoundVariantConfig,
     pub new_comment_sound: SoundVariantConfig,
     pub first_time_commment_sound: SoundVariantConfig,
+    pub notify_sound: SoundVariantConfig,
+    pub disconnect_sound: SoundVariantConfig,
+    
     pub exclude_user: String,
     pub exclude_lowest_price_gift: bool,
     pub device_id: String,
@@ -57,6 +60,16 @@ impl From<onecomme::notification::SoundConfig> for SoundConfig {
                 enabled: value.first_time_comment_sound_enabled, 
                 file: value.first_time_comment_sound_file, 
                 volume: value.first_time_comment_sound_volume 
+            },
+            notify_sound: SoundVariantConfig { 
+                enabled: value.notify_sound_enabled, 
+                file: value.notify_sound_file, 
+                volume: value.notify_sound_volume,
+            },
+            disconnect_sound: SoundVariantConfig { 
+                enabled: value.disconnect_sound_enabled, 
+                file: value.disconnect_sound_file, 
+                volume: value.disconnect_sound_volume,
             },
             exclude_user: value.exclude_user,
             exclude_lowest_price_gift: value.exclude_lowest_price_gift,

@@ -72,7 +72,7 @@ function selectDay(iso: string) {
                         </HStack>
                         <div class="grid grid-cols-7 gap-2">
                             <div class="grid grid-cols-subgrid col-span-7 bg-accent-subtle-bg-2 px-2">
-                                <VStack alignment="center" class="text-xs text-accent-700 py-1" v-for="weekday in weekdays">
+                                <VStack alignment="center" class="text-xs text-accent-700 dark:text-accent-200 py-1" v-for="weekday in weekdays">
                                     {{ $t(weekday) }}
                                 </VStack>
                             </div>
@@ -83,7 +83,10 @@ function selectDay(iso: string) {
                                     <button 
                                         :disabled="day.outside" 
                                         class="flex flex-col items-center justify-center rounded-full size-8 text-xs enabled:cursor-pointer disabled:opacity-30 enabled:hover:scale-[1.05] transition"
-                                        :class="[...(day.selected ? ['bg-accent-600', 'text-white'] : day.today ? ['bg-accent-500', 'bg-accent-alpha-40', 'text-accent-600'] : ['bg-accent-subtle-bg-1', 'text-accent-600'])]"
+                                        :class="[
+                                            ...(day.selected ? ['bg-accent-600', 'dark:bg-accent-100', 'text-white', 'dark:text-accent-500'] :
+                                                day.today ? ['bg-accent-500', 'bg-accent-alpha-40', 'text-accent-600', 'dark:text-accent-200'] : ['bg-accent-subtle-bg-2', 'text-accent-600', 'dark:text-accent-200'])
+                                        ]"
                                         @click="selectDay(day.iso)">
                                         {{ day.day }}
                                     </button>

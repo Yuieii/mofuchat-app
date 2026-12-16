@@ -17,11 +17,7 @@ export const Log = {
         });
     },
 
-    createLogger(name: string): LoggerInterface {
-        if (location.hostname.endsWith("yuieii.com")) {
-            return this.createDummy();
-        }
-
+    createLogger(name: string): LoggerInterface { 
         const format = `%c[%c${name}%c]`;
         const prepend = [
             `background: ${secondaryBackground}; color: transparent;`,

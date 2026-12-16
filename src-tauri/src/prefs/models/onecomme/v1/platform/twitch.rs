@@ -16,6 +16,7 @@ pub struct TwitchConfig {
     pub show_auto_moderated_item: bool,
     pub output_auto_moderated_comment: bool,
     pub speech_auto_moderated_comment: bool,
+    pub reject_channel_point_speech: bool,
 }
 
 impl Default for TwitchConfig {
@@ -32,6 +33,7 @@ impl Default for TwitchConfig {
             show_auto_moderated_item: false,
             output_auto_moderated_comment: false,
             speech_auto_moderated_comment: false,
+            reject_channel_point_speech: false,
         }
     }
 }

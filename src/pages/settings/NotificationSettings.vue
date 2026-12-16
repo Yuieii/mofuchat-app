@@ -46,6 +46,7 @@ const mainSoundVolume = makeConfigRef({
     defaultValue() {
         return 0.5;
     },
+    debounce: true,
 });
 
 async function mainClearFile() {

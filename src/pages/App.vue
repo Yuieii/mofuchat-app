@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { useConfig } from "@/stores/config.ts";
 import "@/assets/scss/style.scss";
-import { useWindowStyling } from "@/composables";
 import ContainerFrame from "@/components/ContainerFrame.vue";
 import ErrorPage from "./ErrorPage.vue";
 
-const { loaded } = useConfig();
+useConfig();
 </script>
 
 <template>

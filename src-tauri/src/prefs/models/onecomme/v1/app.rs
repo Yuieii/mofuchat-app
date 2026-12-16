@@ -4,17 +4,27 @@ use serde::{Deserialize, Serialize};
 #[serde(default, rename_all = "camelCase")]
 pub struct AppConfig {
     pub lang: Language,
+    pub logs: bool,
+    pub write_logs: bool,
     pub test_comments: String,
+}
+
+impl AppConfig {
+    pub fn default_test_comments() -> String {
+        concat!(
+            "88888\nすごい\nいいね\n初見です\nこんにちはー！\ngg\nnf\n頑張れ！！\nナイスー！\nないすー\nおめでとう!!!\n",
+            "かっこいい！\nお疲れ様でした\nうんうん\nそうだよねー\nわかるわー\nノノノノ\nすごい！！！\nwwwwwwww\nww\n草w"
+        ).into()
+    }
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             lang: Default::default(),
-            test_comments: concat!(
-                "88888\nすごい\nいいね\n初見です\nこんにちはー！\ngg\nnf\n頑張れ！！\nナイスー！\nないすー\nおめでとう!!!\n",
-                "かっこいい！\nお疲れ様でした\nうんうん\nそうだよねー\nわかるわー\nノノノノ\nすごい！！！\nwwwwwwww\nww\n草w"
-            ).into()
+            logs: true,
+            write_logs: false,
+            test_comments: Self::default_test_comments(),
         }
     }
 }

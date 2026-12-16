@@ -13,6 +13,7 @@ import Image from '../ui/widgets/Image.vue';
 import MofuChatBrand from '../ui/MofuChatBrand.vue';
 import Switch from '../ui/widgets/Switch.vue';
 import CollapsedPanel from '../ui/CollapsedPanel.vue';
+import SpoilerRenderer from './SpoilerRenderer.vue';
 
 const { root } = defineProps<{
     root: Root | RootContent
@@ -287,7 +288,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
 
         case "spoiler": {
             return [
-                // h(SpoilerRenderer, { node })
+                h(SpoilerRenderer, { node })
             ]
         }
 

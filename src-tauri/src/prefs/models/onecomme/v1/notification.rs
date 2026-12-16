@@ -18,6 +18,12 @@ pub struct SoundConfig {
     pub first_time_comment_sound_file: String,
     pub first_time_comment_sound_volume: f32,
     pub device_id: String,
+    pub notify_sound_enabled: bool,
+    pub notify_sound_file: String,
+    pub notify_sound_volume: f32,
+    pub disconnect_sound_enabled: bool,
+    pub disconnect_sound_file: String,
+    pub disconnect_sound_volume: f32,
 }
 
 impl Default for SoundConfig {
@@ -38,6 +44,12 @@ impl Default for SoundConfig {
             first_time_comment_sound_file: Default::default(),
             first_time_comment_sound_volume: 0.5,
             device_id: Default::default(),
+            notify_sound_enabled: Default::default(),
+            notify_sound_file: Default::default(),
+            notify_sound_volume: 0.5,
+            disconnect_sound_enabled: Default::default(),
+            disconnect_sound_file: Default::default(),
+            disconnect_sound_volume: 0.5,
         }
     }
 }

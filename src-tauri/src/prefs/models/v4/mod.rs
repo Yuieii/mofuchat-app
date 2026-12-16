@@ -11,6 +11,8 @@ pub mod notification;
 
 use notification::NotificationConfig;
 
+pub use super::onecomme::IntegrationConfig;
+
 #[allow(unused_imports)]
 pub use super::v3::{
     AccentProfile, AppTheme, Language, PlatformConfig, RgbColor, Service, SpeechConfig,
@@ -25,6 +27,7 @@ pub struct Config {
     pub platform: PlatformConfig,
     pub ui: UiConfig,
     pub notification: NotificationConfig,
+    pub integration: IntegrationConfig,
 }
 
 impl Config {
@@ -34,6 +37,7 @@ impl Config {
         self.ui.replace(other.ui, app);
         self.platform.replace(other.platform, app);
         self.notification.replace(other.notification, app);
+        self.integration.replace(other.integration, app);
     }
 }
 
@@ -54,6 +58,7 @@ impl From<onecomme::ConfigFile> for ConfigFile {
                 platform: value.config.platform.into(),
                 ui: value.config.ui.into(),
                 notification: value.config.notification.into(),
+                integration: value.config.integration,
             },
             services: value.services,
             ..Default::default()

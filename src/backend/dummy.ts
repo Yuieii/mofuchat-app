@@ -1,4 +1,4 @@
-import { Log } from "@/log";
+import { Log } from "@/logging/frontend";
 import { BackendType, IBackendImpl, ICommands, IPlatformInformation, IWindow } from "./common";
 import buildInfo from "@/build.json";
 import { Utils } from "@/utils";

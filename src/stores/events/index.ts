@@ -9,6 +9,7 @@ export * from "@/stores/events/typings.ts";
 import { resolveResource } from "@tauri-apps/api/path";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { audioContext, startAudioKeepAlive } from "@/audio";
+import { Log } from "@/logging";
 
 type MofuKeyedEvent = MofuEvent & { key: string };
 
@@ -192,13 +193,12 @@ async function getNotifySound(path: string) {
     return await audioContext.decodeAudioData(buffer);
 }
 
-(async () => { 
+(async () => {
     await Utils.delay(100);
     
     watch(() => ConfigStore.data, c => { 
         if (!c) return;
         mainGain.gain.value = c.config.config.notification.sound.mainSound.volume;
-        console.log("Gain: ", mainGain.gain.value);
     }, {
         immediate: true
     });
@@ -209,42 +209,58 @@ async function notifyComment(comment: MofuComment) {
     const config = ConfigStore.config(c => c.config.notification);
     if (!config) return;
 
-    const volume = ConfigStore.config(c => c.config.notification.sound.mainSound.volume) ?? 0.5;
-    mainGain.gain.value = Math.pow(volume, 2);
+    (async () => {
+        if (!config.sound.mainSound.enabled) return;
 
-    if (config.sound.mainSound.enabled) {
+        const volume = ConfigStore.config(c => c.config.notification.sound.mainSound.volume) ?? 0.5;
+        mainGain.gain.value = Math.pow(volume, 2);
+
+        for (const excludedUser of config.sound.excludeUser.split("\n")) {
+            const id = excludedUser.replaceAll(":", "");
+            if (comment.data.userId === id) {
+                return;
+            }
+        }
+        
         const buffer = await getNotifySound(config.sound.mainSound.file);
         playOneShot(buffer, mainGain, () => { });
-    }
+    })();
 
-    if (false) {
-        const plainText = comment.data.renderers.map(r => { 
+    (async () => { 
+        if (!config.notify.enabled) return;
+
+        for (const excludedUser of config.sound.excludeUser.split("\n")) {
+            const id = excludedUser.replaceAll(":", "");
+            if (comment.data.userId === id) {
+                return;
+            }
+        }
+
+        const additionalPlainText = comment.data.notificationRenderers.map(r => { 
             switch (r.type) {
-                case "text":
-                    return r.content;
-                case "emote":
-                    return r.name;
-                case "mention":
-                    return "@" + r.content;
-                case "url":
-                    return r.content;
-                case "twitchCheermote":
-                    return `${r.type}${r.bits}`;
+                case "redeemable":
+                    return `兌換了：${r.title}\n`;
+                case "watchStreak":
+                    return `達成 ${r.amount} 次連續觀看！\n`;
+                case "paidSubscription":
+                    return typeof r.tier === "string" ? `${r.tier} 訂閱！\n` : `層級 ${r.tier} 訂閱！\n`;
+                case "communitySubGift":
+                    return `送出了 ${r.amount} 份贈訂！\n`;
                 default:
                     return "";
             }
-        }).join("");
+        });
 
-        const iconPath = "file:///" + (await resolveResource("icons/monochrome.png"))
-            .replace(/\\/g, "/");
+        const plainText = Utils.commentToPlainText(comment);
+        const iconPath = await resolveResource("icons/monochrome.png");
         
         console.log(iconPath);
         await sendNotification({
             title: comment.data.displayName,
-            body: plainText,
+            body: (additionalPlainText + plainText).trim(),
             icon: iconPath
         });
-    }
+    })();
 }
 
 function speechComment(comment: MofuComment) {

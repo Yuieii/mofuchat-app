@@ -15,7 +15,7 @@ import { Preferences, Service } from "@/stores/config";
 import { MofuComment } from "@/stores/events";
 import { Unsafe } from "@/unsafe";
 import { LogEntry, LogLevel } from "@/plugins/logging";
-import { Log } from "@/log";
+import { Log } from "@/logging/frontend";
 
 const Commands: ICommands = {
     createService() {
@@ -182,7 +182,43 @@ export const TauriBackend: IBackendImpl = {
     },
 
     get logger(): ILogger {
-        return logging;
+        return {
+            trace(target, message) {
+                invoke("plugin:log|log", {
+                    level: 1,
+                    message,
+                    location: target
+                });
+            },
+            debug(target, message) {
+                invoke("plugin:log|log", {
+                    level: 2,
+                    message,
+                    location: target
+                });
+            },
+            info(target, message) {
+                invoke("plugin:log|log", {
+                    level: 3,
+                    message,
+                    location: target
+                });
+            },
+            warn(target, message) {
+                invoke("plugin:log|log", {
+                    level: 4,
+                    message,
+                    location: target
+                });
+            },
+            error(target, message) {
+                invoke("plugin:log|log", {
+                    level: 5,
+                    message,
+                    location: target
+                });
+            },
+        };
     },
 
     async openUrl(url: string): Promise<void> {

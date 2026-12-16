@@ -299,6 +299,7 @@
         },
         "comments": {
             "copyComment": "複製留言",
+            "copyCommentJson": "複製留言 JSON",
             "block": "封鎖",
             "replySourceUnavailable": "無法取得原訊息",
 

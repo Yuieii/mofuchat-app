@@ -5,6 +5,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import remarkDiscord from "./remark/remarkDiscord";
 import { remarkCallout } from "./remark/remarkCallout";
+import { MofuComment } from "./stores/events";
 
 export const Utils = {
     /**
@@ -152,4 +153,25 @@ export const Utils = {
             .use(remarkCallout)
             .parse(md);
     },
+
+    commentToPlainText(comment: MofuComment): string {
+        const plainText = comment.data.renderers.map(r => { 
+            switch (r.type) {
+                case "text":
+                    return r.content;
+                case "emote":
+                    return r.name;
+                case "mention":
+                    return "@" + r.content;
+                case "url":
+                    return r.content;
+                case "twitchCheermote":
+                    return `${r.type}${r.bits}`;
+                default:
+                    return "";
+            }
+        }).join("");
+
+        return plainText;
+    }
 };

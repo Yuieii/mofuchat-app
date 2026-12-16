@@ -1,6 +1,5 @@
 <script setup lang="tsx">
 import { Backend } from '@/backend';
-import ContainerFrame from '@/components/ContainerFrame.vue';
 import ChangelogRenderer from '@/components/markdown/ChangelogRenderer.vue';
 import TitleBar from '@/components/TitleBar.vue';
 import CollapsedPanel from '@/components/ui/CollapsedPanel.vue';
@@ -8,7 +7,7 @@ import VStack from '@/components/ui/view/VStack.vue';
 import { PRODUCT_NAME } from '@/constants';
 import { Utils } from '@/utils';
 import { Root } from 'mdast';
-import { defineComponent, h, onMounted, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const i18n = useI18n();

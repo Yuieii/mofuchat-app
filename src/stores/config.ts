@@ -1,9 +1,10 @@
 import { onMounted, onUnmounted, reactive, watch } from "vue";
-import { Log } from "@/log";
+import { Log } from "@/logging";
 import { useI18n } from "vue-i18n";
 import { fromBackendToJs } from "@/i18n";
 import { Backend, Commands } from "@/backend";
 import { Utils } from "@/utils";
+import { useToasts } from "@/toast";
 
 export interface RGBColor {
     /** The red component ranged from 0 to 255. */
@@ -48,6 +49,9 @@ export interface SpeechConfig extends SpeechDictionary {
 
 export interface AppConfig { 
     lang: string;
+    logs: boolean;
+    developerMode: boolean;
+    testComments: string;
 }
 
 export type MofuWindowStyles = "normal" | "mica" | "acrylic" | "vibrancy" | "glass";
@@ -86,6 +90,7 @@ export interface NotificationSoundVariantConfig {
 
 export interface NotificationSoundConfig {
     mainSound: NotificationSoundVariantConfig;
+    excludeUser: string;
 }
 
 export interface NotificationNotifyConfig {
@@ -233,7 +238,6 @@ export const ConfigStore = reactive({
     },
 
     async loadConfig() {
-        logger.log("Loading config...");
         this.isLoading = true;
 
         try {
@@ -254,8 +258,6 @@ export const ConfigStore = reactive({
 
     async saveConfig() {
         if (this.data === null) return;
-        logger.warn("Saving config...");
-        logger.log(this.data);
         await Commands.setPreferences(this.data);
     },
 });
