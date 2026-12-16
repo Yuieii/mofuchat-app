@@ -115,6 +115,15 @@ function loadChangelogs() {
 
             li {
                 position: relative;
+
+                // Ugly hack due to limitations of WebKit (Safari).
+                // Since we know outer container here would be `user-select: text`,
+                // we can disable `user-select` and then restore that for children
+                user-select: none;
+
+                & > * {
+                    user-select: text;
+                }
             }
         }
 
