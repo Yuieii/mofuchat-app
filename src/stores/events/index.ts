@@ -8,6 +8,7 @@ export * from "@/stores/events/typings.ts";
 
 import { resolveResource } from "@tauri-apps/api/path";
 import { sendNotification } from "@tauri-apps/plugin-notification";
+import { audioContext, startAudioKeepAlive } from "@/audio";
 
 type MofuKeyedEvent = MofuEvent & { key: string };
 
@@ -136,7 +137,6 @@ function transformRendererToSpeech(r: MofuCommentRenderer) {
 const playingNodes: AudioBufferSourceNode[] = [];
 let mainAudioBuffer: AudioBuffer | null = null;
 let mainAudioData: ArrayBuffer | undefined = undefined;
-const audioContext = new AudioContext();
 
 const masterGain = audioContext.createGain();
 masterGain.connect(audioContext.destination);
@@ -152,12 +152,15 @@ compressor.connect(masterGain);
 const mainGain = audioContext.createGain();
 mainGain.connect(compressor);
 
+(async () => {
+    await Utils.delay(1000);
+    if (Backend.os.platform === "macos") {
+        startAudioKeepAlive();
+    }
+})();
+
 function playOneShot(buffer: AudioBuffer | null, gain: GainNode, onStart: () => void) {
     if (!buffer) return;
-
-    if (audioContext.state === "suspended") {
-        audioContext.resume();
-    }
 
     playingNodes
         .filter(n => n.buffer === buffer)
