@@ -46,12 +46,6 @@ impl UiConfig {
         let window_style = &self.window_style;
         log::trace!("Applying window style: {window_style:?}, dark mode: {dark_mode:?}");
 
-        app.set_theme(if dark_mode {
-            Some(Theme::Dark)
-        } else {
-            Some(Theme::Light)
-        });
-
         match window_style {
             #[cfg(target_os = "windows")]
             VisualStyle::Mica => {
@@ -138,6 +132,12 @@ impl UiConfig {
     pub fn replace(&mut self, other: Self, app: &AppHandle) {
         let original = mem::replace(self, other);
         self.clear_window_style(original.window_style.clone(), app);
+
+        app.set_theme(if self.dark_mode {
+            Some(Theme::Dark)
+        } else {
+            Some(Theme::Light)
+        });
 
         #[cfg(not(target_os = "windows"))]
         let visual_dirty = self.window_style != original.window_style;
