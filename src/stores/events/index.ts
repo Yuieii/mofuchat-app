@@ -155,6 +155,10 @@ mainGain.connect(compressor);
 function playOneShot(buffer: AudioBuffer | null, gain: GainNode, onStart: () => void) {
     if (!buffer) return;
 
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+
     playingNodes
         .filter(n => n.buffer === buffer)
         .forEach(n => n.stop());
@@ -175,7 +179,7 @@ function playOneShot(buffer: AudioBuffer | null, gain: GainNode, onStart: () => 
 async function getNotifySound(path: string) {
     const buffer = await (async () => {
         if (!path || path.trim().length === 0) {
-            const response = await fetch("/assets/sounds/beep.ogg");
+            const response = await fetch("/assets/sounds/beep.wav");
             return await response.arrayBuffer();
         } else {
             return await Backend.readFile(path);

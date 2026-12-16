@@ -116,7 +116,7 @@ function now() {
 watch(() => mainSoundFile.value, async path => { 
     const buffer = await (async () => {
         if (!path || path.trim().length === 0) {
-            const response = await fetch("/assets/sounds/beep.ogg");
+            const response = await fetch("/assets/sounds/beep.wav");
             return await response.arrayBuffer();
         } else {
             return await Backend.readFile(path);
