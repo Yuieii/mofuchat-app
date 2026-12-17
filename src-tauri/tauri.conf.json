@@ -15,6 +15,7 @@
       {
         "fullscreen": false,
         "resizable": true,
+        "visible": false,
         "title": "MofuChat",
         "width": 1280,
         "minWidth": 640,

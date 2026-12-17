@@ -107,6 +107,10 @@ const Commands: ICommands = {
     copyCommentsDatabase(): Promise<void> {
         return invoke<void>("copy_comments_database");
     },
+
+    selfWindowAppear() {
+        return invoke<void>("self_window_appear");
+    }
 };
 
 const eventHandlers = new Map<string, { callback: Function, unlisten: Promise<UnlistenFn> }[]>();

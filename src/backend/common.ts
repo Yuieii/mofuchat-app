@@ -52,6 +52,8 @@ export interface ICommands {
 
     copyTemplates(): Promise<void>;
     copyCommentsDatabase(): Promise<void>;
+
+    selfWindowAppear(): Promise<void>;
 }
 
 export interface IWindow {

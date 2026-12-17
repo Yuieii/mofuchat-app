@@ -34,11 +34,11 @@ async fn open_window(
     label: &str,
     url: tauri::WebviewUrl,
     setup: impl for<'a> FnOnce(WindowBuilder<'a>) -> WindowBuilder<'a>,
-) -> TauriResult<()> {
+) -> TauriResult<WebviewWindow> {
     if let Some(window) = app.get_webview_window(label) {
         window.show()?;
         window.set_focus()?;
-        return Ok(());
+        return Ok(window);
     }
 
     let window = tauri::WebviewWindowBuilder::new(&app, label, url)
@@ -66,9 +66,9 @@ async fn open_window(
 
     let window = window.build()?;
     apply_window_effects(&app, &window, dark_mode).tauri()?;
-    window.show()?;
+    // window.show()?;
 
-    Ok(())
+    Ok(window)
 }
 
 #[tauri::command]
@@ -90,7 +90,8 @@ async fn open_logs_window(app: AppHandle) -> TauriResult<()> {
                 .minimizable(false)
         },
     )
-    .await
+    .await?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -101,7 +102,8 @@ async fn open_settings_window(app: AppHandle) -> TauriResult<()> {
         tauri::WebviewUrl::App("/settings".into()),
         |window| window.maximizable(false).minimizable(false),
     )
-    .await
+    .await?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -112,7 +114,8 @@ async fn open_changelogs_window(app: AppHandle) -> TauriResult<()> {
         tauri::WebviewUrl::App("/changelogs".into()),
         |window| window.maximizable(false).minimizable(false),
     )
-    .await
+    .await?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -123,7 +126,21 @@ async fn open_comments_log_search_window(app: AppHandle) -> TauriResult<()> {
         tauri::WebviewUrl::App("/comments/search".into()),
         |window| window.maximizable(false).minimizable(false),
     )
-    .await
+    .await?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn self_window_appear(window: WebviewWindow) -> TauriResult<()> {
+    window.show()?;
+
+    if window.label() == "main" {
+        if let Some(splash) = window.app_handle().get_webview_window("splash") {
+            let _ = splash.close();
+        }
+    }
+    
+    Ok(())
 }
 
 #[tauri::command]
@@ -173,6 +190,25 @@ fn apply_window_effects(
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
     log::info!("{} v{}", APP_NAME, APP_VERSION);
+
+    state::setup(app)?;
+
+    // Show splash first
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = open_window(
+            handle,
+            "splash",
+            tauri::WebviewUrl::App("/splash.html".into()),
+            |window| {
+                window.resizable(false)
+                    .inner_size(500.0, 200.0)
+                    .min_inner_size(500.0, 200.0)
+                    .center()
+            },
+        )
+        .await;
+    });
 
     let monochrome = Image::from_bytes(include_bytes!("../icons/monochrome.png")).unwrap();
 
@@ -225,8 +261,6 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
         _ => {}
     });
 
-    state::setup(app)?;
-
     // Create a custom titlebar for main window
     // On Windows this will hide decoration and render custom window controls
     // On macOS it expects a hiddenTitle: true and titleBarStyle: overlay
@@ -274,6 +308,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
         }
     });
 
+    log::debug!("App setup complete");
     Ok(())
 }
 
@@ -394,6 +429,7 @@ pub fn run() {
             get_onecomme_port,
             get_version,
             shutdown,
+            self_window_appear,
             prefs::commands::get_prefs,
             prefs::commands::set_prefs,
             prefs::commands::overwrite_from_onecomme,

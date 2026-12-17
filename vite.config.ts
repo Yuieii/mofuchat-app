@@ -93,6 +93,11 @@ export default defineConfig(() => ({
     // electron(electronOptions)
   ],
 
+  input: {
+    main: "/index.html",
+    splash: "/splash.html",
+  },
+
   define: {
     "process.env": {},
   },

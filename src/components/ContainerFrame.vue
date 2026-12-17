@@ -2,12 +2,13 @@
 import { useAccentStyle, useWindowStyling } from '@/composables';
 import VStack from './ui/view/VStack.vue';
 import { useConfig } from '@/stores/config.ts';
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import ZStack from './ui/view/ZStack.vue';
 import { useToasts } from '@/toast.ts';
 import HStack from './ui/view/HStack.vue';
 import { FontAwesome } from './ui/icons/index.ts';
 import Spacer from './ui/view/Spacer.vue';
+import { Commands } from '@/backend/index.ts';
 
 useConfig();
 
@@ -37,6 +38,10 @@ watch(() => accentStyle.value, () => {
     }
 }, {
     immediate: true
+});
+
+onMounted(() => {
+    Commands.selfWindowAppear();
 });
 </script>
 

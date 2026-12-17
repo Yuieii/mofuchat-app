@@ -168,7 +168,7 @@ export async function startImportFromOneComme() {
 }
 
 export const ConfigStore = reactive({
-    data: <Preferences | null>null,
+    data: <Preferences | null>{ config: {}, speechDict: {} },
     isLoading: false,
 
     generic<T, C>(container: () => C | undefined, visitor: (container: C) => T) {

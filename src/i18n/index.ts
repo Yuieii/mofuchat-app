@@ -6,6 +6,7 @@ import ja from "@/i18n/messages/ja.json";
 import zh_Hant from "@/i18n/messages/zh-Hant.json";
 import { createI18n } from "vue-i18n";
 import { ConfigStore } from "@/stores/config.ts";
+import { makeConfigRef } from "@/composables/config";
 
 export const messages =  {
     "en-US": en,
@@ -43,10 +44,19 @@ export type EventTypes = {
 
 export const eventBus = new EventBus<EventTypes>();
 
+const appLang = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.app.lang;
+    },
+    defaultValue() {
+        return "en";
+    },
+})
+
 export function useAppI18n() {
     const i18n = createI18n({
         legacy: false,
-        locale: fromBackendToJs(ConfigStore.config(c => c.config.app.lang)!),
+        locale: fromBackendToJs(appLang.value),
         fallbackLocale: "zh-Hant",
         messages,
         numberFormats: {

@@ -3,6 +3,7 @@
   "identifier": "default",
   "description": "Capability for the main window",
   "windows": [
+    "splash",
     "main",
     "settings",
     "logs",

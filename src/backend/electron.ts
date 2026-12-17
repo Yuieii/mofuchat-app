@@ -69,6 +69,10 @@ const Commands: ICommands = {
     copyCommentsDatabase(): Promise<void> {
         return Promise.reject();
     },
+
+    selfWindowAppear() {
+        return Promise.resolve();
+    },
 };
 
 const eventHandlerMap = new Map<Function, (event: Electron.IpcRendererEvent, payload: any) => void>();
