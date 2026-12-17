@@ -51,7 +51,9 @@ async fn open_window(
         .transparent(true);
 
     #[cfg(target_os = "windows")]
-    let window = window.scroll_bar_style(tauri::webview::ScrollBarStyle::FluentOverlay);
+    let window = window
+        .no_redirection_bitmap(true)
+        .scroll_bar_style(tauri::webview::ScrollBarStyle::FluentOverlay);
 
     #[cfg(target_os = "macos")]
     let window = window
