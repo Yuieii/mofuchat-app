@@ -196,7 +196,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
     // Show splash first
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
-        let _ = open_window(
+        let window = open_window(
             handle,
             "splash",
             tauri::WebviewUrl::App("/splash.html".into()),
@@ -204,13 +204,15 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
                 let window = window.resizable(false)
                     .inner_size(500.0, 200.0)
                     .min_inner_size(500.0, 200.0)
-                    .decorations(false)
                     .center();
 
                 window
             },
         )
-        .await;
+        .await
+        .unwrap();
+
+        let _ = window.set_decorations(false);
     });
 
     let monochrome = Image::from_bytes(include_bytes!("../icons/monochrome.png")).unwrap();
