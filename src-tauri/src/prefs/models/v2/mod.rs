@@ -46,6 +46,12 @@ impl UiConfig {
         let window_style = &self.window_style;
         log::trace!("Applying window style: {window_style:?}, dark mode: {dark_mode:?}");
 
+        app.set_theme(if dark_mode {
+            Some(Theme::Dark)
+        } else {
+            Some(Theme::Light)
+        });
+
         match window_style {
             #[cfg(target_os = "windows")]
             VisualStyle::Mica => {
