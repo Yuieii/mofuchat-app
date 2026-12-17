@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import "@/assets/scss/style.scss";
 import { Commands } from "@/backend";
+
+Commands.selfWindowAppear();
+
 import { FontAwesome } from "@/components/ui/icons";
 import MofuChatBrand from "@/components/ui/MofuChatBrand.vue";
 import HStack from "@/components/ui/view/HStack.vue";
@@ -23,8 +26,6 @@ const accentStyle = computed(() => {
         "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
     }
 });
-
-Commands.selfWindowAppear();
 
 onMounted(async () => {
     await ConfigStore.loadConfig();
@@ -52,11 +53,10 @@ onMounted(async () => {
             <HStack alignment="center" class="animate-pulse">
                 <MofuChatBrand class="fill-white text-white text-[2.4em] opacity-60" />
             </HStack>
-            <VStack alignment="center" class="h-45">
+            <VStack alignment="center" class="h-40">
                 <HStack grow alignment="bottom">
                     <HStack alignment="center" :spacing="2">
                         <FontAwesome.CircleNotch class="size-5 fill-accent-400 animate-spin" />
-                        <span class="text-accent-400 text-sm">載入中</span>
                     </HStack>
                 </HStack>
             </VStack>

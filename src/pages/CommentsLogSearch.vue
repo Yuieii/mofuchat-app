@@ -14,7 +14,7 @@ import DatePicker from '@/components/ui/widgets/DatePicker.vue';
 import { MofuComment, MofuEvent } from '@/stores/events';
 import { useToasts } from '@/toast';
 import { Utils } from '@/utils';
-import { computed, reactive, ref, shallowRef, toRaw, watch } from 'vue';
+import { computed, onMounted, reactive, ref, shallowRef, toRaw, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { notifyPill } = useToasts();
@@ -151,6 +151,10 @@ async function startQuery() {
         });
     }
 }
+
+onMounted(async () => {
+    Commands.selfWindowAppear();
+});
 </script>
 
 <template>

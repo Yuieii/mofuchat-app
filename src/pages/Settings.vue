@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useConfig } from "@/stores/config.ts";
-import { Backend } from "@/backend";
+import { Backend, Commands } from "@/backend";
 
-import { computed, ref, TransitionGroup, watch } from "vue";
+import { computed, nextTick, onMounted, ref, TransitionGroup, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import TitleBar from "@/components/TitleBar.vue";
@@ -24,6 +24,7 @@ import CommentsSettings from "./settings/CommentsSettings.vue";
 import APISettings from "./settings/APISettings.vue";
 import { useDevMode } from "@/composables/config.ts";
 import DevModeBadge from "@/components/ui/widgets/DevModeBadge.vue";
+import { Utils } from "@/utils.ts";
 
 const i18n = useI18n();
 
@@ -82,12 +83,17 @@ const tabKey = ref(tabs.value[0].translationKey);
 
 const maxWSize = "max-w-[1280px]";
 
-useConfig();
+const { loaded } = useConfig();
 
 watch(() => i18n.locale.value, () => { 
     Backend.window.setTitle(i18n.t("general.settings"));
 }, {
     immediate: true
+});
+
+onMounted(async () => {
+    await loaded;
+    Commands.selfWindowAppear();
 });
 </script>
 

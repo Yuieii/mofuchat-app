@@ -139,7 +139,7 @@ async fn self_window_appear(window: WebviewWindow) -> TauriResult<()> {
             let _ = splash.close();
         }
     }
-    
+
     Ok(())
 }
 
@@ -201,10 +201,13 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error + 'static>> {
             "splash",
             tauri::WebviewUrl::App("/splash.html".into()),
             |window| {
-                window.resizable(false)
+                let window = window.resizable(false)
                     .inner_size(500.0, 200.0)
                     .min_inner_size(500.0, 200.0)
-                    .center()
+                    .decorations(false)
+                    .center();
+
+                window
             },
         )
         .await;

@@ -65,12 +65,16 @@ watch(() => i18n.locale.value, () => {
 });
 
 onMounted(async () => {
-    const threshold = 1000;
-    const remoteEntries = await Commands.readLogs();
-    if (remoteEntries.length > threshold) {
-        remoteEntries.splice(0, remoteEntries.length - threshold);
+    try {
+        const threshold = 1000;
+        const remoteEntries = await Commands.readLogs();
+        if (remoteEntries.length > threshold) {
+            remoteEntries.splice(0, remoteEntries.length - threshold);
+        }
+        entries.value.splice(0, 0, ...remoteEntries);
+    } finally {
+        Commands.selfWindowAppear();
     }
-    entries.value.splice(0, 0, ...remoteEntries);
 });
 </script>
 

@@ -34,6 +34,7 @@ import ContainerFrame from "@/components/ContainerFrame.vue";
 import App from "./App.vue";
 import Callout from "@/components/ui/widgets/Callout.vue";
 import CommonInputContainer from "@/components/ui/widgets/CommonInputContainer.vue";
+import { Utils } from "@/utils.ts";
 
 useMofuServiceEvents();
 
@@ -257,29 +258,33 @@ let checkUpdateInterval: number | undefined = undefined;
 // }
 
 onMounted(async () => {
-    backendVersion.value = "v" + await Commands.getVersion();
+    try {
+        backendVersion.value = "v" + await Commands.getVersion();
 
-    const landing = ConfigStore.config(c => c.config.ui.shownLanding) ?? false;
-    if (!landing) {
-        landingDialogOpen.value = true;
+        const landing = ConfigStore.config(c => c.config.ui.shownLanding) ?? false;
+        if (!landing) {
+            landingDialogOpen.value = true;
+        }
+
+        const port = (await Commands.getOneCommePort()) ?? 0;
+        serverPort.value = port;
+
+        if (port !== 0 && port !== 11180) {
+            portErrorDialogOpen.value = true;
+        }
+
+        await runCheckUpdate();
+
+        clearInterval(checkUpdateInterval);
+        // @ts-ignore
+        checkUpdateInterval ??= (() => {
+            return setInterval(async () => {
+                runCheckUpdate();
+            }, 60000);
+        })();
+    } finally {
+        await Commands.selfWindowAppear();
     }
-
-    const port = (await Commands.getOneCommePort()) ?? 0;
-    serverPort.value = port;
-
-    if (port !== 0 && port !== 11180) {
-        portErrorDialogOpen.value = true;
-    }
-
-    runCheckUpdate();
-        
-    clearInterval(checkUpdateInterval);
-    // @ts-ignore
-    checkUpdateInterval ??= (() => {
-        return setInterval(async () => {
-            runCheckUpdate();
-        }, 60000);
-    })();
 });
 </script>
 
