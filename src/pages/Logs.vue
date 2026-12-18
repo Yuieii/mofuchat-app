@@ -83,7 +83,7 @@ onMounted(async () => {
     <TitleBar :title="$t('menu.main.others.debugLogs')"/>
 
     <VStack tag="main" alignment="leading" class="@container-[inline-size] w-full shrink! items-stretch basis-full min-h-0 min-w-0 mx-auto text-sm">
-        <HStack alignment="center" class="p-3 bg-accent-300 bg-accent-alpha-10 border-b-1 border-accent-600 borer-accent-alpha-30 text-accent-600 fill-accent-600 dark:text-accent-400 dark:fill-accent-400 shadow-accent-500 shadow-accent-alpha-50 shadow-[0_0_1em]">
+        <HStack alignment="center" class="p-3 bg-subtle-bg-2 border-b-1 border-subtle-border-1 shadow-subtle-shadow-1 shadow-[0_0_1em]">
             <CommonInputContainer class="grow!">
                 <HStack alignment="center">
                     <FontAwesome.MagnifyingGlass class="m-2 h-4" />

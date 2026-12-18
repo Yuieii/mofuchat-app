@@ -288,7 +288,7 @@ function getProcessedComment(comment: MofuComment) {
                                         <VStack :spacing="2" class="wrap-break-word">
                                             <p>{{ $t("dialogs.commentRemove.description") }}</p>
 
-                                            <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0 bg-subtle-bg-3 rounded-md">
+                                            <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0 bg-subtle-bg-2 rounded-md">
                                                 <div class="shrink-0 py-1">
                                                     <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
                                                 </div>
@@ -329,7 +329,7 @@ function getProcessedComment(comment: MofuComment) {
 
                         <!-- MARK: - Floating menu -->
                         <div class="absolute -top-1 -right-1 flex flex-col align-end group">
-                            <div class="bg-subtle-bg-2 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row overflow-clip group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
+                            <div class="bg-subtle-bg-2 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-subtle-border-2 text-[11px] text-right flex flex-row overflow-clip group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
                                 <span class="px-1.5 shrink-0 opacity-50">{{ serviceName }}</span>
                                 <span class="px-1.5 shrink-0 opacity-50">{{ getDateString(comment.data.timestamp) }}&nbsp; {{ getTimeString(comment.data.timestamp) }}</span>
                             </div>

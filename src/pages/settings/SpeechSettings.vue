@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SpeechDictionaryList from '@/components/SpeechDictionaryList.vue';
 import { AppSelect } from '@/components/ui/select';
+import SettingsControl from '@/components/ui/settings/SettingsControl.vue';
 import SettingsGroup from '@/components/ui/settings/SettingsGroup.vue';
 import SettingsItem from '@/components/ui/settings/SettingsItem.vue';
 import VStack from '@/components/ui/view/VStack.vue';
@@ -164,21 +165,23 @@ speechSynthesis.addEventListener("voiceschanged", _ => {
 <template>
     <SettingsGroup>
         <SettingsItem :label="$t('settings.speech.voice')">
-            <AppSelect.Root v-model="speechVoice" :mandatory="true" :multiple="false">
-                <AppSelect.Activator class="mr-5 min-w-0">
-                    <AppSelect.Value v-slot="{ selectedValue }">
-                        {{ `(${(selectedValue as SpeechSynthesisVoice)?.lang}) ${(selectedValue as SpeechSynthesisVoice)?.name}` }}
-                    </AppSelect.Value>
-                    <AppSelect.Placeholder />
-                    <AppSelect.Cue />
-                </AppSelect.Activator>
+            <SettingsControl>
+                <AppSelect.Root v-model="speechVoice" :mandatory="true" :multiple="false">
+                    <AppSelect.Activator>
+                        <AppSelect.Value v-slot="{ selectedValue }">
+                            {{ `(${(selectedValue as SpeechSynthesisVoice)?.lang}) ${(selectedValue as SpeechSynthesisVoice)?.name}` }}
+                        </AppSelect.Value>
+                        <AppSelect.Placeholder />
+                        <AppSelect.Cue />
+                    </AppSelect.Activator>
 
-                <AppSelect.Content>
-                    <AppSelect.Item v-for="voice in voices" :key="voice.voiceURI" :value="voice">
-                        {{ `(${voice.lang}) ${voice.name}` }}
-                    </AppSelect.Item>
-                </AppSelect.Content>
-            </AppSelect.Root>
+                    <AppSelect.Content>
+                        <AppSelect.Item v-for="voice in voices" :key="voice.voiceURI" :value="voice">
+                            {{ `(${voice.lang}) ${voice.name}` }}
+                        </AppSelect.Item>
+                    </AppSelect.Content>
+                </AppSelect.Root>
+            </SettingsControl>
         </SettingsItem>
     </SettingsGroup>
 

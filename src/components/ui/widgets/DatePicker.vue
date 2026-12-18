@@ -48,7 +48,7 @@ function selectDay(iso: string) {
             <span class="grow">{{ calendar.value.value?.toString() }}</span>
             <AppPopover.Root>
                 <AppPopover.Activator>
-                    <div class="-m-2 -mr-3 p-2 hover:bg-accent-500 hover:bg-accent-alpha-20 transition cursor-pointer">
+                    <div class="-m-2 -mr-3 p-2 hover:bg-subtle-bg-2 transition cursor-pointer">
                         <FontAwesome.CalendarDay class="w-4" />
                     </div>
                 </AppPopover.Activator>

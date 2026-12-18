@@ -247,7 +247,7 @@ const visualStyle = (() => {
         <SettingsItem :label="$t('settings.ui.mofuWindowStyle')">
             <SettingsControl class="grow">
                 <AppSelect.Root v-model="visualStyle" :mandatory="true" :multiple="false">
-                    <AppSelect.Activator class="grow">
+                    <AppSelect.Activator>
                         <AppSelect.Value v-slot="{ selectedValue }">
                             {{ $t(`settings.ui.mofuWindowStyles.${(selectedValue as VisualStyle).id}`) }}
                         </AppSelect.Value>

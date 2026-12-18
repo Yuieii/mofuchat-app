@@ -35,9 +35,9 @@ h(HStack, {
 
 <template>
     <HStack :spacing="2" class="my-1 px-3 py-2 min-w-0 bg-subtle-bg-2 rounded-xl">
-        <div class="shrink-0 w-1 bg-accent-500 dark:bg-accent-300 bg-accent-alpha-50 rounded-full opacity-30"></div>
+        <div class="shrink-0 w-1 bg-app-subtext rounded-full opacity-30"></div>
         <VStack class="min-w-0 shrink!">
-            <HStack alignment="center" :spacing="1" class="self-start bg-accent-700 dark:bg-accent-300 fill-white text-white dark:text-accent-700 dark:fill-accent-700 px-2 py-1 mb-0.5 text-xs rounded-sm select-none opacity-70">
+            <HStack alignment="center" :spacing="1" class="self-start bg-app-subtext fill-app-text-inv text-app-text-inv px-2 py-1 mb-0.5 text-xs rounded-sm select-none opacity-70">
                 <FontAwesome.CircleInfo class="w-3" />
                 <span class="align-middle leading-[1]">{{ $t("components.callout.tips") }}</span>
             </HStack>

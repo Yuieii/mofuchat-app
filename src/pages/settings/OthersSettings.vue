@@ -133,23 +133,25 @@ function brandClick() {
                 <ExperimentalBadge />
             </template>
 
-            <AppSelect.Root v-model="languageConfig" :mandatory="true" :multiple="false">
-                <AppSelect.Activator class="grow mr-5">
-                    <AppSelect.Value v-slot="{ selectedValue }">
-                            {{ `${$te("language.name", selectedValue as string) ? $t("language.name", 0, { locale: selectedValue as string }) : selectedValue as string}` }}
-                    </AppSelect.Value>
-                    <AppSelect.Placeholder />
-                    <AppSelect.Cue />
-                </AppSelect.Activator>
+            <SettingsControl>
+                <AppSelect.Root v-model="languageConfig" :mandatory="true" :multiple="false">
+                    <AppSelect.Activator>
+                        <AppSelect.Value v-slot="{ selectedValue }">
+                                {{ `${$te("language.name", selectedValue as string) ? $t("language.name", 0, { locale: selectedValue as string }) : selectedValue as string}` }}
+                        </AppSelect.Value>
+                        <AppSelect.Placeholder />
+                        <AppSelect.Cue />
+                    </AppSelect.Activator>
 
-                <AppSelect.Content>
-                    <template v-for="lang in $i18n.availableLocales" :key="lang">
-                        <AppSelect.Item :value="lang" :lang="lang">
-                            {{ `${$te("language.name", lang) ? $t("language.name", 0, { locale: lang }) : lang}` }}
-                        </AppSelect.Item>
-                    </template>
-                </AppSelect.Content>
-            </AppSelect.Root>
+                    <AppSelect.Content>
+                        <template v-for="lang in $i18n.availableLocales" :key="lang">
+                            <AppSelect.Item :value="lang" :lang="lang">
+                                {{ `${$te("language.name", lang) ? $t("language.name", 0, { locale: lang }) : lang}` }}
+                            </AppSelect.Item>
+                        </template>
+                    </AppSelect.Content>
+                </AppSelect.Root>
+            </SettingsControl>
         </SettingsItem>
     </SettingsGroup>
 
