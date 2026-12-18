@@ -10,6 +10,7 @@ import TitleBar from "@/components/TitleBar.vue";
 import VStack from "@/components/ui/view/VStack.vue";
 import HStack from "@/components/ui/view/HStack.vue";
 import { useI18n } from "vue-i18n";
+import CommonInputContainer from "@/components/ui/widgets/CommonInputContainer.vue";
 
 const i18n = useI18n();
 useConfig();
@@ -79,24 +80,26 @@ onMounted(async () => {
 </script>
 
 <template>
-    <TitleBar :title="$t('menu.main.others.debugLogs')" />
+    <TitleBar :title="$t('menu.main.others.debugLogs')"/>
 
     <VStack tag="main" alignment="leading" class="@container-[inline-size] w-full shrink! items-stretch basis-full min-h-0 min-w-0 mx-auto text-sm">
-        <HStack alignment="center" class="p-3 bg-accent-300 bg-accent-alpha-10 border-b-1 border-accent-600 border-accent-alpha-30 text-accent-600 fill-accent-600 dark:text-accent-400 dark:fill-accent-400 shadow-accent-500 shadow-accent-alpha-50 shadow-[0_0_1em]">
-            <HStack alignment="center" class="grow! bg-accent-0 bg-accent-alpha-70 dark:bg-accent-800 dark:bg-accent-alpha-50 border border-accent-500 border-accent-alpha-50 rounded-md">
-                <FontAwesome.MagnifyingGlass class="m-2 h-4" />
-                <input class="py-1.5 outline-none" type="text" placeholder="Filter (regex)" v-model="regexInput">
-            </HStack>
+        <HStack alignment="center" class="p-3 bg-accent-300 bg-accent-alpha-10 border-b-1 border-accent-600 borer-accent-alpha-30 text-accent-600 fill-accent-600 dark:text-accent-400 dark:fill-accent-400 shadow-accent-500 shadow-accent-alpha-50 shadow-[0_0_1em]">
+            <CommonInputContainer class="grow!">
+                <HStack alignment="center">
+                    <FontAwesome.MagnifyingGlass class="m-2 h-4" />
+                    <input class="py-1.5 outline-none" type="text" placeholder="Filter (regex)" v-model="regexInput">
+                </HStack>
+            </CommonInputContainer>
         </HStack>
 
-        <div class="flex flex-col-reverse divide-y-1 overflow-x-hidden overflow-y-auto dark:text-white">
-            <VStack class="divide-y-1 dark:text-white">
+        <div class="flex flex-col-reverse divide-y-1 overflow-x-hidden overflow-y-auto text-app-text">
+            <VStack class="divide-y-1 *:border-subtle-border-1 text-app-text">
                 <div v-for="item in totalEntries"
-                    class="border-accent-500 border-accent-alpha-30 py-1 flex flex-col font-mono!"
+                    class="py-1 flex flex-col font-mono!"
                     :class="getLevelClasses(item)">
                     <div class="px-3 flex flex-row text-xs opacity-70 items-center">
                         <span>{{ getDateTimeString(item) }}</span>
-                        <span class="mx-2 h-3 w-[1px] bg-black opacity-40"></span>
+                        <span class="mx-2 h-3 w-[1px] bg-subtle-border-2"></span>
                         <span>{{ LogLevel[item.level].toLowerCase() }}</span>
                     </div>
                     <div class="px-3 flex flex-col select-text min-w-0 overflow-x-auto scrollbar-none">

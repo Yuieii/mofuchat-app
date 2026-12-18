@@ -83,7 +83,7 @@ onUnmounted(() => {
 
 <template>
     <DragRegion>
-        <header data-tauri-drag-region class="shrink-0 flex flex-col fill-titlebar-text text-titlebar-text self-stretch bg-titlebar-bg bg-(image:--mofu-titlebar-bg-image)">
+        <header data-tauri-drag-region class="shrink-0 flex flex-col fill-titlebar-text text-titlebar-text self-stretch bg-titlebar-bg bg-(image:--mofu-titlebar-bg-image) z-1000">
             <!-- Title bar-->
             <ZStack alignment="topLeading" class="relative flex flex-col items-stretch text-[95%]" :style="{ height: (height && `${height}px`) ?? titleBarHeight }">
                 <HStack alignment="center" data-tauri-drag-region class="h-full justify-center"> 

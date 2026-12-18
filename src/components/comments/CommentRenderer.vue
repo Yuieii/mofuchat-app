@@ -24,7 +24,7 @@ function render(): VNode | null {
 
         case "mention":
             return h("span", {
-                class: [commonClasses, "inline-flex bg-accent-600 text-white pl-1.5 pr-2 py-[2px] leading-4 rounded-full before:content-['@'] text-[95%]"].join(" ").trim()
+                class: [commonClasses, "inline-flex bg-app-subtext text-app-text-inv pl-1.5 pr-2 py-[2px] leading-4 rounded-full before:content-['@'] text-[95%]"].join(" ").trim()
             }, () => renderer.content);
 
         case "url":
@@ -33,7 +33,7 @@ function render(): VNode | null {
             }, () => [
                 h(AppTooltip.Activator, null, () => [
                     h("span", {
-                        class: [commonClasses, "inline-flex bg-accent-600 bg-accent-alpha-30 fill-accent-600 text-accent-600 gap-0.5 pl-1.5 pr-2 py-[2px] leading-4 rounded-full text-[95%] cursor-pointer"].join(" ").trim(),
+                        class: [commonClasses, "inline-flex bg-subtle-bg-3 text-app-text fill-app-text gap-0.5 pl-1.5 pr-2 py-[2px] leading-4 rounded-full text-[95%] cursor-pointer"].join(" ").trim(),
                         onClick: () => Backend.openUrl(renderer.content)
                     }, () => [
                         h(LinkIcon, {

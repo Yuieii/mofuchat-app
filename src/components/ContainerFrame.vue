@@ -114,10 +114,10 @@ watch(() => accentStyle.value, () => {
                         :key="pill.id"
                         :spacing="2"
                         :class="[
-                            'pointer-events-auto', 'bg-accent-50', 'bg-accent-alpha-70', 'dark:bg-accent-850', 'dark:bg-accent-alpha-70',
+                            'pointer-events-auto', 'bg-panel-bg-1',
                             'text-app-text', 'fill-app-text', 'px-4', 'py-2', 'rounded-full',
-                            'overflow-clip', 'backdrop-blur-xl', 'border', 'border-accent-50', 'dark:border-accent-600', 'drop-shadow-[0_0_0.5em]',
-                            'drop-shadow-accent-500', 'drop-shadow-accent-alpha-70'
+                            'overflow-clip', 'backdrop-blur-xl', 'border', 'border-subtle-border-2', 'drop-shadow-[0_0_0.2em]',
+                            'drop-shadow-app-text-muted'
                         ]">
                         <FontAwesome.CircleInfo v-if="pill.variant === 'info'" class="w-5 -ml-1" />
                         <FontAwesome.CircleCheck v-if="pill.variant === 'success'" class="w-5 -ml-1 fill-lime-600 dark:fill-lime-400" />
@@ -131,9 +131,9 @@ watch(() => accentStyle.value, () => {
                     <HStack v-for="card in toastCards"
                         :key="card.id"
                         :class="[
-                            'pointer-events-auto', 'bg-accent-50', 'bg-accent-alpha-70', 'dark:bg-accent-850', 'dark:bg-accent-alpha-70',
-                            'text-app-text', 'fill-app-text', 'dark:text-accent-200', 'dark:fill-accent-200', 'rounded-xl', 'overflow-clip', 'backdrop-blur-xl',
-                            'drop-shadow-[0_0_0.5em]', 'drop-shadow-accent-500', 'drop-shadow-accent-alpha-70',
+                            'pointer-events-auto', 'bg-panel-bg-1',
+                            'text-app-text', 'fill-app-text', 'rounded-xl', 'overflow-clip', 'backdrop-blur-xl',
+                            'drop-shadow-[0_0_0.2em]', 'drop-shadow-app-text-muted',
                         ]">
                         <div class="w-1.5"
                             :class="[

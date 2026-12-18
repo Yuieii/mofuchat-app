@@ -171,7 +171,7 @@ function getProcessedComment(comment: MofuComment) {
 <template>
     <VStack class="mx-2 my-1 text-app-text fill-app-text text-sm">
         <!-- Reply container -->
-        <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-800 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-accent-200 dark:border-accent-700 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
+        <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-comment-bg-1 backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-subtle-border-1 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
             <div class="shrink-0">
                 <FontAwesome.Reply class="h-4" />
             </div>
@@ -235,7 +235,7 @@ function getProcessedComment(comment: MofuComment) {
                                         </AppAlertDialog.Title>
                                         <AppAlertDialog.Description>
                                             <VStack alignment="leading" :spacing="3">
-                                                <HStack alignment="top" class="divide-x-1 *:border-accent-500 *:border-accent-alpha-30">
+                                                <HStack alignment="top" class="divide-x-1 *:border-subtle-border-1 *:border-accent-alpha-30">
                                                     <VStack class="pr-3 not-first:pl-3" alignment="leading" :spacing="1">
                                                         <span>{{ $t("dialogs.commentDetail.userId") }}</span>
                                                         <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ comment.data.userId }}</span>
