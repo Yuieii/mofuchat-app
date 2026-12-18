@@ -25,6 +25,7 @@ import APISettings from "./settings/APISettings.vue";
 import { useDevMode } from "@/composables/config.ts";
 import DevModeBadge from "@/components/ui/widgets/DevModeBadge.vue";
 import { Utils } from "@/utils.ts";
+import WidgetGallery from "./settings/WidgetGallery.vue";
 
 const i18n = useI18n();
 
@@ -38,42 +39,16 @@ const tabs = computed(() => [
     { icon: "", translationKey: "notification" },
     { icon: "", translationKey: "api", devModeOnly: true },
     { icon: "", translationKey: "others" },
+    { icon: "", translationKey: "gallery", devModeOnly: true },
 ].filter(t => !t.devModeOnly || devMode.value));
 
-const { theme, isLight, isAccentTheme } = useTheme();
-
 const inactiveTabClasses = computed(() => {
-    const common = "rounded-lg px-3 py-2 transition duration-100 hover:scale-[1.02] active:scale-[1]".split(" ");
-    
-    if (isLight.value) {
-        common.push("text-accent-600 hover:bg-accent-500 hover:bg-accent-alpha-30 active:bg-accent-600 active:bg-accent-alpha-60");
-    } else {
-        common.push("text-accent-200 hover:text-white hover:bg-accent-200 hover:bg-accent-alpha-20 active:text-white active:bg-accent-200 active:bg-accent-alpha-50");
-    }
-
+    const common = "text-app-subtext hover:bg-subtle-bg-2 active:bg-subtle-bg-3 rounded-lg px-3 py-2 transition duration-100 hover:scale-[1.02] active:scale-[1]".split(" ");
     return common.join(" ");
 });
 
 const activeTabClasses = computed(() => {
-    const common = "rounded-lg px-3 py-2 text-accent-600 transition duration-100 hover:scale-[1.02] active:scale-[1] hover:text-white".split(" ");
-    let useAccent = false;
-
-    switch (theme.value) {
-        case "leonida":
-            common.push("bg-accent-600 text-white hover:bg-accent-600 active:bg-accent-600");
-            break;
-        default:
-            useAccent = true;
-            break;
-    }
-
-    if (useAccent && isAccentTheme.value) {
-        if (isLight.value) {
-            common.push("bg-accent-600 text-white hover:bg-accent-600 active:bg-accent-600");
-        } else {
-            common.push("bg-accent-400 text-white hover:bg-accent-400 active:bg-accent-400");
-        }
-    }
+    const common = "rounded-lg px-3 py-2 text-app-text-inv bg-app-text transition duration-100 hover:scale-[1.02] active:scale-[1]".split(" ");
     return common.join(" ");
 });
 
@@ -132,14 +107,14 @@ onMounted(async () => {
         <template #left>
             <div data-tauri-drag-region class="absolute left-0 top-0 w-screen h-full">
                 <div data-tauri-drag-region class="@container-[inline-size] flex flex-row h-full mx-auto" :class="maxWSize">
-                    <div data-tauri-drag-region class="border-r-1 border-accent-500 w-[33cqi] h-full"></div>
+                    <div data-tauri-drag-region class="border-r-1 border-subtle-border-1 w-[33cqi] h-full"></div>
                 </div>
             </div>
         </template>
         
         <div class="shrink-0 font-black font-nunito">
             <div class="@container-[inline-size] flex flex-row w-screen mx-auto" :class="maxWSize">
-                <div data-tauri-drag-region class="flex flex-row px-3 pb-2 items-stretch w-[33cqi] border-r-1 border-accent-500">
+                <div data-tauri-drag-region class="flex flex-row px-3 pb-2 items-stretch w-[33cqi] border-r-1 border-subtle-border-1">
                     <div class="flex flex-row gap-2">
                         <h1 class="text-2xl px-3">{{ $t("general.settings") }}</h1>
                     </div>
@@ -156,7 +131,7 @@ onMounted(async () => {
 
     <HStack grow class="shrink! @container-[inline-size] w-full basis-full min-h-0 min-w-0 mx-auto" :class="maxWSize">
         <!-- MARK: Tab sidebar -->
-        <VStack class="h-full max-h-full overflow-x-hidden overflow-y-auto w-[33cqi] border-r-1 border-[#0002]">
+        <VStack class="h-full max-h-full overflow-x-hidden overflow-y-auto w-[33cqi] border-r-1 border-subtle-border-1">
             <VStack class="gap-1 p-3">
                 <template v-for="tab in tabs" :key="tab.translationKey">
                     <div :class="tab.translationKey === tabKey ? activeTabClasses : inactiveTabClasses" @click="tabKey = tab.translationKey">
@@ -207,6 +182,11 @@ onMounted(async () => {
                 <!-- MARK: Tab: Others -->
                 <SettingsPage v-if="tabKey === 'others'" key="others">
                     <OthersSettings />
+                </SettingsPage>
+
+                <!-- MARK: Tab: Gallery -->
+                <SettingsPage v-if="tabKey === 'gallery'" key="gallery">
+                    <WidgetGallery />
                 </SettingsPage>
             </TransitionGroup>
         </VStack>

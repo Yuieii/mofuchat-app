@@ -17,7 +17,7 @@ const { isLight } = useTheme();
 </style>
 
 <template>
-    <div class="mf-dialog-actionbar flex flex-row justify-stretch border-t-1 divide-x-1" :class="isLight ? 'border-accent-100' : 'border-accent-400 border-accent-alpha-20'">
+    <div class="mf-dialog-actionbar flex flex-row justify-stretch border-t-1 divide-x-1 border-subtle-border-1">
         <slot />
     </div>
 </template>

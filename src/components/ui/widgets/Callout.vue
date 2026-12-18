@@ -6,7 +6,7 @@ import VStack from '../view/VStack.vue';
 /*
 h(HStack, {
     spacing: 4,
-    class: "my-1 py-4 min-w-0 px-4 bg-accent-subtle-bg-1 rounded-2xl"
+    class: "my-1 py-4 min-w-0 px-4 bg-subtle-bg-2 rounded-2xl"
 }, () => [
     h("div", {
         class: "shrink-0 w-1 bg-accent-indicator rounded-full my-1 opacity-30"
@@ -34,7 +34,7 @@ h(HStack, {
 </script>
 
 <template>
-    <HStack :spacing="2" class="my-1 px-3 py-2 min-w-0 bg-accent-subtle-bg-1 rounded-xl">
+    <HStack :spacing="2" class="my-1 px-3 py-2 min-w-0 bg-subtle-bg-2 rounded-xl">
         <div class="shrink-0 w-1 bg-accent-500 dark:bg-accent-300 bg-accent-alpha-50 rounded-full opacity-30"></div>
         <VStack class="min-w-0 shrink!">
             <HStack alignment="center" :spacing="1" class="self-start bg-accent-700 dark:bg-accent-300 fill-white text-white dark:text-accent-700 dark:fill-accent-700 px-2 py-1 mb-0.5 text-xs rounded-sm select-none opacity-70">

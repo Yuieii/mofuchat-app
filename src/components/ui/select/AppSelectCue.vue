@@ -6,8 +6,10 @@ import { FontAwesome } from "../icons";
 
 <template>
     <Select.Cue class="shrink-0 px-3" v-bind="$attrs" v-slot="{ isOpen }">
-        <FontAwesome.ChevronDown 
-            class="transition fill-accent-500 h-4 duration-200"
-            :class="[ isOpen ? 'rotate-180' : 'rotate-0' ]" />
+        <FontAwesome.ChevronDown
+            :class="[
+                'transition', 'fill-app-text', 'h-4', 'duration-200',
+                isOpen ? 'rotate-180' : 'rotate-0'
+            ]" />
     </Select.Cue>
 </template>

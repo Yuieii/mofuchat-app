@@ -228,9 +228,9 @@ speechSynthesis.addEventListener("voiceschanged", _ => {
             </VStack>
         </SettingsItem>
         <template #footer>
-            <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{comment}</code> = 留言 | 
-            <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{name}</code> = 名稱 | 
-            <code class="select-text bg-accent-subtle-bg-3 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{nickname}</code> = 暱稱 or 名稱
+            <code class="select-text bg-subtle-bg-4 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{comment}</code> = 留言 | 
+            <code class="select-text bg-subtle-bg-4 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{name}</code> = 名稱 | 
+            <code class="select-text bg-subtle-bg-4 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{nickname}</code> = 暱稱 or 名稱
         </template>
     </SettingsGroup>
 

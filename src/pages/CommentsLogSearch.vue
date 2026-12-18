@@ -164,18 +164,18 @@ onMounted(async () => {
         <VStack grow class="relative max-w-full max-h-full min-w-0 min-h-0">
             <AppSplitter.Root orientation="horizontal">
                 <AppSplitter.Panel :min-size="30" :default-size="30" :max-size="50">
-                    <VStack grow class="shrink! overflow-y-auto bg-accent-subtle-bg-1">
+                    <VStack grow class="shrink! overflow-y-auto bg-subtle-bg-2">
                         <VStack :spacing="2" grow class="shrink! p-2 overflow-y-auto">
                             <VStack>
-                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.dateRange") }}</span>
-                                <VStack :spacing="1" class="bg-accent-subtle-bg-2 rounded-xl py-2 px-3">
+                                <span class="text-app-text text-sm ml-3 mb-1">{{ $t("commentLog.search.dateRange") }}</span>
+                                <VStack :spacing="1" class="bg-subtle-bg-3 rounded-xl py-2 px-3">
                                     <DatePicker v-model="startDate" />
-                                    <span class="text-accent-700 dark:text-accent-200 self-center rotate-90">～</span>
+                                    <span class="text-app-text self-center rotate-90">～</span>
                                     <DatePicker v-model="endDate" />
                                 </VStack>
                             </VStack>
                             <VStack>
-                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.service") }}</span>
+                                <span class="text-app-text text-sm ml-3 mb-1">{{ $t("commentLog.search.service") }}</span>
                                 <AppSelect.Root v-model="filteredService">
                                     <AppSelect.Activator>
                                         <AppSelect.Value v-slot="{ selectedValue }">
@@ -193,26 +193,26 @@ onMounted(async () => {
                             </VStack>
 
                             <VStack>
-                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.name") }}</span>
+                                <span class="text-app-text text-sm ml-3 mb-1">{{ $t("commentLog.search.name") }}</span>
                                 <CommonInputContainer>
                                     <input :class="inputClasses" v-model="userNameQuery" :placeholder="$t('commentLog.search.name')" />
                                 </CommonInputContainer>
                             </VStack>
                             <VStack>
-                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.userId") }}</span>
+                                <span class="text-app-text text-sm ml-3 mb-1">{{ $t("commentLog.search.userId") }}</span>
                                 <CommonInputContainer>
                                     <input :class="inputClasses" v-model="userIdQuery" :placeholder="$t('commentLog.search.userId')" />
                                 </CommonInputContainer>
                             </VStack>
                             <VStack>
-                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.comment") }}</span>
+                                <span class="text-app-text text-sm ml-3 mb-1">{{ $t("commentLog.search.comment") }}</span>
                                 <CommonInputContainer>
                                     <textarea :class="inputClasses" v-model="commentContentQuery" :placeholder="$t('commentLog.search.comment')" />
                                 </CommonInputContainer>
                             </VStack>
                             
                             <VStack>
-                                <span class="text-accent-700 dark:text-accent-200 text-sm ml-3 mb-1">{{ $t("commentLog.search.sort") }}</span>
+                                <span class="text-app-text text-sm ml-3 mb-1">{{ $t("commentLog.search.sort") }}</span>
                                 <AppSelect.Root v-model="sortOption">
                                     <AppSelect.Activator>
                                         <AppSelect.Value v-slot="{ selectedValue }">

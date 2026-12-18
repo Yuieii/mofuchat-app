@@ -1,0 +1,35 @@
+@use "palette";
+@use "latte";
+
+:root.theme-frappe {
+    @include latte.use-latte-base();
+    
+    &.scheme-only-dark {
+        --ctp-rosewater: var(--ctp-frappe-rosewater);
+        --ctp-flamingo: var(--ctp-frappe-flamingo);
+        --ctp-pink: var(--ctp-frappe-pink);
+        --ctp-mauve: var(--ctp-frappe-mauve);
+        --ctp-red: var(--ctp-frappe-red);
+        --ctp-maroon: var(--ctp-frappe-maroon);
+        --ctp-peach: var(--ctp-frappe-peach);
+        --ctp-yellow: var(--ctp-frappe-yellow);
+        --ctp-green: var(--ctp-frappe-green);
+        --ctp-teal: var(--ctp-frappe-teal);
+        --ctp-sky: var(--ctp-frappe-sky);
+        --ctp-sapphire: var(--ctp-frappe-sapphire);
+        --ctp-blue: var(--ctp-frappe-blue);
+        --ctp-lavender: var(--ctp-frappe-lavender);
+        --ctp-text: var(--ctp-frappe-text);
+        --ctp-subtext-1: var(--ctp-frappe-subtext-1);
+        --ctp-subtext-0: var(--ctp-frappe-subtext-0);
+        --ctp-overlay-2: var(--ctp-frappe-overlay-2);
+        --ctp-overlay-1: var(--ctp-frappe-overlay-1);
+        --ctp-overlay-0: var(--ctp-frappe-overlay-0);
+        --ctp-surface-2: var(--ctp-frappe-surface-2);
+        --ctp-surface-1: var(--ctp-frappe-surface-1);
+        --ctp-surface-0: var(--ctp-frappe-surface-0);
+        --ctp-base: var(--ctp-frappe-base);
+        --ctp-mantle: var(--ctp-frappe-mantle);
+        --ctp-crust: var(--ctp-frappe-crust);
+    }
+}

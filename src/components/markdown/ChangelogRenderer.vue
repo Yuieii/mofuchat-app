@@ -143,7 +143,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
             return [
                 h(HStack, {
                     spacing: 4,
-                    class: "my-1 py-4 min-w-0 px-4 bg-accent-subtle-bg-1 rounded-2xl"
+                    class: "my-1 py-4 min-w-0 px-4 bg-subtle-bg-2 rounded-2xl"
                 }, () => [
                     h("div", {
                         class: "shrink-0 w-1 bg-accent-indicator rounded-full my-1 opacity-30"
@@ -173,7 +173,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
             return [
                 h(HStack, {
                     spacing: 5,
-                    class: "my-1 py-4 px-5 bg-accent-subtle-bg-1 rounded-2xl"
+                    class: "my-1 py-4 px-5 bg-subtle-bg-2 rounded-2xl"
                 }, () => [
                     h("div", {
                         class: "w-1 bg-accent-indicator rounded-full my-1 opacity-30"
@@ -221,7 +221,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
 
         case "tableRow": { 
             return [h("tr", {
-                class: "first:bg-accent-subtle-bg-1 first:font-black border-accent-600 border-accent-alpha-20 divide-x-1"
+                class: "first:bg-subtle-bg-2 first:font-black border-accent-600 border-accent-alpha-20 divide-x-1"
             }, () => {
                 return node.children.flatMap(c => renderMarkdown(c))
             })];
@@ -238,7 +238,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
         case "inlineCode": {
             return [
                 h("code", {
-                    class: "bg-accent-subtle-bg-1 px-1 py-0.5 rounded-md border border-accent-500 border-accent-alpha-20 text-accent-text text-sm"
+                    class: "bg-subtle-bg-2 px-1 py-0.5 rounded-md border border-accent-500 border-accent-alpha-20 text-accent-text text-sm"
                 }, () => {
                     return node.value;
                 })
@@ -250,7 +250,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
             if (!node.meta || !supported.includes(node.meta)) {
                 return [
                     h("pre", {
-                        class: "bg-accent-subtle-bg-1 px-4 py-2 rounded-xl border border-accent-500 border-accent-alpha-20 text-accent-text overflow-auto"
+                        class: "bg-subtle-bg-2 px-4 py-2 rounded-xl border border-accent-500 border-accent-alpha-20 text-accent-text overflow-auto"
                     }, () => {
                         return node.value;
                     })

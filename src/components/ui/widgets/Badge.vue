@@ -1,5 +1,9 @@
 <template>
-    <span class="text-xs bg-accent-600 text-white fill-white dark:bg-white dark:text-accent-500 dark:fill-accent-500 px-2 py-1 leading-[1] rounded-full font-normal">
+    <span :class="[
+        'text-xs',
+        'bg-app-subtext', 'text-app-text-inv', 'fill-app-text-inv',
+        'px-2', 'py-1', 'leading-[1]', 'rounded-full', 'font-normal'
+    ]">
         <slot />
     </span>
 </template>

@@ -16,8 +16,7 @@ const { icon, label, variant } = defineProps<{
 </script>
 
 <template>
-    <HStack alignment="center" class="@container-[inline-size] justify-between gap-1 bg-accent-alpha-40"
-        :class="isLight ? 'bg-accent-100 border-accent-200' : 'bg-accent-400 border-accent-500'">
+    <HStack alignment="center" class="@container-[inline-size] justify-between gap-1 bg-subtle-bg-3 border-subtle-border-2">
         <slot />
     </HStack>
 </template>

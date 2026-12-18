@@ -78,7 +78,7 @@ onUnmounted(() => {
 </style>
 
 <template>
-    <VStack class="border border-accent-300 dark:border-accent-400 bg-accent-100 dark:bg-accent-700 fill-accent-500 text-accent-500 dark:fill-accent-200 dark:text-accent-200 m-1 rounded-xl overflow-clip">
+    <VStack class="border border-subtle-border-2 bg-panel-bg-1 text-app-subtext fill-app-subtext m-1 rounded-xl overflow-clip">
         <HStack alignment="center" :spacing="2" class="text-sm select-none z-2 justify-between px-3 py-1.5 cursor-pointer" @click="collapsed = !collapsed">
             <slot name="label">
                 <span>{{ label }}</span>
@@ -89,7 +89,7 @@ onUnmounted(() => {
         <div class="relative">
             <Transition name="collapsed-view">
                 <div v-if="!collapsed" ref="el">
-                    <div class="flex flex-row w-full! bg-[#fff8] dark:bg-accent-950 dark:bg-accent-alpha-50">
+                    <div class="flex flex-row w-full! bg-panel-bg-2">
                         <div class="flex flex-col w-full">
                             <div ref="container">
                                 <slot />

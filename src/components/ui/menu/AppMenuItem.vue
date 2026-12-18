@@ -18,11 +18,7 @@ function getClasses() {
             break;
 
         default:
-            if (isLight.value) {
-                defaults.push("text-accent-500", "fill-accent-500");
-            } else {
-                defaults.push("text-accent-200", "fill-accent-200");
-            }
+            defaults.push("text-app-subtext", "fill-app-subtext");
             break;
     }
 

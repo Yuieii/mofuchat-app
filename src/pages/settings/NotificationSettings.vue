@@ -157,8 +157,7 @@ watch(() => mainSoundVolume.value, volume => {
                 </HStack>
             </SettingsItem>
             <SettingsItemContainer>
-                <VStack grow :spacing="2" class="py-2 text-xs max-w-full"
-                    :class="isLight ? 'text-accent-600 fill-accent-600' : 'text-accent-100 fill-accent-100'">
+                <VStack grow :spacing="2" class="py-2 text-xs max-w-full text-app-subtext">
                     <HStack class="max-w-full min-w-0 overflow-x-auto scrollbar-none px-5">
                         <HStack>
                             <span v-if="mainSoundFile">{{ mainSoundFile }}</span>

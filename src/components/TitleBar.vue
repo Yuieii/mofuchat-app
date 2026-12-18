@@ -49,21 +49,6 @@ async function toggleMaximize() {
     maximized.value = await window.isMaximized();
 }
 
-const { theme, isAccentTheme } = useTheme();
-
-const titleBarClasses = toRef(() => {
-    if (isAccentTheme.value) {
-        return "bg-accent-600";
-    }
-
-    switch (theme.value) {
-        case "leonida":
-            return "bg-accent-600 bg-linear-leonida bg-linear-leonida-alpha-20";
-        default:
-            return "bg-accent-600";
-    }
-});
-
 let mounted = false;
 
 function updateBounds() {
@@ -98,15 +83,15 @@ onUnmounted(() => {
 
 <template>
     <DragRegion>
-        <header data-tauri-drag-region class="shrink-0 flex flex-col fill-white text-white self-stretch" :class="titleBarClasses" >
+        <header data-tauri-drag-region class="shrink-0 flex flex-col fill-titlebar-text text-titlebar-text self-stretch bg-titlebar-bg bg-(image:--mofu-titlebar-bg-image)">
             <!-- Title bar-->
             <ZStack alignment="topLeading" class="relative flex flex-col items-stretch text-[95%]" :style="{ height: (height && `${height}px`) ?? titleBarHeight }">
                 <HStack alignment="center" data-tauri-drag-region class="h-full justify-center"> 
                     <!-- Title bar center, floating on top -->
                     <DragRegion>
-                        <div class="flex flex-row gap-2 w-screen items-center grow">
+                        <div class="flex flex-row gap-2 w-screen items-center grow fill-titlebar-text-main text-titlebar-text-main">
                             <Spacer :style="{ minWidth: `${leftWrapperWidth}px` }" />
-                            <span class="opacity-50 text-[85%] leading-[1] text-center">
+                            <span class="text-[85%] leading-[1] text-center">
                                 <slot name="title">
                                     <HStack alignment="center" :spacing="3">
                                         <FontAwesome.RoadBarrier v-if="IS_DEV" class="w-5 -my-0.5" />
@@ -142,15 +127,15 @@ onUnmounted(() => {
                         </div>
 
                         <div v-if="currentPlatform !== 'macos'" data-tauri-drag-region class="flex flex-row self-stretch items-stretch">
-                            <button v-if="minimizable" class="outline-none z-1000 flex flex-row items-center justify-center w-[45px] hover:bg-accent-400 transition" @click="Backend.window.minimize()">
-                                <FontAwesome.WindowMinimize class="h-4 fill-white" />
+                            <button v-if="minimizable" class="outline-none z-1000 flex flex-row items-center justify-center w-[45px] hover:bg-titlebar-button-hover-bg transition" @click="Backend.window.minimize()">
+                                <FontAwesome.WindowMinimize class="h-4 fill-titlebar-text" />
                             </button>
-                            <button v-if="maximizable" class="outline-none z-1000 flex flex-row items-center justify-center w-[45px] hover:bg-accent-400 transition" @click="toggleMaximize()">
-                                <FontAwesome.WindowRestore v-if="maximized" class="h-4 fill-white" />
-                                <FontAwesome.Square v-else class="h-4 fill-white" />
+                            <button v-if="maximizable" class="outline-none z-1000 flex flex-row items-center justify-center w-[45px] hover:bg-titlebar-button-hover-bg transition" @click="toggleMaximize()">
+                                <FontAwesome.WindowRestore v-if="maximized" class="h-4 fill-titlebar-text" />
+                                <FontAwesome.Square v-else class="h-4 fill-titlebar-text" />
                             </button>
                             <button class="outline-none z-1000 flex flex-row items-center justify-center w-[45px] hover:bg-red-500 transition" @click="Backend.window.close()">
-                                <FontAwesome.Xmark class="h-4 fill-white" />
+                                <FontAwesome.Xmark class="h-4 fill-titlebar-text" />
                             </button>
                         </div>
                     </div>

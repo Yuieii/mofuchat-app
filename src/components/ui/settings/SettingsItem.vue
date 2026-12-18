@@ -18,8 +18,7 @@ const { icon, label, variant } = defineProps<{
 
 <template>
     <SettingsItemContainer>    
-        <div class="grow shrink-100! min-w-2/5 max-w-7/10"
-            :class="isLight ? 'text-accent-600 fill-accent-600' : 'text-accent-100 fill-accent-100'">
+        <div class="grow shrink-100! min-w-2/5 max-w-7/10 text-app-subtext fill-app-subtext">
             <HStack alignment="center" :spacing="2" class="px-5 py-3">
                 <slot name="icon">
                     <component v-if="icon" :is="icon" class="h-6" :variant />

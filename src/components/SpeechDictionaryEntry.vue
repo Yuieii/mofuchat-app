@@ -30,7 +30,7 @@ const ticket = dnd.draggables.register({
 const deleteConfirmShown = ref(false);
 
 function getClasses() {
-    const defaults = "divide-x-1 border-[#0002] *:border-[#0002] bg-white dark:bg-accent-750 grid grid-cols-subgrid col-span-7 rounded-lg overflow-clip".split(" ");
+    const defaults = "divide-x-1 border-[#0002] *:border-[#0002] bg-surface-bg-2 grid grid-cols-subgrid col-span-7 rounded-lg overflow-clip".split(" ");
 
     if (ticket.isDragging.value) {
         defaults.push("opacity-50");
@@ -87,23 +87,6 @@ const toText = makeDictRef({
 
 const toBeDeleted = ref(false);
 
-const { isLight, theme, isAccentTheme } = useTheme();
-
-const textColor = computed(() => {
-    return isLight.value ? "text-accent-700" : "text-accent-200";
-    // const defaultValue = isLight.value ? "text-accent-700" : "text-accent-200";
-    // if (isAccentTheme.value) {
-    //     return defaultValue;
-    // }
-
-    // switch (theme.value) {
-    //     case "leonida":
-    //         return "text-accent-700";
-    //     default:
-    //         return defaultValue;
-    // }
-});
-
 onBeforeUnmount(() => ticket.unregister());
 </script>
 
@@ -111,16 +94,16 @@ onBeforeUnmount(() => ticket.unregister());
     <div v-if="!toBeDeleted" :class="getClasses()">
         <div ref="el" class="flex flex-row">
             <HStack alignment="center" :spacing="2" class="px-2 border-l-5" :class="getRuleClasses()">
-                <FontAwesome.GripVertical class="fill-accent-300 fill-accent-alpha-50 h-4" />
-                <FontAwesome.Asterisk v-if="isRegex()" class="fill-accent-400 h-4" />
-                <FontAwesome.T v-else class="fill-accent-400 h-4" />
+                <FontAwesome.GripVertical class="fill-app-subtext-muted h-4" />
+                <FontAwesome.Asterisk v-if="isRegex()" class="fill-app-subtext h-4" />
+                <FontAwesome.T v-else class="fill-app-subtext h-4" />
             </HStack>
         </div>
         <HStack class="justify-stretch">
-            <input :class="[textColor, 'text-sm', 'grow', 'px-3 py-2 leading-[1]', 'outline-none']" v-model="fromText" />
+            <input :class="['text-app-text', 'text-sm', 'grow', 'px-3 py-2 leading-[1]', 'outline-none']" v-model="fromText" />
         </HStack>
         <HStack class="justify-stretch">
-            <input :class="[textColor, 'text-sm', 'grow', 'px-3 py-2 leading-[1]', 'outline-none']" v-model="toText" />
+            <input :class="['text-app-text', 'text-sm', 'grow', 'px-3 py-2 leading-[1]', 'outline-none']" v-model="toText" />
         </HStack>
         <div class="grid grid-cols-subgrid col-span-1">
             <HStack alignment="center" :spacing="3" class="justify-center px-3">
@@ -139,9 +122,9 @@ onBeforeUnmount(() => ticket.unregister());
                             <AppAlertDialog.Description>
                                 <span>{{ $t("dialogs.speechReplacementRemove.description") }}</span>
                                 <div class="text-center pt-5 pb-3">
-                                    <span class="inline-block border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1" :class="textColor">{{ item[0] }}</span>
+                                    <span class="inline-block border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1 text-app-text">{{ item[0] }}</span>
                                     <span class="mx-1">→</span>
-                                    <span class="inline-block border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1" :class="textColor">{{ item[1] }}</span>
+                                    <span class="inline-block border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1 text-app-text">{{ item[1] }}</span>
                                 </div>
                             </AppAlertDialog.Description>
                         </AppAlertDialog.SubContent>

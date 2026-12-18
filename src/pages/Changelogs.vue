@@ -69,8 +69,8 @@ onMounted(() => {
         flex-direction: column;
 
         font-size: 14px;
-        color: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
-        background: var(--color-accent-subtle-bg-2);
+        color: var(--mofu-app-text);
+        background: var(--color-subtle-bg-3);
         width: 100%;
         overflow-wrap: break-word;
         min-width: 0;
@@ -79,10 +79,6 @@ onMounted(() => {
         margin-inline: calc(var(--spacing) * 5);
         padding-inline: calc(var(--spacing) * 7);
         padding-block: calc(var(--spacing) * 3);
-
-        &:where(.scheme-only-dark *) {
-            color: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 1);
-        }
 
         h1, h2, h3, h4, h5, h6 {
             font-weight: 900;
@@ -131,8 +127,8 @@ onMounted(() => {
         }
 
         code {
-            background: var(--color-accent-subtle-bg-2);
-            border: 1px solid var(--color-accent-subtle-bg-3);
+            background: var(--color-subtle-bg-3);
+            border: 1px solid var(--color-subtle-border-2);
             margin-inline: 0.1em;
             padding-inline: 0.33em;
             padding-block: 0.15em;
@@ -146,7 +142,7 @@ onMounted(() => {
 <template>
     <TitleBar :title="$t('menu.main.changelogs')" />
 
-    <VStack lang="zh-Hant" alignment="center" :spacing="4" class="shrink! select-text py-5 overflow-auto text-accent-700 dark:text-accent-300 wrap-break-word">
+    <VStack lang="zh-Hant" alignment="center" :spacing="4" class="shrink! select-text py-5 overflow-auto text-app-text wrap-break-word">
         <ChangelogRenderer v-if="root" :root />
 
         <CollapsedPanel v-if="preRoot" label="釋出前更新記錄" class="pre-beta-panel">

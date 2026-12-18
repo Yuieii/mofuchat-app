@@ -518,25 +518,25 @@ onUnmounted(() => {
 
             <VStack class="text-sm px-3 py-2 gap-2">
                 <VStack>
-                    <span class="opacity-70" :class="isLight ? 'text-accent-500' : 'text-accent-300'">HSV</span>
-                    <span class="select-text w-36" :class="isLight ? 'text-accent-500' : 'text-accent-300'">{{ models.h.value[0] }}º, {{ models.s.value[0] }}%, {{ models.v.value[0] }}%</span>
+                    <span class="text-app-text">HSV</span>
+                    <span class="select-text w-36 text-app-text-muted">{{ models.h.value[0] }}º, {{ models.s.value[0] }}%, {{ models.v.value[0] }}%</span>
                 </VStack>
                 <VStack>
-                    <span class="opacity-70" :class="isLight ? 'text-accent-500' : 'text-accent-300'">RGB</span>
-                    <input ref="hexEl" maxlength="7" class="transition-[outline-color] outline-accent-500 outline-accent-alpha-0 rounded-xs outline-0 focus:outline-2 focus:outline-accent-500 focus:outline-accent-alpha-20 -mx-2 px-2 -my-1 py-1" :class="isLight ? 'text-accent-500' : 'text-accent-300'" @input="setHex()" @change="invalidateNonHex()" v-model="hexInputRef" />
+                    <span class="text-app-text">RGB</span>
+                    <input ref="hexEl" maxlength="7" class="transition-[outline-color] outline-accent-500 outline-accent-alpha-0 rounded-xs outline-0 focus:outline-2 focus:outline-accent-500 focus:outline-accent-alpha-20 -mx-2 px-2 -my-1 py-1 text-app-text-muted" @input="setHex()" @change="invalidateNonHex()" v-model="hexInputRef" />
                 </VStack>
             </VStack>
         </HStack>
 
-        <VStack class="bg-accent-100 dark:bg-accent-700">
+        <VStack class="bg-overlay-bg-2">
             <div class="flex flex-row justify-center gap-2 p-2">
                 <Button @click="setCurrentColorMode('hsv')" :disabled="currentColorMode == 'hsv'" class="text-xs">HSV</Button>
                 <Button @click="setCurrentColorMode('rgb')" :disabled="currentColorMode == 'rgb'" class="text-xs">RGB</Button>
             </div>
 
-            <div class="flex flex-col gap-1 bg-white dark:bg-accent-800 m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
+            <div class="flex flex-col gap-1 bg-surface-bg-2 m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
                 <div class="flex flex-col" v-for="slider in specs[currentColorMode]" :key="slider.id">
-                    <div class="flex flex-row mx-3 text-accent-500 dark:text-accent-200 text-sm justify-between">
+                    <div class="flex flex-row mx-3 text-app-subtext text-sm justify-between">
                         <span class="inline-flex flex-row gap-2 items-center">
                             {{ $t(`components.colorPicker.sliders.${slider.label}`) }}
                             <Switch v-if="slider.id === 'h'" v-model="hueAlwaysVisible" />

@@ -8,6 +8,7 @@ import { computed } from "vue";
 import VStack from "../view/VStack.vue";
 import Spacer from "../view/Spacer.vue";
 import CommonInputContainer from "./CommonInputContainer.vue";
+import Button from "./Button.vue";
 
 const modelValue = defineModel<Date>();
 
@@ -53,26 +54,26 @@ function selectDay(iso: string) {
                 </AppPopover.Activator>
                 <AppPopover.Content position-area="bottom">
                     <VStack>
-                        <HStack alignment="center" class="bg-accent-500 text-white fill-white">
-                            <button :disabled="calendar.isFirst.value" @click="calendar.step(-12)" class="px-3 py-2 disabled:opacity-50 enabled:cursor-pointer transition enabled:hover:bg-accent-700 enabled:hover:bg-accent-alpha-30">
+                        <HStack alignment="center" class="bg-titlebar-bg text-titlebar-text fill-titlebar-text">
+                            <button :disabled="calendar.isFirst.value" @click="calendar.step(-12)" class="px-3 py-2 disabled:opacity-50 enabled:cursor-pointer transition enabled:hover:bg-titlebar-button-hover-bg">
                                 <FontAwesome.AnglesLeft class="w-5" />
                             </button>
-                            <button :disabled="calendar.isFirst.value" @click="calendar.prev()" class="px-3 py-2 disabled:opacity-50 enabled:cursor-pointer transition enabled:hover:bg-accent-700 enabled:hover:bg-accent-alpha-30">
+                            <button :disabled="calendar.isFirst.value" @click="calendar.prev()" class="px-3 py-2 disabled:opacity-50 enabled:cursor-pointer transition enabled:hover:bg-titlebar-button-hover-bg">
                                 <FontAwesome.ChevronLeft class="w-5" />
                             </button>
                             <Spacer />
                             <div>{{ month.anchor }}</div>
                             <Spacer />
-                            <button :disabled="calendar.isLast.value" @click="calendar.next()" class="px-3 py-2 disabled:opacity-50 enabled:cursor-pointer transition enabled:hover:bg-accent-700 enabled:hover:bg-accent-alpha-30">
+                            <button :disabled="calendar.isLast.value" @click="calendar.next()" class="px-3 py-2 disabled:opacity-50 enabled:cursor-pointer transition enabled:hover:bg-titlebar-button-hover-bg">
                                 <FontAwesome.ChevronRight class="w-5" />
                             </button>
-                            <button :disabled="calendar.isLast.value" @click="calendar.step(12)" class="px-3 py-2 disabled:opacity-50 enabled:cursor-pointer transition enabled:hover:bg-accent-700 enabled:hover:bg-accent-alpha-30">
+                            <button :disabled="calendar.isLast.value" @click="calendar.step(12)" class="px-3 py-2 disabled:opacity-50 enabled:cursor-pointer transition enabled:hover:bg-titlebar-button-hover-bg">
                                 <FontAwesome.AnglesRight class="w-5" />
                             </button>
                         </HStack>
                         <div class="grid grid-cols-7 gap-2">
-                            <div class="grid grid-cols-subgrid col-span-7 bg-accent-subtle-bg-2 px-2">
-                                <VStack alignment="center" class="text-xs text-accent-700 dark:text-accent-200 py-1" v-for="weekday in weekdays">
+                            <div class="grid grid-cols-subgrid col-span-7 bg-subtle-bg-3 px-2">
+                                <VStack alignment="center" class="text-xs text-app-text py-1" v-for="weekday in weekdays">
                                     {{ $t(weekday) }}
                                 </VStack>
                             </div>
@@ -84,8 +85,8 @@ function selectDay(iso: string) {
                                         :disabled="day.outside" 
                                         class="flex flex-col items-center justify-center rounded-full size-8 text-xs enabled:cursor-pointer disabled:opacity-30 enabled:hover:scale-[1.05] transition"
                                         :class="[
-                                            ...(day.selected ? ['bg-accent-600', 'dark:bg-accent-100', 'text-white', 'dark:text-accent-500'] :
-                                                day.today ? ['bg-accent-500', 'bg-accent-alpha-40', 'text-accent-600', 'dark:text-accent-200'] : ['bg-accent-subtle-bg-2', 'text-accent-600', 'dark:text-accent-200'])
+                                            ...(day.selected ? ['bg-app-subtext', 'text-app-text-inv'] :
+                                                day.today ? ['bg-subtle-bg-4', 'text-app-subtext'] : ['bg-subtle-bg-2', 'text-app-subtext'])
                                         ]"
                                         @click="selectDay(day.iso)">
                                         {{ day.day }}
@@ -93,6 +94,9 @@ function selectDay(iso: string) {
                                 </div>
                             </div>
                         </div>
+                        <VStack alignment="center" class="p-2 pt-0">
+                            <Button @click="calendar.selectToday()">今天</Button>
+                        </VStack>
                     </VStack>
                 </AppPopover.Content>
             </AppPopover.Root>

@@ -82,7 +82,7 @@ onUnmounted(() => {
 <template>
     <div ref="wrapper" class="flex flex-row h-10 items-center justify-between">
         <div v-for="_, idx in Array.from({ length: count })"
-            class="w-1 bg-accent-500 rounded-full"
+            class="w-1 bg-accent-500 dark:bg-accent-400 rounded-full"
             :style="{
                 height: `calc(${getSample(idx)} * 100%)`,
                 opacity: `${getProgress() >= (idx / count) ? '1' : '0.5'}`,

@@ -1,0 +1,66 @@
+@mixin for-summary-only-do-not-ever-use-this() {
+    // The application background.
+    // Used to set the window background depend on the current window style.
+    --mofu-app-bg:          #fffe;
+    --mofu-app-bg-mica:     transparent;
+    --mofu-app-bg-acrylic:  #fff8;
+    --mofu-app-bg-vibrancy: #fff5;
+    --mofu-app-bg-glass:    #fff5;
+
+    // The application background image.
+    // We can specify a gradient here or set to none.
+    --mofu-app-bg-image:          none;
+    --mofu-app-bg-image-mica:     none;
+    --mofu-app-bg-image-acrylic:  none;
+    --mofu-app-bg-image-vibrancy: none;
+    --mofu-app-bg-image-glass:    none;
+
+    --mofu-app-text: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30%);
+    --mofu-app-text-muted: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 40% / 70%);
+    --mofu-app-subtext: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 40%);
+    --mofu-app-subtext-muted: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 40% / 70%);
+    --mofu-app-text-inv: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 95%);
+
+    --mofu-titlebar-bg: hsla(var(--mofu-accent-color-h) calc(var(--mofu-accent-color-s) * 1.2) 35%);
+    --mofu-titlebar-bg-image: none;
+    --mofu-titlebar-text: #fff;
+    --mofu-titlebar-text-main: #fff8;
+    --mofu-titlebar-button-bg: #fff3;
+    --mofu-titlebar-button-hover-bg: #fff6;
+    --mofu-titlebar-button-hover-bg: #fff1;
+
+    --mofu-subtle-border-1: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.3);
+    --mofu-subtle-border-2: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.5);
+
+    --mofu-subtle-bg-1: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 95% / 0.3);
+    --mofu-subtle-bg-2: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 0.3);
+    --mofu-subtle-bg-3: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 70% / 0.35);
+    --mofu-subtle-bg-4: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 60% / 0.4);
+
+    --mofu-subtle-shadow-1: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 1);
+
+    // Surface: both are base colors in light mode.
+    --mofu-surface-bg-1: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 100% / 0.6);
+    --mofu-surface-bg-2: #fff;
+
+    // Panel: both are main accent colors in light mode.
+    --mofu-panel-bg-1: hsl(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 90%);
+    --mofu-panel-bg-2: #fff8;
+
+    // Overlay: Start with base color, then go with main accent color.
+    --mofu-overlay-bg-1: #fff;
+    --mofu-overlay-bg-2: hsl(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 90%);
+
+    --mofu-comment-bg-1: hsl(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 94% / 0.7);
+
+    --mofu-selection-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.4);
+
+    --mofu-accent-input-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 100% / 0.7);
+    --mofu-accent-input-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
+    --mofu-accent-input-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 1);
+
+    --mofu-accent-selectmenu-item-hover-bg:     hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.3);
+    --mofu-accent-selectmenu-item-highlight-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 40% / 1);
+    --mofu-accent-selectmenu-item-text:         hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
+    --mofu-accent-selectmenu-item-highlight-text: #fff;
+}

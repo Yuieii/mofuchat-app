@@ -1,0 +1,79 @@
+:root.theme-midnight {
+    // hsl(239, 84%, 67%);
+    --mofu-accent-color-h: 239deg !important;
+    --mofu-accent-color-s: 30% !important;
+
+    --color-midnight-accent-color-h: 222deg !important;
+    --color-midnight-accent-color-s: 20% !important;
+
+    --color-midnight-background: #020617;
+    --color-midnight-surface: hsl(222, 47%, 11%);
+    --color-midnight-primary: #fff;
+    --color-midnight-secondary: hsl(215, 20%, 65%);
+    --color-midnight-accent: hsl(239, 84%, 67%);
+
+    // &:not(.scheme-only-dark) {
+
+    // }
+
+    &.scheme-only-dark { 
+        --mofu-app-bg:          hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 10% / 0.95);
+        --mofu-app-bg-mica:     hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 20% / 0.3);
+        --mofu-app-bg-acrylic:  hsla(var(--color-midnight-accent-color-h) calc(var(--color-midnight-accent-color-s) * 2) 7% / 0.5);
+        --mofu-app-bg-vibrancy: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 10% / 0.2);
+        --mofu-app-bg-glass:    hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 10% / 0.2);
+
+        --mofu-app-bg-image:          none;
+        --mofu-app-bg-image-mica:     none;
+        --mofu-app-bg-image-acrylic:  none;
+        --mofu-app-bg-image-vibrancy: none;
+        --mofu-app-bg-image-glass:    none;
+
+        --mofu-app-text: oklch(from var(--color-midnight-secondary) calc(l * 1.3) c h);
+        --mofu-app-text-muted: oklch(from var(--mofu-app-text) calc(l * 1.1) c h / 70%);
+        --mofu-app-subtext: oklch(from var(--color-midnight-secondary) calc(l * 1.1) c h);
+        --mofu-app-subtext-muted: oklch(from var(--mofu-app-subtext) calc(l * 1.1) c h / 70%);
+
+        --mofu-app-text-inv: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 25%);
+
+        --mofu-titlebar-bg: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 25%); // oklch(from var(--color-midnight-accent) calc(l * 0.75) calc(c * 0.8) h);
+        --mofu-titlebar-bg-image: none;
+        --mofu-titlebar-text: var(--color-midnight-primary);
+        --mofu-titlebar-text-main: oklch(from var(--color-midnight-primary) l c h / 0.75);
+        --mofu-titlebar-button-bg: #fff2;
+        --mofu-titlebar-button-hover-bg: #fff6;
+        --mofu-titlebar-button-hover-bg: #fff1;
+
+        --mofu-subtle-border-1: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 50% / 0.2);
+        --mofu-subtle-border-2: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 80% / 0.5);
+
+        --mofu-subtle-bg-1: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 30% / 0.3);
+        --mofu-subtle-bg-2: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 80% / 0.1);
+        --mofu-subtle-bg-3: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 65% / 0.3);
+        --mofu-subtle-bg-4: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 50% / 0.4);
+
+        --mofu-subtle-shadow-1: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 20% / 1);
+
+        --mofu-surface-bg-1: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 30% / 0.6);
+        --mofu-surface-bg-2: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 15% / 1);
+
+        --mofu-panel-bg-1: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 30%);
+        --mofu-panel-bg-2: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 5% / 0.5);
+
+        --mofu-comment-bg-1: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 17.5% / 0.7);
+        
+        --mofu-overlay-bg-1: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 15%);
+        --mofu-overlay-bg-2: hsl(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 22.5%);
+
+        --mofu-selection-bg: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 70% / 0.3);
+
+        --mofu-accent-input-bg:                hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 25% / 0.7);
+        --mofu-accent-input-text:              hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 90% / 1);
+        --mofu-accent-input-border:            hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 60% / 1);
+
+        --mofu-accent-selectmenu-item-hover-bg:     hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 50% / 0.3);
+        --mofu-accent-selectmenu-item-highlight-bg: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 40% / 1);
+        --mofu-accent-selectmenu-item-text:         hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 90% / 1);
+        --mofu-accent-selectmenu-item-highlight-text: hsla(var(--color-midnight-accent-color-h) var(--color-midnight-accent-color-s) 90% / 1);
+    }
+}

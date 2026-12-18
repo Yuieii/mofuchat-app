@@ -10,8 +10,8 @@ const { isLight } = useTheme();
 <template>
     <AlertDialog.Cancel v-bind="$attrs" 
         :disabled
-        class="grow shrink-0 basis-1 px-5 py-3 align-center transition duration-200 active:bg-#[0002] enabled:cursor-pointer outline-none disabled:opacity-50"
-        :class="isLight ? 'text-accent-700 enabled:hover:bg-[#0001]' : 'text-accent-100 enabled:hover:bg-[#fff1]'">
+        class="grow shrink-0 basis-1 px-5 py-3 align-center transition duration-200 active:bg-#[0002] enabled:cursor-pointer outline-none disabled:opacity-50 text-app-text fill-app-text"
+        :class="isLight ? 'enabled:hover:bg-[#0001]' : 'enabled:hover:bg-[#fff1]'">
         <slot />
     </AlertDialog.Cancel>
 </template>

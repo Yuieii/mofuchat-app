@@ -11,7 +11,7 @@ const reveal = ref(false);
 </script>
 
 <template>
-    <span class="not-print:bg-accent-subtle-bg-2 not-print:rounded-md cursor-pointer" @click="reveal = !reveal">
+    <span class="not-print:bg-subtle-bg-3 not-print:rounded-md cursor-pointer" @click="reveal = !reveal">
         <span :class="[...(reveal ? [] : ['not-print:opacity-0'])]">
             <ChangelogRenderer v-for="child in node.children" :root="child" />
         </span>

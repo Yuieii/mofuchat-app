@@ -18,7 +18,7 @@ const adapter: PopoverAdapter = {
 </script>
 
 <template>
-    <Select.Root :adapter v-bind="$attrs">
+    <Select.Root :adapter v-bind="$attrs" class="max-w-full">
         <slot />
     </Select.Root>
 </template>

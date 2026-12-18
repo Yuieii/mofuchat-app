@@ -58,24 +58,6 @@ const indicatorStyle = toRef(() => {
     };
 });
 
-const { isLight, theme, isAccentTheme } = useTheme();
-
-const textColor = computed(() => {
-    return isLight.value ? "text-accent-600 fill-accent-600" : "text-white fill-white";
-    
-    // const defaultValue = isLight.value ? "text-accent-600 fill-accent-600" : "text-white fill-white";
-    // if (isAccentTheme.value) {
-    //     return defaultValue;
-    // }
-
-    // switch (theme.value) {
-    //     case "leonida":
-    //         return "text-accent-600 fill-accent-600";
-    //     default:
-    //         return defaultValue;
-    // }
-});
-
 onBeforeUnmount(() => zone.unregister());
 </script>
 
@@ -103,17 +85,17 @@ onBeforeUnmount(() => zone.unregister());
 <template>
     <VStack class="shrink! max-h-full min-h-0 overflow-y-auto">
         <div ref="wrap" class="relative grid grid-cols-[1fr_3fr_repeat(5,auto)]">
-            <div class="divide-x-1 *:border-[#0001] grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-[#fff3] dark:bg-accent-600 dark:bg-accent-alpha-60">
-                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.name") }}</HStack>
-                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 cursor-pointer" :class="textColor" @click="openUrlHelp()">
+            <div class="divide-x-1 *:border-[#0001] grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-surface-bg-1">
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 text-app-subtext fill-app-subtext">{{ $t("services.fields.name") }}</HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 cursor-pointer text-app-subtext fill-app-subtext" @click="openUrlHelp()">
                     <span>{{ $t("services.fields.url") }}</span>
                     <FontAwesome.CircleQuestion class="h-4" />
                 </HStack>
-                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.speech") }}</HStack>
-                <!-- <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.persist") }}</HStack> -->
-                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.export") }}</HStack>
-                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">{{ $t("services.fields.connect") }}</HStack>
-                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 text-app-subtext fill-app-subtext">{{ $t("services.fields.speech") }}</HStack>
+                <!-- <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 text-app-subtext">{{ $t("services.fields.persist") }}</HStack> -->
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 text-app-subtext fill-app-subtext">{{ $t("services.fields.export") }}</HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 text-app-subtext fill-app-subtext">{{ $t("services.fields.connect") }}</HStack>
+                <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50 text-app-subtext fill-app-subtext"></HStack>
             </div>
 
             <div

@@ -38,7 +38,8 @@
             "ui": "UI",
             "notification": "通知",
             "api": "API",
-            "others": "其他"
+            "others": "其他",
+            "gallery": "元件測試"
         },
         "speech": {
             "voice": "朗讀聲音",
@@ -82,7 +83,12 @@
             "mofuTheme": "主題樣式",
             "mofuThemes": {
                 "accent": "主色調",
-                "leonida": "罪惡市"
+                "leonida": "罪惡市",
+                "latte": "Catppuccin Latte",
+                "frappe": "Catppuccin Latte + Frappe",
+                "mocha": "Catppuccin Latte + Mocha",
+                "macchiato": "Catppuccin Latte + Macchiato",
+                "midnight": "Midnight"
             },
             "mofuWindowStyle": "視窗樣式",
             "mofuWindowStyles": {

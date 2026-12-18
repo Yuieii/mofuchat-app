@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useAccentStyle, useWindowStyling } from '@/composables';
+import { useAccentStyle, useTheme, useWindowStyling } from '@/composables';
 import VStack from './ui/view/VStack.vue';
 import { useConfig } from '@/stores/config.ts';
 import { computed, ref, watch } from 'vue';
@@ -12,6 +12,7 @@ import Spacer from './ui/view/Spacer.vue';
 useConfig();
 
 const { defaultBackground } = useWindowStyling();
+const { theme, isDark } = useTheme();
 const { accentStyle } = useAccentStyle();
 const { toasts, removeToast, notifyPill, notifyCard } = useToasts();
 
@@ -22,13 +23,45 @@ const transitionClass = ref<string[]>([]);
 
 let timeout = setTimeout(() => { }, 0);
 
-watch(() => accentStyle.value, () => { 
+function setTransition() {
     transitionClass.value = ["mofu-color-transition"];
 
     clearTimeout(timeout);
     timeout = setTimeout(() => { 
         transitionClass.value = [];
     }, 600);
+}
+
+watch(() => theme.value, theme => {
+    setTransition();
+
+    const classes = document.documentElement.classList;
+    classes.forEach(c => { 
+        if (c.startsWith("theme-")) {
+            classes.remove(c);
+        }
+    });
+
+    if (theme === "light" || theme === "dark") {
+        classes.add("theme-accent");
+    } else {
+        classes.add(`theme-${theme}`);
+    }
+}, {
+    immediate: true
+});
+
+watch(() => isDark.value, value => { 
+    setTransition();
+
+    document.documentElement.classList.remove("scheme-only-dark", "scheme-only-light");
+    document.documentElement.classList.add(`scheme-only-${value ? 'dark' : 'light'}`);
+}, {
+    immediate: true
+});
+
+watch(() => accentStyle.value, () => { 
+    setTransition();
 
     const styles = accentStyle.value;
     for (const key in styles) {
@@ -80,7 +113,12 @@ watch(() => accentStyle.value, () => {
                     <HStack v-for="pill in toastPills"
                         :key="pill.id"
                         :spacing="2"
-                        class="pointer-events-auto bg-accent-50 bg-accent-alpha-70 dark:bg-accent-850 dark:bg-accent-alpha-70 text-accent-700 fill-accent-700 dark:text-accent-200 dark:fill-accent-200 px-4 py-2 rounded-full overflow-clip backdrop-blur-xl border border-accent-50 dark:border-accent-600 drop-shadow-[0_0_0.5em] drop-shadow-accent-500 drop-shadow-accent-alpha-70">
+                        :class="[
+                            'pointer-events-auto', 'bg-accent-50', 'bg-accent-alpha-70', 'dark:bg-accent-850', 'dark:bg-accent-alpha-70',
+                            'text-app-text', 'fill-app-text', 'px-4', 'py-2', 'rounded-full',
+                            'overflow-clip', 'backdrop-blur-xl', 'border', 'border-accent-50', 'dark:border-accent-600', 'drop-shadow-[0_0_0.5em]',
+                            'drop-shadow-accent-500', 'drop-shadow-accent-alpha-70'
+                        ]">
                         <FontAwesome.CircleInfo v-if="pill.variant === 'info'" class="w-5 -ml-1" />
                         <FontAwesome.CircleCheck v-if="pill.variant === 'success'" class="w-5 -ml-1 fill-lime-600 dark:fill-lime-400" />
                         <FontAwesome.CircleXmark v-if="pill.variant === 'error'" class="w-5 -ml-1 fill-red-600 dark:fill-red-400" />
@@ -92,28 +130,33 @@ watch(() => accentStyle.value, () => {
                 <TransitionGroup name="mofu-card">
                     <HStack v-for="card in toastCards"
                         :key="card.id"
-                        class="pointer-events-auto bg-accent-50 bg-accent-alpha-70 dark:bg-accent-850 dark:bg-accent-alpha-70 text-accent-700 fill-accent-700 dark:text-accent-200 dark:fill-accent-200 rounded-xl overflow-clip backdrop-blur-xl drop-shadow-[0_0_0.5em] drop-shadow-accent-500 drop-shadow-accent-alpha-70">
+                        :class="[
+                            'pointer-events-auto', 'bg-accent-50', 'bg-accent-alpha-70', 'dark:bg-accent-850', 'dark:bg-accent-alpha-70',
+                            'text-app-text', 'fill-app-text', 'dark:text-accent-200', 'dark:fill-accent-200', 'rounded-xl', 'overflow-clip', 'backdrop-blur-xl',
+                            'drop-shadow-[0_0_0.5em]', 'drop-shadow-accent-500', 'drop-shadow-accent-alpha-70',
+                        ]">
                         <div class="w-1.5"
                             :class="[
                                 ...(card.variant === 'info' ? ['bg-accent-500'] : []),
                                 ...(card.variant === 'success' ? ['bg-lime-600'] : []),
                                 ...(card.variant === 'error' ? ['bg-red-600'] : []),
-                            ]"></div>
-                        <VStack alignment="leading" class="px-4 py-2">
+                            ]">
+                        </div>
+                        <VStack alignment="leading" class="px-2 py-2.5">
+                            <FontAwesome.CircleInfo v-if="card.variant === 'info'" class="w-5" />
+                            <FontAwesome.CircleCheck v-if="card.variant === 'success'" class="w-5 fill-lime-600 dark:fill-lime-400" />
+                            <FontAwesome.CircleXmark v-if="card.variant === 'error'" class="w-5 fill-red-600 dark:fill-red-400" />
+                        </VStack>
+                        <VStack alignment="leading" class="pr-4 py-2">
                             <HStack :spacing="2">
-                                <HStack :spacing="2">
-                                    <FontAwesome.CircleInfo v-if="card.variant === 'info'" class="w-5 -ml-1" />
-                                    <FontAwesome.CircleCheck v-if="card.variant === 'success'" class="w-5 -ml-1 fill-lime-600 dark:fill-lime-400" />
-                                    <FontAwesome.CircleXmark v-if="card.variant === 'error'" class="w-5 -ml-1 fill-red-600 dark:fill-red-400" />
-                                    {{ card.title }}
-                                </HStack>
+                                <VStack>{{ card.title }}</VStack>
                                 <Spacer />
-                                <button class="cursor-pointer rounded-full p-1.5 bg-accent-subtle-bg-2 hover:bg-accent-subtle-bg-3 hover:scale-[1.05] transition active:scale-[1]"
+                                <button class="cursor-pointer rounded-full p-1.5 bg-subtle-bg-3 hover:bg-subtle-bg-3 hover:scale-[1.05] transition active:scale-[1]"
                                     @click="removeToast(card.id)">
                                     <FontAwesome.Xmark class="size-3" />
                                 </button>
                             </HStack>
-                            <div v-if="card.description" class="-ml-0.5">
+                            <div v-if="card.description">
                                 {{ card.description }}
                             </div>
                         </VStack>

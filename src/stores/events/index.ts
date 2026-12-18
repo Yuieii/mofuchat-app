@@ -9,7 +9,6 @@ export * from "@/stores/events/typings.ts";
 import { resolveResource } from "@tauri-apps/api/path";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { audioContext, startAudioKeepAlive } from "@/audio";
-import { Log } from "@/logging";
 
 type MofuKeyedEvent = MofuEvent & { key: string };
 

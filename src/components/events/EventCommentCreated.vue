@@ -169,7 +169,7 @@ function getProcessedComment(comment: MofuComment) {
 </script>
 
 <template>
-    <VStack class="mx-2 my-1 text-accent-700 fill-accent-700 dark:text-accent-100 dark:fill-accent-100">
+    <VStack class="mx-2 my-1 text-app-text fill-app-text text-sm">
         <!-- Reply container -->
         <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-800 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-accent-200 dark:border-accent-700 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
             <div class="shrink-0">
@@ -202,7 +202,7 @@ function getProcessedComment(comment: MofuComment) {
                 :class="(comment.data.effect && comment.data.effect !== 'gigantified') ? `before:absolute before:left-[50%] before:top-[50%] before:animate-rainbow-eclipse before:bg-(image:--color-${comment.data.effect})` : ''">
             </div>
             <!-- Front layer -->
-            <div class="z-2 shrink-0 flex flex-row bg-accent-60 bg-accent-alpha-70 dark:bg-accent-700 dark:bg-accent-alpha-70 rounded-l-lg rounded-xl items-stretch border-1 border-accent-200 dark:border-accent-600 overflow-hidden backdrop-saturate-200">
+            <div class="z-2 shrink-0 flex flex-row bg-comment-bg-1 rounded-l-lg rounded-xl items-stretch border-1 border-subtle-border-1 overflow-hidden backdrop-saturate-200">
                 <div class="shrink-0 w-1.5" :style="{ background: serviceCssColor() }"></div>
 
                 <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0">
@@ -238,18 +238,18 @@ function getProcessedComment(comment: MofuComment) {
                                                 <HStack alignment="top" class="divide-x-1 *:border-accent-500 *:border-accent-alpha-30">
                                                     <VStack class="pr-3 not-first:pl-3" alignment="leading" :spacing="1">
                                                         <span>{{ $t("dialogs.commentDetail.userId") }}</span>
-                                                        <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ comment.data.userId }}</span>
+                                                        <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ comment.data.userId }}</span>
                                                     </VStack>
                                                     <VStack class="pr-3 not-first:pl-3" alignment="leading" :spacing="1">
                                                         <span>{{ $t("dialogs.commentDetail.service") }}</span>
-                                                        <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ comment.service }}</span>
+                                                        <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ comment.service }}</span>
                                                     </VStack>
                                                 </HStack>
 
                                                 <VStack :spacing="1" class="min-w-0 self-stretch">
                                                     <span>{{ $t("dialogs.commentDetail.comment") }}</span>
 
-                                                    <VStack class="px-3 py-2 bg-accent-subtle-bg-1 rounded-xl">
+                                                    <VStack class="px-3 py-2 bg-subtle-bg-2 rounded-xl">
                                                         <NotificationRenderer v-for="renderer in getProcessedComment(comment).data.notificationRenderers" class="select-text" :renderer />
                                                         <div class="mr-1">
                                                             <CommentRenderer v-for="renderer in getProcessedComment(comment).data.renderers" class="select-text" :renderer />
@@ -288,7 +288,7 @@ function getProcessedComment(comment: MofuComment) {
                                         <VStack :spacing="2" class="wrap-break-word">
                                             <p>{{ $t("dialogs.commentRemove.description") }}</p>
 
-                                            <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0 bg-accent-subtle-bg-2 rounded-md">
+                                            <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0 bg-subtle-bg-3 rounded-md">
                                                 <div class="shrink-0 py-1">
                                                     <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
                                                 </div>
@@ -329,16 +329,16 @@ function getProcessedComment(comment: MofuComment) {
 
                         <!-- MARK: - Floating menu -->
                         <div class="absolute -top-1 -right-1 flex flex-col align-end group">
-                            <div class="bg-accent-150 bg-accent-alpha-50 dark:bg-accent-650 dark:bg-accent-alpha-50 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row overflow-clip group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
+                            <div class="bg-subtle-bg-2 backdrop-blur-lg rounded-full py-1 px-1 divide-x-1 *:border-accent-300 text-[11px] text-right flex flex-row overflow-clip group-hover:opacity-0 group-hover:h-0 group-hover:-z-10">
                                 <span class="px-1.5 shrink-0 opacity-50">{{ serviceName }}</span>
                                 <span class="px-1.5 shrink-0 opacity-50">{{ getDateString(comment.data.timestamp) }}&nbsp; {{ getTimeString(comment.data.timestamp) }}</span>
                             </div>
                             <div class="-my-1.5 text-[13px] flex-row hidden group-hover:flex justify-end">
-                                <div class="divide-x-1 *:border-accent-200 shrink-0 backdrop-blur-lg leading-[1] rounded-full text-sm outline-none overflow-hidden">
+                                <div class="divide-x-1 *:border-subtle-border-2 shrink-0 backdrop-blur-lg leading-[1] rounded-full text-sm outline-none overflow-hidden">
                                     <!-- <AppTooltip.Root position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button
-                                                class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
+                                                class="px-[0.9em] py-[0.4em] fill-app-text disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
                                                 <FontAwesome.Ban class="h-4" />
                                             </button>
                                         </AppTooltip.Activator>
@@ -350,7 +350,7 @@ function getProcessedComment(comment: MofuComment) {
                                         <AppTooltip.Activator>
                                             <button
                                                 @click="copyCommentJson()"
-                                                class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
+                                                class="px-[0.9em] py-[0.4em] fill-app-text disabled:opacity-50 bg-subtle-bg-2 enabled:hover:bg-accent-250 enabled:hover:bg-subtle-bg-3 enabled:active:bg-subtle-bg-2 transition duration-200">
                                                 <FontAwesome.Code class="h-4" />
                                             </button>
                                         </AppTooltip.Activator>
@@ -362,7 +362,7 @@ function getProcessedComment(comment: MofuComment) {
                                         <AppTooltip.Activator>
                                             <button
                                                 @click="copyComment()"
-                                                class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
+                                                class="px-[0.9em] py-[0.4em] fill-app-text disabled:opacity-50 bg-subtle-bg-2 enabled:hover:bg-accent-250 enabled:hover:bg-subtle-bg-3 enabled:active:bg-subtle-bg-2 transition duration-200">
                                                 <FontAwesome.Copy class="h-4" />
                                             </button>
                                         </AppTooltip.Activator>
@@ -373,7 +373,7 @@ function getProcessedComment(comment: MofuComment) {
                                     <AppTooltip.Root v-if="canDeleteComment" position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button
-                                                class="px-[0.9em] py-[0.4em] fill-accent-700 disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200"
+                                                class="px-[0.9em] py-[0.4em] fill-app-text disabled:opacity-50 bg-subtle-bg-2 enabled:hover:bg-accent-250 enabled:hover:bg-subtle-bg-3 enabled:active:bg-subtle-bg-2 transition duration-200"
                                                 @click="ev => removeCommentConfirm(ev)">
                                                 <FontAwesome.Trash class="h-4" />
                                             </button>

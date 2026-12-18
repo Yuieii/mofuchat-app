@@ -5,7 +5,7 @@ import { Select, SelectContentProps } from "@vuetify/v0";
 <template>
     <Select.Content 
         v-bind="$attrs" 
-        class="mf-menu-surface p-1 rounded-lg border max-h-[50vh] origin-top bg-accent-selectmenu-bg border-accent-selectmenu-border backdrop-blur-xl" 
+        class="mf-menu-surface p-1 rounded-lg border max-h-[50vh] origin-top bg-accent-input-bg border-accent-input-border backdrop-blur-xl" 
         :style="{ minWidth: 'anchor-size(width)' }">
 
         <slot />

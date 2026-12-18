@@ -2,20 +2,19 @@ export const menuItemCommonStyles = [
     "px-3",
     "py-1.5",
     "text-sm",
-    "hover:bg-accent-500",
-    "hover:text-white", "hover:fill-white",
+    "hover:bg-app-subtext",
+    "hover:text-app-text-inv", "hover:fill-app-text-inv",
     "rounded-lg",
     "min-w-35",
-    "not-hover:focus:bg-accent-300",
-    "not-hover:focus:bg-accent-alpha-30",
+    "not-hover:focus:bg-subtle-bg-3",
     "focus:outline-none",
 ];
 
 export const popoverCommonStyles = [
     "mf-menu-surface",
     "open:flex", "rounded-xl", 
-    "border-1", "border-accent-300", "dark:border-accent-700", "bg-white", "dark:bg-accent-800",
-    "shadow-[0_0_0.5em]", "shadow-accent-500", "dark:shadow-accent-700", "shadow-accent-alpha-50",
+    "border-1", "border-subtle-border-2", "bg-overlay-bg-1",
+    "shadow-[0_0_0.5em]", "shadow-subtle-border-1",
     "overflow-y-auto", "max-h-[85vh]"
 ];
 

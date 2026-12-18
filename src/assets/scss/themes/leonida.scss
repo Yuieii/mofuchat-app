@@ -1,0 +1,58 @@
+@use "sass:color";
+@use "sass:list";
+
+@use "accent";
+
+@function leonida-gradient($alpha) {
+    $palette: #335dce, #6c43c2, #c739c3, #f143a2, #ff726a, #ff9347;
+    $gradient-keys: ();
+    
+    @for $i from 1 through list.length($palette) {
+        $color: list.nth($palette, $i);
+        $step-color: rgba(color.channel($color, "red"), color.channel($color, "green"), color.channel($color, "blue"), $alpha);
+        $gradient-keys: list.append($gradient-keys, $step-color, $separator: comma);
+    }
+
+    @return linear-gradient(to bottom, $gradient-keys);
+}
+
+:root.theme-leonida {
+    --mofu-accent-color-h: 340deg !important;
+    --mofu-accent-color-s: 27% !important;
+}
+
+:root.theme-leonida {
+    @include accent.use-accent-base();
+    
+    &:not(.scheme-only-dark), &.scheme-only-dark {
+        --mofu-app-bg-image:          #{leonida-gradient(0.3)};
+        --mofu-app-bg-image-mica:     #{leonida-gradient(0.2)};
+        --mofu-app-bg-image-acrylic:  #{leonida-gradient(0.7)};
+        --mofu-app-bg-image-vibrancy: #{leonida-gradient(0.2)};
+        --mofu-app-bg-image-glass:    #{leonida-gradient(0.2)};
+
+        --mofu-titlebar-bg-image: #{leonida-gradient(0.2)};
+    }
+}
+
+@utility bg-linear-leonida {
+    $palette: #335dce, #6c43c2, #c739c3, #f143a2, #ff726a, #ff9347;
+    $gradient-keys: ();
+
+    --mofu-leonida-alpha: 1;
+    
+    @for $i from 1 through list.length($palette) {
+        $color: list.nth($palette, $i);
+        --mofu-leonida-color-#{$i}: rgba(#{color.channel($color, "red")} #{color.channel($color, "green")} #{color.channel($color, "blue")} / var(--mofu-leonida-alpha));
+        $gradient-keys: list.append($gradient-keys, var(--mofu-leonida-color-#{$i}), $separator: comma);
+    }
+
+    background-image: linear-gradient(
+        to bottom,
+        $gradient-keys
+    );
+}
+
+@utility bg-linear-leonida-alpha-* {
+    --mofu-leonida-alpha: calc(--value(integer) * 1%);
+}

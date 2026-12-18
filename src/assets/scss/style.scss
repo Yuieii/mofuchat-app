@@ -5,238 +5,16 @@
 @use "sass:string";
 
 @use "utilities";
+
 @use "popover";
+@use "fonts";
 
-@mixin nunito {
-    $url-prefix: "https://fonts.gstatic.com/s/nunito/v32";
-    $file-prefix: (
-        "italic": "XRXX3I6Li01BKofIMNa",
-        "normal": "XRXV3I6Li01BKofI"
-    );
-
-    $font-style-local: (
-        "italic": " Italic",
-        "normal": "",
-    );
-
-    $unicode-ranges: (
-        "cyrillic-ext": (
-            "range": (U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F),
-            "suffix": (
-                "italic": "ORs7nczIHNHI",
-                "normal": "OOaBTMnFcQIG",
-            ),
-        ),
-        "cyrillic": (
-            "range": (U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116),
-            "suffix": (
-                "italic": "HRs7nczIHNHI",
-                "normal": "MeaBTMnFcQIG",
-            ),
-        ),
-        "vietnamese": (
-            "range": (U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB),
-            "suffix": (
-                "italic": "MRs7nczIHNHI",
-                "normal": "OuaBTMnFcQIG",
-            ),
-        ),
-        "latin-ext": (
-            "range": (U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF),
-            "suffix": (
-                "italic": "NRs7nczIHNHI",
-                "normal": "O-aBTMnFcQIG",
-            ),
-        ),
-        "latin": (
-            "range": (U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD),
-            "suffix": (
-                "italic": "DRs7nczIH",
-                "normal": "NeaBTMnFcQ",
-            ),
-        ),
-    );
-
-    @each $font-style, $f-prefix in $file-prefix {
-        @each $range, $range-props in $unicode-ranges {
-            $local-weight: map.get($font-style-local, $font-style);
-            $unicode-range: map.get($range-props, "range");
-            $ext-map: map.get($range-props, "suffix");
-            $f-suffix: map.get($ext-map, $font-style);
-            $file-name: "#{$f-prefix}#{$f-suffix}.woff2";
-            $full-url: "#{$url-prefix}/#{$file-name}";
-
-            /* #{$range} */
-            @font-face {
-                font-family: "Nunito";
-
-                font-style: string.unquote($font-style);
-                font-weight: 200 1000;
-                font-display: swap;
-                src: 
-                    // local("Plus Jakarta Sans#{$local-weight}"), 
-                    url($full-url) format(woff2);
-                unicode-range: $unicode-range;
-                // size-adjust: 102%;
-                ascent-override: 75%;
-                descent-override: 0%;
-            }
-        }
-    }
-}
-
-@mixin quicksand {
-    $url-prefix: "https://fonts.gstatic.com/s/quicksand/v37";
-    $file-prefix: (
-        "normal": "6xKtdSZaM9iE8KbpRA_h"
-    );
-
-    $font-style-local: (
-        "normal": "",
-    );
-
-    $unicode-ranges: (
-        "vietnamese": (
-            "range": (U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB),
-            "suffix": (
-                "normal": "JFQNcOM",
-            ),
-        ),
-        "latin-ext": (
-            "range": (U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF),
-            "suffix": (
-                "normal": "JVQNcOM",
-            ),
-        ),
-        "latin": (
-            "range": (U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD),
-            "suffix": (
-                "normal": "K1QN",
-            ),
-        ),
-    );
-
-    @each $font-style, $f-prefix in $file-prefix {
-        @each $range, $range-props in $unicode-ranges {
-            $local-weight: map.get($font-style-local, $font-style);
-            $unicode-range: map.get($range-props, "range");
-            $ext-map: map.get($range-props, "suffix");
-            $f-suffix: map.get($ext-map, $font-style);
-            $file-name: "#{$f-prefix}#{$f-suffix}.woff2";
-            $full-url: "#{$url-prefix}/#{$file-name}";
-
-            /* #{$range} */
-            @font-face {
-                font-family: "Quicksand";
-                font-style: string.unquote($font-style);
-                font-weight: 200 700;
-                font-display: swap;
-                src: 
-                    // local("Plus Jakarta Sans#{$local-weight}"), 
-                    url($full-url) format(woff2);
-                unicode-range: $unicode-range;
-            }
-        }
-    }
-}
-
-@mixin plus-jakarta-sans {
-    $url-prefix: "https://fonts.gstatic.com/s/plusjakartasans/v12";
-    $file-prefix: (
-        "italic": "LDIuaomQNQcsA88c7O9yZ4KMCoOg4Koz4y",
-        "normal": "LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko"
-    );
-
-    $font-style-local: (
-        "italic": " Italic",
-        "normal": "",
-    );
-
-    $unicode-ranges: (
-        "cyrillic-ext": (
-            "range": (U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F),
-            "suffix": (
-                "italic": "OqhNnZR-AHYA",
-                "normal": "70yygg_vbd-E",
-            ),
-        ),
-        "latin-ext": (
-            "range": (U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF),
-            "suffix": (
-                "italic": "CqhNnZR-AHYA",
-                "normal": "40yygg_vbd-E",
-            ),
-        ),
-        "latin": (
-            "range": (U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD),
-            "suffix": (
-                "italic": "6qhNnZR-A",
-                "normal": "20yygg_vb",
-            ),
-        ),
-    );
-
-    @each $font-style, $f-prefix in $file-prefix {
-        @each $range, $range-props in $unicode-ranges {
-            $local-weight: map.get($font-style-local, $font-style);
-            $unicode-range: map.get($range-props, "range");
-            $ext-map: map.get($range-props, "suffix");
-            $f-suffix: map.get($ext-map, $font-style);
-            $file-name: "#{$f-prefix}#{$f-suffix}.woff2";
-            $full-url: "#{$url-prefix}/#{$file-name}";
-
-            /* #{$range} */
-            @font-face {
-                font-family: "Plus Jakarta Sans";
-                font-style: string.unquote($font-style);
-                font-weight: 200 800;
-                font-display: swap;
-                src: 
-                    // local("Plus Jakarta Sans#{$local-weight}"), 
-                    url($full-url) format(woff2);
-                unicode-range: $unicode-range;
-            }
-        }
-    }
-}
-
-// LINE Seed generally follows the same folder structure for different regions.
-@mixin line-seed-bulk($name, $url-prefix, $file-prefix) {
-    $weight-map: (
-        300: ("Thin", "Th"),
-        400: ("Regular", "Rg"),
-        700: ("Bold", "Bd"),
-        900: ("ExtraBold", "Eb"),
-    );
-        
-    /**
-     * LINE Seed font: #{$name} 
-     * Source: #{$url-prefix}
-     */
-    @each $weight, $lookup in $weight-map {
-        $local-weight: list.nth($lookup, 1);
-        $file-weight: list.nth($lookup, 2);
-
-        @font-face {
-            font-family: "#{$name}";
-            font-weight: #{$weight};
-            font-display: swap;
-            src: 
-                // local("#{$name}_OTF #{$local-weight}"),
-                // local("#{$name}_TTF #{$local-weight}"),
-                url("#{$url-prefix}/WOFF2/#{$file-prefix}_OTF_#{$file-weight}.woff2") format(woff2),
-                url("#{$url-prefix}/WOFF/#{$file-prefix}_OTF_#{$file-weight}.woff") format(woff),
-                url("#{$url-prefix}/EOT/#{$file-prefix}_TTF_#{$file-weight}.eot") format(eot);
-        }
-    }
-    /* --- */
-}
-
-@include nunito();
-@include quicksand();
-@include plus-jakarta-sans();
-@include line-seed-bulk("LINE Seed TW", "@/assets/fonts/LINE Seed TW_ver02", "LINESeedTW");
-@include line-seed-bulk("LINE Seed JP", "@/assets/fonts/LINESeedJP_20241105/Web", "LINESeedJP");
+@use "themes/accent";
+@use "themes/leonida";
+@use "themes/midnight";
+@use "themes/catppuccin/frappe";
+@use "themes/catppuccin/mocha";
+@use "themes/catppuccin/macchiato";
 
 @import "tailwindcss";
 
@@ -304,16 +82,6 @@ $-accent-color: oklch(55% 0.08315 357.952);
 // $-accent-color: oklch(55% 0.07045 307.542);
 // $-accent-color: oklch(55% 0.03148 181.059);
 
-::selection {
-    background: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.4); // #{color.change($-accent-color, $alpha: 0.4)};
-}
-
-:where(.scheme-only-dark *) {
-    &::selection {
-        background: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 70% / 0.3);
-    }
-}
-
 :root {
     --mofu-accent-color-h: #{color.channel($-accent-color, "hue", $space: hsl)};
     --mofu-accent-color-s: #{color.channel($-accent-color, "saturation", $space: hsl)};
@@ -361,60 +129,6 @@ $-property-map: (
         #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
         // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
     }
-
-    @utility #{$key}-accent-select-bg {
-        --mofu-#{$key}-accent-color-l: calc((1000 - 0) / 10 * 1%);
-        --mofu-#{$key}-accent-color-a: 0.5;
-        #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
-        // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
-    }
-
-    @utility #{$key}-accent-select-bg {
-        --mofu-#{$key}-accent-color-l: calc((1000 - 0) / 10 * 1%);
-        --mofu-#{$key}-accent-color-a: 0.5;
-        #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
-        // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
-    }
-}
-
-:where(:not(.scheme-only-dark *)) {
-    --mofu-accent-input-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 100% / 0.7);
-    --mofu-accent-input-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
-    --mofu-accent-input-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 1);
-
-    --mofu-accent-selectmenu-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 100% / 0.7);
-    --mofu-accent-selectmenu-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
-    --mofu-accent-selectmenu-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 1);
-    --mofu-accent-selectmenu-item-hover-bg:     hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.3);
-    --mofu-accent-selectmenu-item-highlight-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 40% / 1);
-    --mofu-accent-selectmenu-item-text:         hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 1);
-
-    --mofu-accent-subtle-bg-1: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 0.3);
-    --mofu-accent-subtle-bg-2: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.2);
-    --mofu-accent-subtle-bg-3: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.5);
-
-    --mofu-accent-surface-subtle: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 95% / 0.3);
-    --mofu-accent-surface-subtle-shadow: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 1);
-}
-
-:where(.scheme-only-dark *) {
-    --mofu-accent-input-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 25% / 0.7);
-    --mofu-accent-input-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 90% / 1);
-    --mofu-accent-input-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 60% / 1);
-
-    --mofu-accent-selectmenu-bg:                hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 25% / 0.7);
-    --mofu-accent-selectmenu-text:              hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 90% / 1);
-    --mofu-accent-selectmenu-border:            hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 60% / 1);
-    --mofu-accent-selectmenu-item-hover-bg:     hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.3);
-    --mofu-accent-selectmenu-item-highlight-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 1);
-    --mofu-accent-selectmenu-item-text:         hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 90% / 1);
-
-    --mofu-accent-subtle-bg-1: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 80% / 0.1);
-    --mofu-accent-subtle-bg-2: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 70% / 0.3);
-    --mofu-accent-subtle-bg-3: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.5);
-
-    --mofu-accent-surface-subtle: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 30% / 0.3);
-    --mofu-accent-surface-subtle-shadow: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 20% / 1);
 }
 
 @theme inline {
@@ -422,20 +136,48 @@ $-property-map: (
         --color-#{$name}: var(--mofu-#{$name});
     }
 
+    @include define-mofu-color("app-bg");
+    @include define-mofu-color("app-bg-mica");
+    @include define-mofu-color("app-bg-acrylic");
+    @include define-mofu-color("app-bg-vibrancy");
+    @include define-mofu-color("app-bg-glass");
+    @include define-mofu-color("app-text");
+    @include define-mofu-color("app-text-muted");
+    @include define-mofu-color("app-subtext");
+    @include define-mofu-color("app-subtext-muted");
+    @include define-mofu-color("app-text-inv");
+    @include define-mofu-color("titlebar-bg");
+    @include define-mofu-color("titlebar-text");
+    @include define-mofu-color("titlebar-text-main");
+    @include define-mofu-color("titlebar-button-bg");
+    @include define-mofu-color("titlebar-button-hover-bg");
+    @include define-mofu-color("titlebar-button-active-bg");
+    @include define-mofu-color("subtle-border-1");
+    @include define-mofu-color("subtle-border-2");
+    @include define-mofu-color("subtle-bg-1");
+    @include define-mofu-color("subtle-bg-2");
+    @include define-mofu-color("subtle-bg-3");
+    @include define-mofu-color("subtle-bg-4");
+    @include define-mofu-color("subtle-shadow-1");
+    @include define-mofu-color("surface-bg-1");
+    @include define-mofu-color("surface-bg-2");
+    @include define-mofu-color("panel-bg-1");
+    @include define-mofu-color("panel-bg-2");
+    @include define-mofu-color("overlay-bg-1");
+    @include define-mofu-color("overlay-bg-2");
+    @include define-mofu-color("comment-bg-1");
+    @include define-mofu-color("selection-bg");
     @include define-mofu-color("accent-input-bg");
     @include define-mofu-color("accent-input-text");
     @include define-mofu-color("accent-input-border");
-    @include define-mofu-color("accent-selectmenu-bg");
-    @include define-mofu-color("accent-selectmenu-text");
-    @include define-mofu-color("accent-selectmenu-border");
     @include define-mofu-color("accent-selectmenu-item-hover-bg");
     @include define-mofu-color("accent-selectmenu-item-highlight-bg");
     @include define-mofu-color("accent-selectmenu-item-text");
-    @include define-mofu-color("accent-subtle-bg-1");
-    @include define-mofu-color("accent-subtle-bg-2");
-    @include define-mofu-color("accent-subtle-bg-3");
-    @include define-mofu-color("accent-surface-subtle");
-    @include define-mofu-color("accent-surface-subtle-shadow");
+    @include define-mofu-color("accent-selectmenu-item-highlight-text");
+}
+
+::selection {
+    background: var(--mofu-selection-bg, "#fff");
 }
 
 @custom-variant dark {
@@ -458,28 +200,6 @@ $-property-map: (
     @each $grade in $-tailwind-color-grades {
         --color-accent-#{$grade}: #{color.change($-accent-color, $lightness: (1 - math.div($grade, 1000)) * 100%)};
     }
-}
-
-@utility bg-linear-leonida {
-    $palette: #335dce, #6c43c2, #c739c3, #f143a2, #ff726a, #ff9347;
-    $gradient-keys: ();
-
-    --mofu-leonida-alpha: 1;
-    
-    @for $i from 1 through list.length($palette) {
-        $color: list.nth($palette, $i);
-        --mofu-leonida-color-#{$i}: rgba(#{color.channel($color, "red")} #{color.channel($color, "green")} #{color.channel($color, "blue")} / var(--mofu-leonida-alpha));
-        $gradient-keys: list.append($gradient-keys, var(--mofu-leonida-color-#{$i}), $separator: comma);
-    }
-
-    background-image: linear-gradient(
-        to bottom,
-        $gradient-keys
-    );
-}
-
-@utility bg-linear-leonida-alpha-* {
-    --mofu-leonida-alpha: calc(--value(integer) * 1%);
 }
 
 @theme {

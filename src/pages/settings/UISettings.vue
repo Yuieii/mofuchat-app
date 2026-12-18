@@ -8,14 +8,11 @@ import HStack from '@/components/ui/view/HStack.vue';
 import Badge from '@/components/ui/widgets/Badge.vue';
 import ColorSlider from '@/components/ui/widgets/ColorSlider.vue';
 import DevModeBadge from '@/components/ui/widgets/DevModeBadge.vue';
-import ExperimentalBadge from '@/components/ui/widgets/ExperimentalBadge.vue';
 import Slider from '@/components/ui/widgets/Slider.vue';
 import Switch from '@/components/ui/widgets/Switch.vue';
-import { useTheme } from '@/composables';
 import { makeConfigRef, useDevMode } from '@/composables/config';
 import { Utils } from '@/utils';
-
-const { theme, isLight, isAccentTheme } = useTheme();
+import { computed } from 'vue';
 
 interface VisualStyle {
     id: string,
@@ -43,6 +40,8 @@ const visualStyles: VisualStyle[] = (() => {
 
 interface ThemeDefinition {
     id: string;
+    forceScheme?: boolean;
+    forceAccent?: boolean;
     criteria?: () => boolean;
 }
 
@@ -111,32 +110,38 @@ function applyAccent(color: { hue: number, saturation: number }) {
     };
 }
 
-const themes: ThemeDefinition[] = [
-    { id: "accent" },
-    { id: "leonida", criteria: () => true }
-].filter(t => !t.criteria || (!!t.criteria && t.criteria()));
-
-const themeConfig = makeConfigRef({
-    getFromConfig(c) {
-        return c.config.ui.theme;
-    },
-    defaultValue() {
-        return themes[0];
-    },
-    deserialize(data) {
-        return themes.find(t => t.id === data);
-    },
-    serialize(data) {
-        return data.id;
-    },
-});
-
 const darkMode = makeConfigRef({
     getFromConfig(c) {
         return c.config.ui.darkMode;
     },
     defaultValue() {
         return false;
+    },
+});
+
+const themes = computed(() => ([
+    { id: "accent" },
+    { id: "leonida", forceAccent: true },
+    { id: "frappe" },
+    { id: "macchiato" },
+    { id: "mocha" },
+    { id: "midnight", forceAccent: true, forceScheme: true, criteria: () => darkMode.value },
+] as ThemeDefinition[]));
+
+const themesDisplayed = computed(() => themes.value.filter(t => !t.criteria || (!!t.criteria && t.criteria())));
+
+const themeConfig = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.ui.theme;
+    },
+    defaultValue() {
+        return themes.value[0];
+    },
+    deserialize(data) {
+        return themes.value.find(t => t.id === data);
+    },
+    serialize(data) {
+        return data.id;
     },
 });
 
@@ -168,12 +173,12 @@ const visualStyle = (() => {
     <SettingsGroup :label="$t('settings.ui.settingGroups.theme.heading')" :footer="$t('settings.ui.settingGroups.theme.footer')">
         <SettingsItem :label="$t('settings.ui.mofuTheme')">
             <SettingsControl>
-                <AppSelect.Root v-model="themeConfig" :mandatory="true" :multiple="false">
+                <AppSelect.Root v-model="themeConfig" :mandatory="true" :multiple="false" class="shrink-1000">
                     <AppSelect.Activator>
                         <AppSelect.Value v-slot="{ selectedValue }">
-                            <HStack alignment="center" :spacing="1">
+                            <HStack alignment="center" :spacing="1" class="shrink-1000 overflow-clip max-w-full min-w-0">
                                 {{ $t(`settings.ui.mofuThemes.${(selectedValue as ThemeDefinition).id}`) }}
-                                <Badge v-if="(selectedValue as ThemeDefinition).criteria" class="-my-1">限時</Badge>
+                                <Badge v-if="(selectedValue as ThemeDefinition).criteria" class="-my-1">限定</Badge>
                             </HStack>
                         </AppSelect.Value>
                         <AppSelect.Placeholder />
@@ -181,10 +186,10 @@ const visualStyle = (() => {
                     </AppSelect.Activator>
 
                     <AppSelect.Content>
-                        <AppSelect.Item v-for="theme in themes" :key="theme.id" :value="theme">
+                        <AppSelect.Item v-for="theme in themesDisplayed" :key="theme.id" :value="theme">
                             <HStack alignment="center" :spacing="1">
                                 {{ $t(`settings.ui.mofuThemes.${theme.id}`) }}
-                                <Badge v-if="theme.criteria" class="-my-1">限時</Badge>
+                                <Badge v-if="theme.criteria" class="-my-1">限定</Badge>
                             </HStack>
                         </AppSelect.Item>
                     </AppSelect.Content>
@@ -192,17 +197,16 @@ const visualStyle = (() => {
             </SettingsControl>
         </SettingsItem>
 
-        <SettingsItem>
+        <SettingsItem v-if="!themeConfig?.forceScheme">
             <template #label>
                 <span>{{ $t("settings.ui.darkMode") }}</span>
-                <ExperimentalBadge />
             </template>
             <SettingsControl>
                 <Switch v-model="darkMode" />
             </SettingsControl>
         </SettingsItem>
 
-        <SettingsItem v-if="isAccentTheme" :label="$t('settings.ui.accentColor')">
+        <SettingsItem v-if="!themeConfig?.forceAccent" :label="$t('settings.ui.accentColor')">
             <SettingsControl>
                 <div class="flex flex-row gap-2">
                     <div v-for="color in colors"
@@ -216,7 +220,7 @@ const visualStyle = (() => {
         </SettingsItem>
     </SettingsGroup>
 
-    <SettingsGroup v-if="devMode && isAccentTheme">
+    <SettingsGroup v-if="devMode && !themeConfig?.forceAccent">
         <template #label>
             <HStack :spacing="2">
                 <span>主色系微調</span>

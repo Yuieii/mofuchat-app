@@ -1,0 +1,96 @@
+@use "palette";
+
+@mixin use-latte-base() {
+    &:not(.scheme-only-dark) {
+        --ctp-rosewater: var(--ctp-latte-rosewater);
+        --ctp-flamingo: var(--ctp-latte-flamingo);
+        --ctp-pink: var(--ctp-latte-pink);
+        --ctp-mauve: var(--ctp-latte-mauve);
+        --ctp-red: var(--ctp-latte-red);
+        --ctp-maroon: var(--ctp-latte-maroon);
+        --ctp-peach: var(--ctp-latte-peach);
+        --ctp-yellow: var(--ctp-latte-yellow);
+        --ctp-green: var(--ctp-latte-green);
+        --ctp-teal: var(--ctp-latte-teal);
+        --ctp-sky: var(--ctp-latte-sky);
+        --ctp-sapphire: var(--ctp-latte-sapphire);
+        --ctp-blue: var(--ctp-latte-blue);
+        --ctp-lavender: var(--ctp-latte-lavender);
+        --ctp-text: var(--ctp-latte-text);
+        --ctp-subtext-1: var(--ctp-latte-subtext-1);
+        --ctp-subtext-0: var(--ctp-latte-subtext-0);
+        --ctp-overlay-2: var(--ctp-latte-overlay-2);
+        --ctp-overlay-1: var(--ctp-latte-overlay-1);
+        --ctp-overlay-0: var(--ctp-latte-overlay-0);
+        --ctp-surface-2: var(--ctp-latte-surface-2);
+        --ctp-surface-1: var(--ctp-latte-surface-1);
+        --ctp-surface-0: var(--ctp-latte-surface-0);
+        --ctp-base: var(--ctp-latte-base);
+        --ctp-mantle: var(--ctp-latte-mantle);
+        --ctp-crust: var(--ctp-latte-crust);
+    }
+    
+    & {
+        --mofu-app-bg:          oklch(from var(--ctp-base) l c h / 0.933);
+        --mofu-app-bg-mica:     oklch(from var(--ctp-base) l c h / 0.333);
+        --mofu-app-bg-acrylic:  oklch(from var(--ctp-base) l c h / 0.533);
+        --mofu-app-bg-vibrancy: oklch(from var(--ctp-base) l c h / 0.333);
+        --mofu-app-bg-glass:    oklch(from var(--ctp-base) l c h / 0.333);
+
+        --mofu-app-bg-image:          none;
+        --mofu-app-bg-image-mica:     none;
+        --mofu-app-bg-image-acrylic:  none;
+        --mofu-app-bg-image-vibrancy: none;
+        --mofu-app-bg-image-glass:    none;
+
+        --mofu-app-text: var(--ctp-text);
+        --mofu-app-text-muted: oklch(from var(--ctp-text) l c h / 0.7);
+        --mofu-app-subtext: var(--ctp-subtext-1);
+        --mofu-app-subtext-muted: oklch(from var(--ctp-subtext-1) l c h / 0.7);
+        --mofu-app-text-inv: var(--ctp-base);
+        
+        --mofu-titlebar-bg: var(--ctp-surface-1);
+        --mofu-titlebar-bg-image: none;
+        --mofu-titlebar-text: var(--ctp-text);
+        --mofu-titlebar-text-main: var(--ctp-text);
+        --mofu-titlebar-button-bg: oklch(from var(--ctp-overlay-1) l c h / 0.5);
+        --mofu-titlebar-button-hover-bg: oklch(from var(--ctp-overlay-1) l c h / 0.6);
+        --mofu-titlebar-button-active-bg: oklch(from var(--ctp-subtext-1) l c h / 0.7);
+
+        --mofu-subtle-border-1: oklch(from var(--ctp-text) l c h / 0.15);
+        --mofu-subtle-border-2: oklch(from var(--ctp-text) l c h / 0.3);
+
+        --mofu-subtle-bg-1: oklch(from var(--ctp-mantle) l c h / 0.3);
+        --mofu-subtle-bg-2: oklch(from var(--ctp-surface-1) l c h / 0.35);
+        --mofu-subtle-bg-3: oklch(from var(--ctp-surface-2) l c h / 0.2);
+        --mofu-subtle-bg-4: oklch(from var(--ctp-overlay-0) l c h / 0.5);
+
+        --mofu-subtle-shadow-1: oklch(from var(--ctp-surface-0) l c h / 1);
+
+        --mofu-surface-bg-1: oklch(from var(--ctp-surface-0) l c h / 0.7);
+        --mofu-surface-bg-2: oklch(from var(--ctp-mantle) l c h / 1);
+        
+        --mofu-panel-bg-1: oklch(from var(--ctp-surface-0) l c h);
+        --mofu-panel-bg-2: oklch(from var(--ctp-mantle) l c h);
+
+        --mofu-overlay-bg-1: oklch(from var(--ctp-crust) l c h);
+        --mofu-overlay-bg-2: oklch(from var(--ctp-base) l c h);
+
+        --mofu-comment-bg-1: oklch(from var(--ctp-base) l c h);
+
+        --mofu-selection-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 50% / 0.4);
+
+        --mofu-accent-input-bg:     oklch(from var(--ctp-mantle) l c h / 0.7);
+        --mofu-accent-input-text:   var(--ctp-text);
+        --mofu-accent-input-border: var(--ctp-overlay-1);
+
+        --mofu-accent-selectmenu-item-hover-bg:     oklch(from var(--ctp-surface-1) l c h / 0.3);
+        --mofu-accent-selectmenu-item-highlight-bg: var(--ctp-text);
+        --mofu-accent-selectmenu-item-text:         var(--ctp-text);
+        --mofu-accent-selectmenu-item-highlight-text: var(--ctp-base);
+    }
+}
+
+:root.theme-latte {
+    @include use-latte-base();
+}

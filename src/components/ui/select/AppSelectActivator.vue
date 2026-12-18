@@ -5,9 +5,9 @@ import HStack from "../view/HStack.vue";
 </script>
 
 <template>
-    <Select.Activator v-bind="$attrs">
-        <CommonInputContainer>
-            <HStack alignment="center" class="justify-between">
+    <Select.Activator v-bind="$attrs" class="flex max-w-full min-w-0">
+        <CommonInputContainer class="max-w-full">
+            <HStack alignment="center" class="justify-between max-w-full">
                 <slot />        
             </HStack>
         </CommonInputContainer>

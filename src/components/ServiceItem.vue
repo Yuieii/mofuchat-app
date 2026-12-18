@@ -34,7 +34,7 @@ const ticket = dnd.draggables.register({
 const deleteConfirmShown = ref(false);
 
 function getClasses() {
-    const defaults = "divide-x-1 border-[#0002] *:border-[#0002] bg-white dark:bg-accent-800 grid grid-cols-subgrid col-span-7 rounded-lg".split(" ");
+    const defaults = "divide-x-1 border-[#0002] *:border-[#0002] bg-surface-bg-2 grid grid-cols-subgrid col-span-7 rounded-lg".split(" ");
 
     if (ticket.isDragging.value) {
         defaults.push("opacity-50");
@@ -164,31 +164,13 @@ const serviceColor = useDebouncedComputed({
     }
 }, 500);
 
-const { isLight, theme, isAccentTheme } = useTheme();
-
-const textColor = computed(() => {
-    return isLight.value ? "text-accent-700" : "text-accent-200";
-    
-    // const defaultValue = isLight.value ? "text-accent-700" : "text-accent-200";
-    // if (isAccentTheme.value) {
-    //     return defaultValue;
-    // }
-
-    // switch (theme.value) {
-    //     case "leonida":
-    //         return "text-accent-700";
-    //     default:
-    //         return defaultValue;
-    // }
-});
-
 onBeforeUnmount(() => ticket.unregister());
 </script>
 
 <template>
     <div v-if="!toBeDeleted" :class="getClasses()">
         <HStack alignment="center" :spacing="3" class="px-3 pl-5">
-            <span ref="el" class="px-1"><FontAwesome.GripVertical class="fill-accent-300 h-4" /></span>
+            <span ref="el" class="px-1"><FontAwesome.GripVertical class="fill-app-subtext h-4" /></span>
             <AppPopover.Root>
                 <AppPopover.Activator class="inline-flex group outline-none">
                     <span class="rounded-sm aspect-square w-5 my-2 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50" :style="{ background: getHex() }"></span>
@@ -200,12 +182,12 @@ onBeforeUnmount(() => ticket.unregister());
             </AppPopover.Root>
 
             <!-- Service name. -->
-            <input :class="[textColor, 'grow', 'outline-none']" v-model="serviceName" />
+            <input :class="['text-app-text', 'grow', 'outline-none']" v-model="serviceName" />
         </HStack>
         <HStack class="justify-stretch">
             <!-- Service URL. -->
             <input class="disabled:opacity-50 disabled:cursor-not-allowed grow px-3 transition" 
-                :class="urlSupported ? textColor + ' outline-none' : 'text-red-500 outline outline-red-500'"
+                :class="urlSupported ? 'text-app-text outline-none' : 'text-red-500 outline outline-red-500'"
                 v-model="serviceUrl" 
                 :disabled="item.enabled" />
         </HStack>

@@ -71,7 +71,7 @@ function bottomReached(distance: number) {
                     key="bottomSpin"
                     :index="Number.MAX_SAFE_INTEGER">
                     <VStack alignment="center" class="py-3 w-full">
-                        <FontAwesome.CircleNotch class="fill-accent-500 w-5 animate-spin" />
+                        <FontAwesome.CircleNotch class="fill-app-text w-5 animate-spin" />
                     </VStack>
                 </Virtualizer.Item>
             <Virtualizer.Spacer edge="end" />

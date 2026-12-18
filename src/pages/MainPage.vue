@@ -323,17 +323,17 @@ onMounted(async () => {
         <template #title>
             <HStack alignment="center" :spacing="3">
                 <FontAwesome.RoadBarrier v-if="IS_DEV" class="w-6" />
-                <MofuChatBrand class="fill-white text-white" />
+                <MofuChatBrand class="fill-titlebar-text-main text-titlebar-text-main" />
                 <FontAwesome.RoadBarrier v-if="IS_DEV" class="w-6" />
             </HStack>
         </template>
 
         <template #left>
-            <HStack alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
-                <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+            <HStack alignment="center" class="divide-x-1 bg-titlebar-button-bg *:border-subtle-border-2 text-titlebar-text leading-[1] rounded-full text-sm outline-none">
+                <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
                         <button
-                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
                             @click="createNewService()">
                             <FontAwesome.Plus class="h-4" />
                         </button>
@@ -362,11 +362,11 @@ onMounted(async () => {
                 </AppTooltip.Root>
             </HStack>
 
-            <HStack alignment="center" class="divide-x-1 bg-accent-500 text-white fill-white leading-[1] rounded-full text-sm outline-none">
-                <!-- <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+            <HStack alignment="center" class="divide-x-1 *:border-subtle-border-2 bg-titlebar-button-bg leading-[1] rounded-full text-sm outline-none">
+                <!-- <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
                         <button 
-                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
                             @click="triggerDebug()">
                             <FontAwesome.Poo class="h-4" />
                         </button>
@@ -375,9 +375,9 @@ onMounted(async () => {
                         <span>神秘測試按鈕</span>
                     </AppTooltip.Content>
                 </AppTooltip.Root> -->
-                <!-- <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                <!-- <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
-                        <button class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200">
+                        <button class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200">
                             <FontAwesome.AddressBook class="h-4" />
                         </button>
                     </AppTooltip.Activator>
@@ -385,10 +385,10 @@ onMounted(async () => {
                         <span>{{ $t("actions.viewersList") }}</span>
                     </AppTooltip.Content>
                 </AppTooltip.Root> -->
-                <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
                         <button 
-                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
                             @click="stopSpeech()">
                             <FontAwesome.CircleStop class="h-4" />
                         </button>
@@ -397,10 +397,10 @@ onMounted(async () => {
                         <span>{{ $t("actions.stopSpeech") }}</span>
                     </AppTooltip.Content>
                 </AppTooltip.Root>
-                <AppTooltip.Root class="group border-accent-400" position-area="bottom">
+                <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
                         <button 
-                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-accent-400 enabled:active:bg-accent-600 transition duration-200"
+                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
                             @click="ev => clearCommentsConfirm(ev)">
                             <FontAwesome.Trash class="h-4" />
                         </button>
@@ -411,50 +411,53 @@ onMounted(async () => {
                 </AppTooltip.Root>
             </HStack>
 
-            <AppMenu.Root>
-                <AppMenu.Activator>
-                    <Button>
-                        <FontAwesome.Ellipsis class="h-4 fill-white" />
-                    </Button>
-                </AppMenu.Activator>
+            
+            <HStack alignment="center" class="overflow-clip bg-titlebar-button-bg leading-[1] rounded-full text-sm outline-none">
+                <AppMenu.Root class="group">
+                    <AppMenu.Activator>
+                        <button class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200">
+                            <FontAwesome.Ellipsis class="h-4" />
+                        </button>
+                    </AppMenu.Activator>
 
-                <AppMenu.Content position-area="bottom span-right">
-                    <AppMenu.Item @click="openSettings()">{{ $t("general.settings") }}</AppMenu.Item>
-                    <!-- <AppMenu.Item>{{ $t("menu.main.templates") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.dummyCommenter") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.dictionary") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.integration") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.interaction") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.setlist") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.poll") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.backup") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.remoteView") }}</AppMenu.Item>
-                    <AppMenu.Item>{{ $t("menu.main.timestamps") }}</AppMenu.Item> -->
+                    <AppMenu.Content position-area="bottom span-right">
+                        <AppMenu.Item @click="openSettings()">{{ $t("general.settings") }}</AppMenu.Item>
+                        <!-- <AppMenu.Item>{{ $t("menu.main.templates") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.dummyCommenter") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.dictionary") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.integration") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.interaction") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.setlist") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.poll") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.backup") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.remoteView") }}</AppMenu.Item>
+                        <AppMenu.Item>{{ $t("menu.main.timestamps") }}</AppMenu.Item> -->
 
-                    <AppMenu.Sub>
-                        <AppMenu.SubActivator>{{ $t("menu.main.commentLog") }}</AppMenu.SubActivator>
-                        <AppMenu.SubContent position-area="left span-bottom">
-                            <AppMenu.Item @click="Commands.openCommentsLogSearchWindow()">{{ $t("menu.commentLog.search") }}</AppMenu.Item>
-                            <AppMenu.Separator />
-                            <AppMenu.Item item-style="destructive" @click="clearCommentsLogDialogOpen = true">{{ $t("menu.commentLog.cleanup") }}</AppMenu.Item>
-                        </AppMenu.SubContent>
-                    </AppMenu.Sub>
-                    <!-- <AppMenu.Item>{{ $t("menu.main.plugins") }}</AppMenu.Item> -->
-                    <AppMenu.Separator />
-                    <AppMenu.Item @click="openFolder()">{{ $t("menu.main.openFolder") }}</AppMenu.Item>
-                    <AppMenu.Item @click="Commands.openChangelogsWindow()">{{ $t("menu.main.changelogs") }}</AppMenu.Item>
-                    <!-- <AppMenu.Item>{{ $t("menu.main.support") }}</AppMenu.Item> -->
+                        <AppMenu.Sub>
+                            <AppMenu.SubActivator>{{ $t("menu.main.commentLog") }}</AppMenu.SubActivator>
+                            <AppMenu.SubContent position-area="left span-bottom">
+                                <AppMenu.Item @click="Commands.openCommentsLogSearchWindow()">{{ $t("menu.commentLog.search") }}</AppMenu.Item>
+                                <AppMenu.Separator />
+                                <AppMenu.Item item-style="destructive" @click="clearCommentsLogDialogOpen = true">{{ $t("menu.commentLog.cleanup") }}</AppMenu.Item>
+                            </AppMenu.SubContent>
+                        </AppMenu.Sub>
+                        <!-- <AppMenu.Item>{{ $t("menu.main.plugins") }}</AppMenu.Item> -->
+                        <AppMenu.Separator />
+                        <AppMenu.Item @click="openFolder()">{{ $t("menu.main.openFolder") }}</AppMenu.Item>
+                        <AppMenu.Item @click="Commands.openChangelogsWindow()">{{ $t("menu.main.changelogs") }}</AppMenu.Item>
+                        <!-- <AppMenu.Item>{{ $t("menu.main.support") }}</AppMenu.Item> -->
 
-                    <AppMenu.Sub>
-                        <AppMenu.SubActivator>{{ $t("general.others") }}</AppMenu.SubActivator>
+                        <AppMenu.Sub>
+                            <AppMenu.SubActivator>{{ $t("general.others") }}</AppMenu.SubActivator>
 
-                        <AppMenu.SubContent position-area="left span-bottom">
-                            <AppMenu.Item @click="aboutDialogOpen = true">{{ $t("menu.main.others.about") }}</AppMenu.Item>
-                            <AppMenu.Item @click="openDebugLogs()">{{ $t("menu.main.others.debugLogs") }}</AppMenu.Item>
-                        </AppMenu.SubContent>
-                    </AppMenu.Sub>
-                </AppMenu.Content>
-            </AppMenu.Root>
+                            <AppMenu.SubContent position-area="left span-bottom">
+                                <AppMenu.Item @click="aboutDialogOpen = true">{{ $t("menu.main.others.about") }}</AppMenu.Item>
+                                <AppMenu.Item @click="openDebugLogs()">{{ $t("menu.main.others.debugLogs") }}</AppMenu.Item>
+                            </AppMenu.SubContent>
+                        </AppMenu.Sub>
+                    </AppMenu.Content>
+                </AppMenu.Root>
+            </HStack>
         </template>
     </TitleBar>
 
@@ -467,10 +470,10 @@ onMounted(async () => {
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>{{ $t("dialogs.update.available") }}</p>
                     <i18n-t tag="p" keypath="dialogs.update.currentVersion">
-                        <code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">{{ releaseVersion() }}</code>
+                        <code class="text-sm px-2 py-0.5 bg-subtle-bg-3 rounded-md">{{ releaseVersion() }}</code>
                     </i18n-t>
                     <i18n-t tag="p" keypath="dialogs.update.newVersion">
-                        <code class="text-sm px-2 py-0.5 bg-accent-subtle-bg-2 rounded-md">v{{ updateCheckResult.version }}</code>
+                        <code class="text-sm px-2 py-0.5 bg-subtle-bg-3 rounded-md">v{{ updateCheckResult.version }}</code>
                     </i18n-t>
                 </AppAlertDialog.Description>
             </AppAlertDialog.SubContent>
@@ -646,7 +649,7 @@ onMounted(async () => {
                                     <p>{{ $t("dialogs.postLanding.page2.line1", [PRODUCT_NAME]) }}</p>
                                     <i18n-t tag="p" keypath="dialogs.postLanding.page2.line2">
                                         <span>{{ PRODUCT_NAME }}</span>
-                                        <code class="bg-accent-subtle-bg-2 px-1 py-0.5 rounded-md select-text">templates</code>
+                                        <code class="bg-subtle-bg-3 px-1 py-0.5 rounded-md select-text">templates</code>
                                     </i18n-t>
                                     <p>{{ $t("dialogs.postLanding.page2.line3", [PRODUCT_NAME]) }}</p>
                                 </div>
@@ -697,15 +700,15 @@ onMounted(async () => {
                     <HStack alignment="top" :spacing="4" class="text-sm min-w-[33vw]">
                         <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
                             <span>前端版本</span>
-                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ productVersion() }}</span>
+                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ productVersion() }}</span>
                         </VStack>
                         <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
                             <span>後端版本</span>
-                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ backendVersion }}</span>
+                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ backendVersion }}</span>
                         </VStack>
                         <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
                             <span>後端種類</span>
-                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-accent-subtle-bg-2">{{ Backend.name }}</span>
+                            <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ Backend.name }}</span>
                         </VStack>
                     </HStack>
 
