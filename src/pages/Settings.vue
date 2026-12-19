@@ -48,7 +48,7 @@ const inactiveTabClasses = computed(() => {
 });
 
 const activeTabClasses = computed(() => {
-    const common = "rounded-lg px-3 py-2 text-app-text-inv bg-app-text transition duration-100 hover:scale-[1.02] active:scale-[1]".split(" ");
+    const common = "rounded-lg px-3 py-2 text-app-text-inv bg-app-subtext transition duration-100 hover:scale-[1.02] active:scale-[1]".split(" ");
     return common.join(" ");
 });
 

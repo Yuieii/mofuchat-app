@@ -6,7 +6,11 @@ import SettingsControl from '@/components/ui/settings/SettingsControl.vue';
 import SettingsGroup from '@/components/ui/settings/SettingsGroup.vue';
 import SettingsItem from '@/components/ui/settings/SettingsItem.vue';
 import { AppTooltip } from '@/components/ui/tooltip';
+import HStack from "@/components/ui/view/HStack.vue";
 import VStack from '@/components/ui/view/VStack.vue';
+import ColorPicker from "@/components/ui/widgets/ColorPicker.vue";
+import CommonInputContainer from "@/components/ui/widgets/CommonInputContainer.vue";
+import Switch from "@/components/ui/widgets/Switch.vue";
 import { MofuComment } from '@/stores/events';
 import { computed, ref } from 'vue';
 
@@ -53,6 +57,16 @@ const comment = ref<MofuComment>({
 
 <template>
     <EventCommentCreated :comment />
+
+    <SettingsGroup>
+        <HStack alignment="center" :spacing="2" class="p-2 flex-wrap">
+            <Switch />
+            <CommonInputContainer>
+                <input class="outline-none px-3 py-1" placeholder="Placeholder" />
+            </CommonInputContainer>
+            <ColorPicker />
+        </HStack>
+    </SettingsGroup>
 
     <SettingsGroup>
         <VStack :spacing="1" class="text-app-text px-2 py-1 text-sm">

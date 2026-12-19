@@ -171,16 +171,7 @@ onBeforeUnmount(() => ticket.unregister());
     <div v-if="!toBeDeleted" :class="getClasses()">
         <HStack alignment="center" :spacing="3" class="px-3 pl-5">
             <span ref="el" class="px-1"><FontAwesome.GripVertical class="fill-app-subtext h-4" /></span>
-            <AppPopover.Root>
-                <AppPopover.Activator class="inline-flex group outline-none">
-                    <span class="rounded-sm aspect-square w-5 my-2 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50" :style="{ background: getHex() }"></span>
-                </AppPopover.Activator>
-
-                <AppPopover.Content class="rounded-3xl!">
-                    <ColorPicker v-model="serviceColor" @change="(c) => serviceColor = c" />
-                </AppPopover.Content>
-            </AppPopover.Root>
-
+            <ColorPicker class="my-2" v-model="serviceColor" @change="(c) => serviceColor = c" />
             <!-- Service name. -->
             <input :class="['text-app-text', 'grow', 'outline-none']" v-model="serviceName" />
         </HStack>

@@ -35,8 +35,8 @@
         "mantle": oklch(0.933 0.009 264.521),
         "crust": oklch(0.906 0.012 264.507),
     ));
-
-    
+}
+:root {    
     @include make-palette("frappe", (
         "rosewater": oklch(0.895 0.034 31.600),
         "flamingo": oklch(0.844 0.055 18.307),
@@ -65,7 +65,8 @@
         "mantle": oklch(0.297 0.029 276.214),
         "crust": oklch(0.272 0.026 275.115),
     ));
-    
+}
+:root {
     @include make-palette("macchiato", (
         "rosewater": oklch(0.911 0.029 31.133),
         "flamingo": oklch(0.863 0.048 18.120),
@@ -94,7 +95,8 @@
         "mantle": oklch(0.249 0.030 278.435),
         "crust": oklch(0.219 0.025 280.657),
     ));
-    
+}
+:root {
     @include make-palette("mocha", (
         "rosewater": oklch(0.923 0.024 30.492),
         "flamingo": oklch(0.880 0.042 17.975),

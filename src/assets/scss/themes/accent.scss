@@ -18,11 +18,11 @@
         --mofu-app-subtext-muted: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 40% / 70%);
         --mofu-app-text-inv: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 95%);
 
-        --mofu-titlebar-bg: hsla(var(--mofu-accent-color-h) calc(var(--mofu-accent-color-s) * 1.2) 35%);
+        --mofu-titlebar-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 40%);
         --mofu-titlebar-bg-image: none;
         --mofu-titlebar-text: #fff;
         --mofu-titlebar-text-main: #fff8;
-        --mofu-titlebar-button-bg: #fff3;
+        --mofu-titlebar-button-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 60% / 0.5);
         --mofu-titlebar-button-hover-bg: #fff6;
         --mofu-titlebar-button-hover-bg: #fff1;
 
@@ -83,7 +83,7 @@
         --mofu-titlebar-bg-image: none;
         --mofu-titlebar-text: #fff;
         --mofu-titlebar-text-main: #fff8;
-        --mofu-titlebar-button-bg: #fff3;
+        --mofu-titlebar-button-bg: hsla(var(--mofu-accent-color-h) var(--mofu-accent-color-s) 60% / 0.5);
         --mofu-titlebar-button-hover-bg: #fff6;
         --mofu-titlebar-button-hover-bg: #fff1;
 

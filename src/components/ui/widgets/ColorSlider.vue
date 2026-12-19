@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Slider } from "@vuetify/v0";
+import { AppTooltip } from "../tooltip";
 
 const emit = defineEmits<{
     (e: "commit"): void;
@@ -25,8 +26,19 @@ const model = defineModel<number>();
         <Slider.Track 
             class="relative h-3 w-full rounded-full overflow-hidden border border-gray-100 dark:border-accent-700" 
             :style="{ background: gradient }" />
+
+
         <Slider.Thumb 
-            class="absolute top-1/2 size-5 rounded-full border-2 border-white drop-shadow-[0_0_0.1em] drop-shadow-gray-300 dark:drop-shadow-accent-700 -translate-x-1/2 -translate-y-1/2" 
-            :style="{ background: thumbColor }"/>
+            class="absolute top-1/2 size-5 rounded-full border-2 cursor-pointer border-white drop-shadow-[0_0_0.1em] drop-shadow-gray-300 dark:drop-shadow-accent-700 -translate-x-1/2 -translate-y-1/2" 
+            :style="{ background: thumbColor }">
+            <AppTooltip.Root>
+                <AppTooltip.Activator>
+                    <div class="size-5 -translate-x-0.5 -translate-y-0.5 rounded-full"></div>
+                </AppTooltip.Activator>
+                <AppTooltip.Content class="-translate-x-0.5 -translate-y-0.5">
+                    <span>{{ model }}</span>
+                </AppTooltip.Content>
+            </AppTooltip.Root>
+        </Slider.Thumb>
     </Slider.Root>
 </template>

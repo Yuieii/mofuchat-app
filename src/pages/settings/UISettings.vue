@@ -46,12 +46,13 @@ interface ThemeDefinition {
 }
 
 const colors = [
-    { hue: 340, saturation: 27 },
-    { hue: 0, saturation: 30 },
-    { hue: 12, saturation: 40 },
-    { hue: 46, saturation: 17 },
-    { hue: 84, saturation: 13 },
+    { hue: 336, saturation: 29 },
+    { hue: 0, saturation: 20 },
+    { hue: 37, saturation: 24 },
+    { hue: 72, saturation: 25 },
+    { hue: 109, saturation: 19 },
     { hue: 168, saturation: 17 },
+    { hue: 192, saturation: 21 },
     { hue: 226, saturation: 21 },
     { hue: 272, saturation: 25 },
 ];

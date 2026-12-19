@@ -11,8 +11,7 @@ import NumberInput from "./NumberInput.vue";
 import VStack from "../view/VStack.vue";
 import HStack from "../view/HStack.vue";
 import Switch from "./Switch.vue";
-
-const { isLight } = useTheme();
+import { AppPopover } from "../popover/index.ts";
 
 const extModel = defineModel<RGBColor>();
 
@@ -507,52 +506,63 @@ onUnmounted(() => {
 </style>
 
 <template>
-    <VStack>
-        <HStack>
-            <div ref="hueRing" class="mf-hue-picker w-[169.7px] h-[169.7px] flex items-center justify-center rounded-full m-5 bg-white dark:bg-accent-800">
-                <div ref="huePicker" class="z-2 absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-[1.5em] border-2 border-black outline-2 outline-white" :style="getHuePickerStyle()"></div>
-                <div ref="preview" class="mf-color-picker-slice relative w-[120px] h-[120px]" :style="getPreviewStyle()">
-                    <div ref="picker" class="z-2 absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 border-2 border-black outline-3 outline-white rounded-full" :style="getPickerStyle()"></div>
-                </div>
-            </div>
+    <AppPopover.Root>
+        <AppPopover.Activator class="inline-flex group outline-none" :class="$attrs.class" :style="$attrs.style">
+            <slot :hex="getHex()">
+                <span class="rounded-sm aspect-square w-5 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50" :style="{ background: getHex() }"></span>
+            </slot>
+        </AppPopover.Activator>
 
-            <VStack class="text-sm px-3 py-2 gap-2">
-                <VStack>
-                    <span class="text-app-text">HSV</span>
-                    <span class="select-text w-36 text-app-text-muted">{{ models.h.value[0] }}º, {{ models.s.value[0] }}%, {{ models.v.value[0] }}%</span>
-                </VStack>
-                <VStack>
-                    <span class="text-app-text">RGB</span>
-                    <input ref="hexEl" maxlength="7" class="transition-[outline-color] outline-accent-500 outline-accent-alpha-0 rounded-xs outline-0 focus:outline-2 focus:outline-accent-500 focus:outline-accent-alpha-20 -mx-2 px-2 -my-1 py-1 text-app-text-muted" @input="setHex()" @change="invalidateNonHex()" v-model="hexInputRef" />
-                </VStack>
-            </VStack>
-        </HStack>
-
-        <VStack class="bg-overlay-bg-2">
-            <div class="flex flex-row justify-center gap-2 p-2">
-                <Button @click="setCurrentColorMode('hsv')" :disabled="currentColorMode == 'hsv'" class="text-xs">HSV</Button>
-                <Button @click="setCurrentColorMode('rgb')" :disabled="currentColorMode == 'rgb'" class="text-xs">RGB</Button>
-            </div>
-
-            <div class="flex flex-col gap-1 bg-surface-bg-2 m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
-                <div class="flex flex-col" v-for="slider in specs[currentColorMode]" :key="slider.id">
-                    <div class="flex flex-row mx-3 text-app-subtext text-sm justify-between">
-                        <span class="inline-flex flex-row gap-2 items-center">
-                            {{ $t(`components.colorPicker.sliders.${slider.label}`) }}
-                            <Switch v-if="slider.id === 'h'" v-model="hueAlwaysVisible" />
-                        </span>
-                        <span>
-                            {{ slider.valuePrefix ?? "" }}
-                            <NumberInput :min="slider.min" :max="slider.max" v-model="model(slider).value[0]" />
-                            {{ slider.valueSuffix ?? "" }}
-                        </span>
+        <AppPopover.Content class="rounded-3xl!">
+            <VStack>
+                <HStack>
+                    <div ref="hueRing" class="mf-hue-picker w-[169.7px] h-[169.7px] flex items-center justify-center rounded-full m-5 bg-overlay-bg-1">
+                        <div ref="huePicker" class="z-2 absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-[1.5em] border-2 border-black outline-2 outline-white" :style="getHuePickerStyle()"></div>
+                        <div ref="preview" class="mf-color-picker-slice relative w-[120px] h-[120px]" :style="getPreviewStyle()">
+                            <div ref="picker" class="z-2 absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 border-2 border-black outline-3 outline-white rounded-full" :style="getPickerStyle()"></div>
+                        </div>
                     </div>
-                    <ColorSlider 
-                        :min="slider.min" :max="slider.max" v-model="model(slider).value[0]" 
-                        :gradient="getGradient(slider)" :thumb-color="getThumbColor(slider)"
-                        @commit="emit('commit')" />
-                </div>
-            </div>
-        </VStack>
-    </VStack>
+
+                    <VStack class="text-sm px-3 py-2 gap-2">
+                        <VStack>
+                            <span class="text-app-text">HSV</span>
+                            <span class="select-text w-36 text-app-text-muted">{{ models.h.value[0] }}º, {{ models.s.value[0] }}%, {{ models.v.value[0] }}%</span>
+                        </VStack>
+                        <VStack>
+                            <span class="text-app-text">RGB</span>
+                            <input ref="hexEl" maxlength="7" class="transition-[outline-color] outline-accent-500 outline-accent-alpha-0 rounded-xs outline-0 focus:outline-2 focus:outline-accent-500 focus:outline-accent-alpha-20 -mx-2 px-2 -my-1 py-1 text-app-text-muted" @input="setHex()" @change="invalidateNonHex()" v-model="hexInputRef" />
+                        </VStack>
+                    </VStack>
+                </HStack>
+
+                <VStack class="bg-overlay-bg-2">
+                    <div class="flex flex-row justify-center gap-2 p-2">
+                        <Button @click="setCurrentColorMode('hsv')" :disabled="currentColorMode == 'hsv'" class="text-xs">HSV</Button>
+                        <Button @click="setCurrentColorMode('rgb')" :disabled="currentColorMode == 'rgb'" class="text-xs">RGB</Button>
+                    </div>
+
+                    <div class="flex flex-col gap-1 bg-surface-bg-2 m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
+                        <div class="flex flex-col" v-for="slider in specs[currentColorMode]" :key="slider.id">
+                            <div class="flex flex-row mx-3 text-app-subtext text-sm justify-between">
+                                <span class="inline-flex flex-row gap-2 items-center">
+                                    {{ $t(`components.colorPicker.sliders.${slider.label}`) }}
+                                    <Switch v-if="slider.id === 'h'" v-model="hueAlwaysVisible" />
+                                </span>
+                                <span>
+                                    {{ slider.valuePrefix ?? "" }}
+                                    <NumberInput :min="slider.min" :max="slider.max" v-model="model(slider).value[0]" />
+                                    {{ slider.valueSuffix ?? "" }}
+                                </span>
+                            </div>
+                            <ColorSlider 
+                                :min="slider.min" :max="slider.max" v-model="model(slider).value[0]" 
+                                :gradient="getGradient(slider)" :thumb-color="getThumbColor(slider)"
+                                @commit="emit('commit')" />
+                        </div>
+                    </div>
+                </VStack>
+            </VStack>        
+        </AppPopover.Content>
+    </AppPopover.Root>
+    
 </template>
