@@ -241,7 +241,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
             if (node.meta === "mofu-release") {
                 return [
                     h("div", {
-                        class: "version"
+                        class: "mofu-version"
                     }, () => renderMarkdown(root))
                 ];
             }
@@ -250,7 +250,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
                 return [
                     h(CollapsedPanel, {
                         label: "釋出前更新記錄",
-                        class: "pre-beta-panel"
+                        class: "mofu-pre-beta-panel"
                     }, () => h(VStack, {
                         spacing: 4,
                         class: "py-4"

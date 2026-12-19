@@ -259,6 +259,13 @@ let checkUpdateInterval: number | undefined = undefined;
 //     await startUpdate();
 // }
 
+function parseMarkdown(update: UpdateCheckResult) {
+    return Utils.parseMarkdown(`\`\`\`md mofu-release
+# v${update.version}
+${update.body ?? ""}
+\`\`\``);
+}
+
 onMounted(async () => {
     try {
         backendVersion.value = "v" + await Commands.getVersion();
@@ -478,9 +485,9 @@ onMounted(async () => {
                         <code class="text-sm px-2 py-0.5 bg-subtle-bg-3 rounded-md">v{{ updateCheckResult.version }}</code>
                     </I18nT>
 
-                    <CollapsedPanel v-if="updateCheckResult.body" label="更新說明" class="mt-2">
-                        <VStack class="px-2 py-1">
-                            <ChangelogRenderer :root="Utils.parseMarkdown(updateCheckResult.body)" />
+                    <CollapsedPanel v-if="updateCheckResult.body" label="更新說明" class="mt-2 mofu-updater-panel">
+                        <VStack class="max-h-[40vh] overflow-y-auto">
+                            <ChangelogRenderer :root="parseMarkdown(updateCheckResult)" />
                         </VStack>
                     </CollapsedPanel>
                 </AppAlertDialog.Description>

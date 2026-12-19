@@ -60,11 +60,20 @@ onMounted(() => {
 <style lang="scss">
 
 @layer components {
-    .pre-beta-panel {
+    .mofu-pre-beta-panel {
         width: calc(650px + var(--spacing) * 10);
     }
 
-    .version {
+    .mofu-updater-panel {
+        .mofu-version {
+            max-width: 100%;
+            margin: 0;
+            border-radius: 0;
+            background: transparent;
+        }
+    }
+
+    .mofu-version {
         display: flex;
         flex-direction: column;
 
