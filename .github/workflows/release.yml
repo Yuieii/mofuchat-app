@@ -32,6 +32,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      - name: Extract changelog
+        id: changelog
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: deno run --allow-read --allow-write --allow-env ./build/extract-changelog.ts
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,7 +51,4 @@ jobs:
           releaseDraft: true
           prerelease: false
           tauriScript: deno task tauri
-          releaseBody: |
-            > [!WARNING]
-            > MofuChat 目前尚處於開發中階段，很有可能出現未預期的錯誤。 \
-            > 很有可能遭遇功能不完整或是異常狀況等情形，造成不便敬請見諒。
+          releaseBody: ${{ steps.changelog.outputs.text }}

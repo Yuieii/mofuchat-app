@@ -35,6 +35,8 @@ import App from "./App.vue";
 import Callout from "@/components/ui/widgets/Callout.vue";
 import CommonInputContainer from "@/components/ui/widgets/CommonInputContainer.vue";
 import { Utils } from "@/utils.ts";
+import ChangelogRenderer from "@/components/markdown/ChangelogRenderer.vue";
+import CollapsedPanel from "@/components/ui/CollapsedPanel.vue";
 
 useMofuServiceEvents();
 
@@ -469,12 +471,18 @@ onMounted(async () => {
                 <AppAlertDialog.Description>
                     <MofuChatBrand class="pb-3 pt-1" />
                     <p>{{ $t("dialogs.update.available") }}</p>
-                    <i18n-t tag="p" keypath="dialogs.update.currentVersion">
+                    <I18nT tag="p" keypath="dialogs.update.currentVersion">
                         <code class="text-sm px-2 py-0.5 bg-subtle-bg-3 rounded-md">{{ releaseVersion() }}</code>
-                    </i18n-t>
-                    <i18n-t tag="p" keypath="dialogs.update.newVersion">
+                    </I18nT>
+                    <I18nT tag="p" keypath="dialogs.update.newVersion">
                         <code class="text-sm px-2 py-0.5 bg-subtle-bg-3 rounded-md">v{{ updateCheckResult.version }}</code>
-                    </i18n-t>
+                    </I18nT>
+
+                    <CollapsedPanel v-if="updateCheckResult.body" label="更新說明" class="mt-2">
+                        <VStack class="px-2 py-1">
+                            <ChangelogRenderer :root="Utils.parseMarkdown(updateCheckResult.body)" />
+                        </VStack>
+                    </CollapsedPanel>
                 </AppAlertDialog.Description>
             </AppAlertDialog.SubContent>
             <AppAlertDialog.ActionBar>

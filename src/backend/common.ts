@@ -116,6 +116,7 @@ export type UpdaterEvent =
 
 export interface UpdateCheckResult {
     version: string;
+    body?: string;
 }
 
 export interface FileFilter {
