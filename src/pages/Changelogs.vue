@@ -154,7 +154,7 @@ onMounted(() => {
     <VStack lang="zh-Hant" alignment="center" :spacing="4" class="shrink! select-text py-5 overflow-auto text-app-text wrap-break-word">
         <ChangelogRenderer v-if="root" :root />
 
-        <CollapsedPanel v-if="preRoot" label="釋出前更新記錄" class="pre-beta-panel">
+        <CollapsedPanel v-if="preRoot" label="釋出前更新記錄" class="mofu-pre-beta-panel">
             <VStack :spacing="4" class="py-4">
                 <ChangelogRenderer :root="preRoot" />
             </VStack>
