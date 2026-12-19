@@ -3,7 +3,6 @@ import { Utils } from "@/utils.ts";
 import { RGBColor } from "@/stores/config.ts";
 
 import { computed, onMounted, onUnmounted, reactive, Ref, ref, toRef, useTemplateRef, watch } from "vue";
-import { useTheme } from "@/composables/index.ts";
 import Button from "./Button.vue";
 import ColorSlider from "./ColorSlider.vue";
 import { isNull } from "@vuetify/v0";
@@ -333,7 +332,7 @@ function handlePickerMouseMove(event: MouseEvent) {
 }
 
 function handlePickerMouseUp(event: MouseEvent) {
-    document.body.removeEventListener("mousemove", handlePickerMouseMove);
+    window.removeEventListener("mousemove", handlePickerMouseMove);
     emit("commit");
 }
 
@@ -357,13 +356,13 @@ function handlePickerMouseDown(event: MouseEvent) {
     
     handlePickerMouseMove(event);
 
-    document.body.addEventListener("mousemove", handlePickerMouseMove);
-    document.body.addEventListener("mouseup", handlePickerMouseUp);
-    document.addEventListener("mouseleave", handlePickerMouseOut);
+    window.addEventListener("mousemove", handlePickerMouseMove);
+    window.addEventListener("mouseup", handlePickerMouseUp);
+    // document.addEventListener("mouseleave", handlePickerMouseOut);
 }
 
 function handleHuePickerMouseUp(event: MouseEvent) {
-    document.body.removeEventListener("mousemove", handleHuePickerMouseMove);
+    window.removeEventListener("mousemove", handleHuePickerMouseMove);
     emit("commit");
 }
 
@@ -387,9 +386,9 @@ function handleHuePickerMouseDown(event: MouseEvent) {
 
     handleHuePickerMouseMove(event);
 
-    document.body.addEventListener("mousemove", handleHuePickerMouseMove);
-    document.body.addEventListener("mouseup", handleHuePickerMouseUp);
-    document.addEventListener("mouseleave", handleHuePickerMouseOut);
+    window.addEventListener("mousemove", handleHuePickerMouseMove);
+    window.addEventListener("mouseup", handleHuePickerMouseUp);
+    // document.addEventListener("mouseleave", handleHuePickerMouseOut);
 }
 
 function handleHuePickerMouseMove(event: MouseEvent) { 
@@ -404,8 +403,8 @@ function handleHuePickerMouseMove(event: MouseEvent) {
             return n > 1 ? 1 : n < 0 ? 0 : n; 
         }
 
-        const x = -(clamp01((event.clientX - rect.x) / rect.width) - 0.5);
-        const y = -(clamp01((event.clientY - rect.y) / rect.height) - 0.5);
+        const x = -(((event.clientX - rect.x) / rect.width) - 0.5);
+        const y = -(((event.clientY - rect.y) / rect.height) - 0.5);
         const deg = (() => {
             let deg = Math.atan2(y, x) / Math.PI * 180 - 30;
             while (deg < 0) deg += 360;
@@ -442,12 +441,12 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-    document.body.removeEventListener("mousemove", handlePickerMouseMove);
-    document.body.removeEventListener("mouseup", handlePickerMouseUp);
+    window.removeEventListener("mousemove", handlePickerMouseMove);
+    window.removeEventListener("mouseup", handlePickerMouseUp);
     document.removeEventListener("mouseleave", handlePickerMouseOut);
 
-    document.body.removeEventListener("mousemove", handleHuePickerMouseMove);
-    document.body.removeEventListener("mouseup", handleHuePickerMouseUp);
+    window.removeEventListener("mousemove", handleHuePickerMouseMove);
+    window.removeEventListener("mouseup", handleHuePickerMouseUp);
     document.removeEventListener("mouseleave", handleHuePickerMouseOut);
 
     const outer = preview.value;
@@ -507,7 +506,7 @@ onUnmounted(() => {
 
 <template>
     <AppPopover.Root>
-        <AppPopover.Activator class="inline-flex group outline-none" :class="$attrs.class" :style="$attrs.style">
+        <AppPopover.Activator ref="activator" class="inline-flex group outline-none" :class="$attrs.class" :style="$attrs.style">
             <slot :hex="getHex()">
                 <span class="rounded-sm aspect-square w-5 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50" :style="{ background: getHex() }"></span>
             </slot>

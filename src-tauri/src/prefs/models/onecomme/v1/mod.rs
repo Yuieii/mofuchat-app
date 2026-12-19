@@ -6,6 +6,9 @@ pub use speech::SpeechConfig;
 pub mod app;
 pub use app::AppConfig;
 
+pub mod comment;
+pub use comment::CommentConfig;
+
 pub mod platform;
 pub use platform::PlatformConfig;
 
@@ -30,6 +33,7 @@ pub struct Config {
     pub notification: NotificationConfig,
     pub integration: IntegrationConfig,
     pub app: AppConfig,
+    pub comment: CommentConfig,
 }
 
 #[derive(Default, Serialize, Deserialize, Clone, Debug)]

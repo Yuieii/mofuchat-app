@@ -104,12 +104,17 @@ export interface NotificationConfig {
     notify: NotificationNotifyConfig;
 }
 
+export interface CommentConfig {
+    excludeUser: string;
+}
+
 export interface Config { 
     speech: SpeechConfig;
     app: AppConfig;
     platform: PlatformConfig;
     notification: NotificationConfig;
     ui: UIConfig;
+    comment: CommentConfig;
 }
 
 export interface ConfigModel { 
@@ -168,7 +173,7 @@ export async function startImportFromOneComme() {
 }
 
 export const ConfigStore = reactive({
-    data: <Preferences | null>{ config: {}, speechDict: {} },
+    data: <Preferences | null>null,
     isLoading: false,
 
     generic<T, C>(container: () => C | undefined, visitor: (container: C) => T) {
@@ -241,7 +246,13 @@ export const ConfigStore = reactive({
         this.isLoading = true;
 
         try {
-            const config = await Commands.getPreferences();
+            const config = await Promise.race([
+                Commands.getPreferences(),
+                (async () => {
+                    await Utils.delay(5000);
+                    throw new Error("Preference getting timed out");
+                })()
+            ]);
             
             if (this.data == null) {
                 this.data = reactive(config);

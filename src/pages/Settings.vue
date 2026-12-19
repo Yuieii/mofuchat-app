@@ -24,7 +24,6 @@ import CommentsSettings from "./settings/CommentsSettings.vue";
 import APISettings from "./settings/APISettings.vue";
 import { useDevMode } from "@/composables/config.ts";
 import DevModeBadge from "@/components/ui/widgets/DevModeBadge.vue";
-import { Utils } from "@/utils.ts";
 import WidgetGallery from "./settings/WidgetGallery.vue";
 
 const i18n = useI18n();
@@ -33,7 +32,7 @@ const { devMode } = useDevMode();
 
 const tabs = computed(() => [
     { icon: "", translationKey: "speech" },
-    { icon: "", translationKey: "comments", devModeOnly: true },
+    { icon: "", translationKey: "comments" },
     { icon: "", translationKey: "site" },
     { icon: "", translationKey: "ui" },
     { icon: "", translationKey: "notification" },

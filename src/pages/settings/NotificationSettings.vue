@@ -7,8 +7,7 @@ import Button from '@/components/ui/widgets/Button.vue';
 import Slider from '@/components/ui/widgets/Slider.vue';
 import Switch from '@/components/ui/widgets/Switch.vue';
 import { makeConfigRef } from '@/composables/config';
-import { ConfigStore } from '@/stores/config';
-import { ref, watch, WatchHandle, WatchSource } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SettingsItemContainer from '@/components/ui/settings/SettingsItemContainer.vue';
 import { useTheme } from '@/composables';
@@ -16,6 +15,9 @@ import { Backend } from '@/backend';
 import SimpleAudioWaveform from '@/components/ui/widgets/SimpleAudioWaveform.vue';
 import HStack from '@/components/ui/view/HStack.vue';
 import { FontAwesome } from '@/components/ui/icons';
+import { IS_DEV } from '@/constants';
+import SettingsControl from '@/components/ui/settings/SettingsControl.vue';
+import CollapsedPanel from '@/components/ui/CollapsedPanel.vue';
 
 const { isLight } = useTheme();
 
@@ -29,6 +31,8 @@ const mainSoundEnabled = makeConfigRef({
         return false;
     },
 });
+
+const mainSoundExpanded = ref(true);
 
 const mainSoundFile = makeConfigRef({
     getFromConfig(c) {
@@ -47,6 +51,24 @@ const mainSoundVolume = makeConfigRef({
         return 0.5;
     },
     debounce: true,
+});
+
+const excludedUser = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.notification.sound.excludeUser;
+    },
+    defaultValue() {
+        return "";
+    },
+});
+
+const notifyEnabled = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.notification.notify.enabled;
+    },
+    defaultValue() {
+        return false;
+    },
 });
 
 async function mainClearFile() {
@@ -144,38 +166,63 @@ watch(() => mainSoundVolume.value, volume => {
 
 <template>
     <SettingsGroup>
-        <SettingsItem :label="$t('settings.notification.enabled')">
-            <Switch class="mr-5" v-model="mainSoundEnabled" />
+        <SettingsItem :label="$t('settings.notification.soundEnabled')">
+            <SettingsControl>
+                <Switch v-model="mainSoundEnabled" />
+            </SettingsControl>
         </SettingsItem>
     </SettingsGroup>
-    <KeepAlive>
-        <SettingsGroup v-if="mainSoundEnabled">
-            <SettingsItem :label="$t('settings.notification.main.file')">
-                <HStack alignment="center" :spacing="2" class="mr-5">
-                    <Button @click="mainClearFile()">{{ $t("general.actions.clear") }}</Button>
-                    <Button @click="mainShowOpenFilePicker()">{{ $t("general.chooseFileButton") }}</Button>
-                </HStack>
-            </SettingsItem>
-            <SettingsItemContainer>
-                <VStack grow :spacing="2" class="py-2 text-xs max-w-full text-app-subtext">
-                    <HStack class="max-w-full min-w-0 overflow-x-auto scrollbar-none px-5">
-                        <HStack>
-                            <span v-if="mainSoundFile">{{ mainSoundFile }}</span>
-                            <span v-else>{{ $t("settings.notification.defaultSound") }}</span>
-                        </HStack>
-                    </HStack>
 
-                    <HStack :spacing="3" class="px-5">
-                        <Button @click="playOneShot(mainAudioBuffer, mainGain, () => mainAudioSince = now())">
-                            <FontAwesome.Play class="w-4 fill-white" />
-                        </Button>
-                        <SimpleAudioWaveform :buffer="mainAudioData" :since="mainAudioSince" class="grow" />
-                    </HStack>
-                </VStack>
-            </SettingsItemContainer>
-            <SettingsItem :label="$t('settings.notification.main.volume')">
-                <Slider :min="0" :max="1" :step="0.01" v-model="mainSoundVolume" class="mr-5 w-full" />
-            </SettingsItem>
-        </SettingsGroup>
+    <KeepAlive>
+        <CollapsedPanel v-if="mainSoundEnabled" :label="$t('settings.notification.main.title')" v-model="mainSoundExpanded">
+            <VStack class="gap-5 p-3 text-sm">
+                <SettingsGroup>
+                    <SettingsItem :label="$t('settings.notification.main.file')">
+                        <SettingsControl>
+                            <HStack alignment="center" :spacing="2">
+                                <Button @click="mainClearFile()">{{ $t("general.actions.clear") }}</Button>
+                                <Button @click="mainShowOpenFilePicker()">{{ $t("general.chooseFileButton") }}</Button>
+                            </HStack>
+                        </SettingsControl>
+                    </SettingsItem>
+                    <SettingsItemContainer>
+                        <VStack grow :spacing="2" class="py-2 text-xs max-w-full text-app-subtext">
+                            <HStack class="max-w-full min-w-0 overflow-x-auto scrollbar-none px-5">
+                                <HStack>
+                                    <span v-if="mainSoundFile">{{ mainSoundFile }}</span>
+                                    <span v-else>{{ $t("settings.notification.defaultSound") }}</span>
+                                </HStack>
+                            </HStack>
+
+                            <HStack :spacing="3" class="px-5">
+                                <Button @click="playOneShot(mainAudioBuffer, mainGain, () => mainAudioSince = now())">
+                                    <FontAwesome.Play class="w-4 fill-white" />
+                                </Button>
+                                <SimpleAudioWaveform :buffer="mainAudioData" :since="mainAudioSince" class="grow" />
+                            </HStack>
+                        </VStack>
+                    </SettingsItemContainer>
+                    <SettingsItem :label="$t('settings.notification.main.volume')">
+                        <SettingsControl class="w-full">
+                            <Slider :min="0" :max="1" :step="0.01" v-model="mainSoundVolume" class="grow" />
+                        </SettingsControl>
+                    </SettingsItem>
+                </SettingsGroup>
+                    
+                <SettingsGroup v-if="mainSoundEnabled" :label="$t('settings.comments.excludedUser')">
+                    <CommonInputContainer class="border-none">
+                        <textarea class="font-mono px-5 py-3 w-full outline-none" v-model="excludedUser"></textarea>
+                    </CommonInputContainer>
+                </SettingsGroup>
+            </VStack>
+        </CollapsedPanel>
     </KeepAlive>
+
+    <SettingsGroup>
+        <SettingsItem :label="$t('settings.notification.notifyEnabled')">
+            <SettingsControl>
+                <Switch v-model="notifyEnabled" />
+            </SettingsControl>
+        </SettingsItem>
+    </SettingsGroup>
 </template>

@@ -94,7 +94,7 @@
             }
         },
         "notification": {
-            "enabled": "Comment ringtone",
+            "soundEnabled": "Comment ringtone",
             "defaultSound": "Default sound",
             "chooseAudioFileTitle": "Choose an audio file",
             "main": {

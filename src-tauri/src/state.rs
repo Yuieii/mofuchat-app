@@ -73,6 +73,12 @@ impl AppState {
         self.prefs.lock().await
     }
 
+    pub async fn config<T: Clone, F: FnOnce(&Prefs) -> &T>(&self, extract: F) -> T {
+        let prefs = self.lock_prefs().await;
+        let val = extract(&*prefs);
+        val.clone()
+    }
+
     pub async fn lock_active_tasks(&self) -> MutexGuard<'_, HashMap<String, JoinHandle<()>>> {
         self.active_tasks.lock().await
     }
@@ -109,18 +115,19 @@ impl AppState {
         Ok(())
     }
 
+    /// Export the comment to OBS templates.
+    /// 
+    /// The preference mutex must not be held when exporting comments.
+    /// Doing that will result in instant deadlock.
     pub async fn export_comment(&self, mut comment: Comment) -> Result<()> {
-        let prefs = self.lock_prefs().await;
-        let Some(service) = prefs
-            .config
-            .services
+        let services = self.config(|p| &p.config.services).await;
+        let Some(service) = services
             .iter()
             .find(|s| s.id == comment.id)
             .cloned()
         else {
             return Ok(());
         };
-        drop(prefs);
 
         if !service.write {
             return Ok(());
@@ -133,7 +140,19 @@ impl AppState {
         Ok(())
     }
 
+    /// Push the comment to comment logs, frontend, etc.
+    /// 
+    /// The preference mutex must not be held when pushing comments.
+    /// Doing that will result in instant deadlock.
     pub async fn push_comment(&self, mut comment: Comment) -> Result<()> {
+        let excluded_users = self.config(|p| &p.config.config.comment.exclude_user).await;
+        for line in excluded_users.lines() {
+            if line.trim_matches(':') == comment.data.user_id {
+                log::debug!("Excluded comment from user: {:?}", comment.data.user_id);
+                return Ok(());
+            }
+        }
+        
         comment.data.generate_comment_from_renderer();
 
         if let Err(err) = self.connection.insert(&comment).await {
@@ -164,6 +183,10 @@ pub trait ManagerExt<R> {
         self.app_state().lock_prefs().await
     }
 
+    async fn config<T: Clone, F: Send + FnOnce(&Prefs) -> &T>(&self, extract: F) -> T {
+        self.app_state().config(extract).await
+    }
+
     fn event_tx(&self) -> &broadcast::Sender<AppEvent> {
         self.app_state().event_tx()
     }
@@ -184,10 +207,18 @@ pub trait ManagerExt<R> {
         self.app_state().clear_comments().await
     }
 
+    /// Push the comment to comment logs, frontend, etc.
+    /// 
+    /// The preference mutex must not be held when pushing comments.
+    /// Doing that will result in instant deadlock.
     async fn push_comment(&self, comment: Comment) -> Result<()> {
         self.app_state().push_comment(comment).await
     }
 
+    /// Export the comment to OBS templates.
+    /// 
+    /// The preference mutex must not be held when exporting comments.
+    /// Doing that will result in instant deadlock.
     async fn export_comment(&self, comment: Comment) -> Result<()> {
         self.app_state().export_comment(comment).await
     }

@@ -19,11 +19,8 @@ use youtube_chat::{
 
 use crate::{
     comments::{
-        Comment, CommentData, CommentRenderer, CommonCommentData, youtube::YouTubeCommentData,
-    },
-    prefs::Service,
-    services::{ServiceEvent, adapter::ServiceAdapter},
-    state::ManagerExt,
+        Comment, CommentData, CommentRenderer, CommonCommentData, UserBadge, youtube::YouTubeCommentData,
+    }, prefs::Service, services::{ServiceEvent, adapter::ServiceAdapter}, state::ManagerExt,
 };
 
 #[async_trait]
@@ -123,13 +120,12 @@ impl YouTubeServiceHandler {
     }
 
     pub async fn start(&self) {
+        let id = &self.service_id;
         let service = self
             .app_handle()
-            .lock_prefs()
-            .await
-            .get_service_by_id(&self.service_id)
-            .unwrap()
-            .clone();
+            .app_state()
+            .config(move |p| p.get_service_by_id(id).unwrap())
+            .await;
 
         let client = LiveChatClientBuilder::new().url(&service.url).unwrap();
 
@@ -218,6 +214,10 @@ impl YouTubeServiceHandler {
             return;
         }
 
+        drop(lock);
+
+        log::debug!("YouTube chat item debug: {:?}", item);
+
         let service = self
             .app_handle()
             .lock_prefs()
@@ -244,8 +244,7 @@ impl YouTubeServiceHandler {
                         name: i.alt.clone().unwrap_or_default(),
                         url: {
                             let mut url = i.url.clone();
-                            url = url.replace("w24", "h72");
-                            url = url.replace("h24", "h72");
+                            url = url.replace("w24-h24", "w72-h72");
                             url
                         },
                     })
@@ -257,6 +256,15 @@ impl YouTubeServiceHandler {
                 }],
             })
             .flatten()
+            .collect();
+
+        let badges: Vec<_> = item.author.badge
+            .iter()
+            .cloned()
+            .map(|b| UserBadge {
+                url: b.thumbnail.url,
+                label: b.label
+            })
             .collect();
 
         let _ = self
@@ -276,6 +284,7 @@ impl YouTubeServiceHandler {
                             .unwrap_or_else(|| Utc::now())
                             .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
                         renderers,
+                        badges,
                         ..Default::default()
                     },
                 }),
@@ -286,7 +295,8 @@ impl YouTubeServiceHandler {
     async fn push_comment(&self, mut comment: Comment) -> Result<()> {
         let app = self.app_handle();
         let prefs = app.lock_prefs().await;
-        let config = &prefs.config.config;
+        let config = prefs.config.config.clone();
+        drop(prefs);
 
         if config.platform.youtube.cut_handle_at {
             if comment.data.name.starts_with("@") {

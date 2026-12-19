@@ -57,7 +57,9 @@
             "speechFormat": "朗讀格式",
             "excludedUser": "朗讀排除"
         },
-        "comments": {},
+        "comments": {
+            "excludedUser": "排除的使用者"
+        },
         "site": {
             "twitch": {
                 "getChannelPointMessage": "接收忠誠點數訊息",
@@ -100,10 +102,12 @@
             }
         },
         "notification": {
-            "enabled": "收到留言時播放音效",
+            "soundEnabled": "收到留言時播放音效",
+            "notifyEnabled": "收到留言時發出系統通知",
             "defaultSound": "預設音效",
             "chooseAudioFileTitle": "選擇音訊檔案",
             "main": {
+                "title": "主要音效",
                 "volume": "音量",
                 "file": "音訊檔案"
             }

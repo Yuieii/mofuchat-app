@@ -11,6 +11,7 @@ const notes = (targetTag
   
 const bodyOnly = notes
   .replace(/^#+\s*v?\d+\.\d+\.\d+[^\n]*\r?\n+/, "")
+  .replace(/{{\s+PRODUCT_NAME\s+}}/g, "MofuChat")
   .trim();
 
 const githubOutput = Deno.env.get("GITHUB_OUTPUT");

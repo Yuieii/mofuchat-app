@@ -1,4 +1,13 @@
 ```md mofu-release
+# v26.1220.0
+## 新增
+- UX: 現在可以排除留言的使用者
+- YouTube: 現在支援顯示留言使用者的徽章
+## 修正
+- YouTube: 修正收到 YouTube 留言之後會讓 {{ PRODUCT_NAME }} 陷入死結的錯誤
+```
+
+```md mofu-release
 # v26.1219.2
 ## 新增
 - UX: 從這一個版本開始，之後有更新時會顯示更新內容

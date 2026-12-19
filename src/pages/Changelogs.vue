@@ -23,18 +23,16 @@ const root = ref<Root | null>(null);
 const preRoot = ref<Root | null>(null);
 
 function loadChangelogs() {
-    const productNamePattern = /{{\s+PRODUCT_NAME\s+}}/g;
-
     (async () => {
         try {
             const content = await fetch(`/changelogs/${i18n.locale.value}.md`);
             const text = await content.text();
             if (text.trim().startsWith("<")) throw "";
-            root.value = Utils.parseMarkdown(text.replace(productNamePattern, PRODUCT_NAME));
+            root.value = Utils.parseMarkdown(text);
         } catch {
             const content = await fetch("/changelogs/zh-Hant.md");
             const text = await content.text();
-            root.value = Utils.parseMarkdown(text.replace(productNamePattern, PRODUCT_NAME));
+            root.value = Utils.parseMarkdown(text);
         }
     })();
 
@@ -43,11 +41,11 @@ function loadChangelogs() {
             const content = await fetch(`/changelogs/pre/${i18n.locale.value}.md`);
             const text = await content.text();
             if (text.trim().startsWith("<")) throw "";
-            preRoot.value = Utils.parseMarkdown(text.replace(productNamePattern, PRODUCT_NAME));
+            preRoot.value = Utils.parseMarkdown(text);
         } catch {
             const content = await fetch("/changelogs/pre/zh-Hant.md");
             const text = await content.text();
-            preRoot.value = Utils.parseMarkdown(text.replace(productNamePattern, PRODUCT_NAME));
+            preRoot.value = Utils.parseMarkdown(text);
         }
     })();
 }

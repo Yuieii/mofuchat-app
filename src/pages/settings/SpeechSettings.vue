@@ -224,11 +224,11 @@ speechSynthesis.addEventListener("voiceschanged", _ => {
 
     <SettingsGroup>
         <SettingsItem :label="$t('settings.speech.speechFormat')">
-            <VStack grow class="h-full w-full pr-5">
-                <CommonInputContainer>
+            <SettingsControl class="w-full">
+                <CommonInputContainer class="w-full">
                     <input class="outline-none px-3 py-1" v-model="speechFormat" />
                 </CommonInputContainer>
-            </VStack>
+            </SettingsControl>
         </SettingsItem>
         <template #footer>
             <code class="select-text bg-subtle-bg-4 text-accent-700 dark:text-white px-1 py-0.5 rounded-md">{comment}</code> = 留言 | 

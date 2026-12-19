@@ -3,7 +3,7 @@ use std::mem;
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
-use crate::prefs::onecomme;
+use crate::prefs::onecomme::{self, CommentConfig};
 
 use super::v3;
 
@@ -28,6 +28,7 @@ pub struct Config {
     pub ui: UiConfig,
     pub notification: NotificationConfig,
     pub integration: IntegrationConfig,
+    pub comment: CommentConfig,
 }
 
 impl Config {
@@ -38,6 +39,7 @@ impl Config {
         self.platform.replace(other.platform, app);
         self.notification.replace(other.notification, app);
         self.integration.replace(other.integration, app);
+        self.comment.replace(other.comment, app);
     }
 }
 
@@ -59,6 +61,7 @@ impl From<onecomme::ConfigFile> for ConfigFile {
                 ui: value.config.ui.into(),
                 notification: value.config.notification.into(),
                 integration: value.config.integration,
+                comment: value.config.comment,
             },
             services: value.services,
             ..Default::default()

@@ -193,8 +193,19 @@ async function getNotifySound(path: string) {
 }
 
 (async () => {
-    await Utils.delay(100);
-    
+    function data() {
+        try {
+            return ConfigStore.data;
+        } catch {
+            return null;
+        }
+    }
+
+    while (data() === null) {
+        console.log("wait");
+        await Utils.delay(100);
+    }
+
     watch(() => ConfigStore.data, c => { 
         if (!c) return;
         mainGain.gain.value = c.config.config.notification.sound.mainSound.volume;
@@ -211,11 +222,11 @@ async function notifyComment(comment: MofuComment) {
     (async () => {
         if (!config.sound.mainSound.enabled) return;
 
-        const volume = ConfigStore.config(c => c.config.notification.sound.mainSound.volume) ?? 0.5;
+        const volume = config.sound.mainSound.volume;
         mainGain.gain.value = Math.pow(volume, 2);
 
         for (const excludedUser of config.sound.excludeUser.split("\n")) {
-            const id = excludedUser.replaceAll(":", "");
+            const id = excludedUser.replace(/^:(.+):$/, "$1");
             if (comment.data.userId === id) {
                 return;
             }
@@ -229,7 +240,7 @@ async function notifyComment(comment: MofuComment) {
         if (!config.notify.enabled) return;
 
         for (const excludedUser of config.sound.excludeUser.split("\n")) {
-            const id = excludedUser.replaceAll(":", "");
+            const id = excludedUser.replace(/^:(.+):$/, "$1");
             if (comment.data.userId === id) {
                 return;
             }

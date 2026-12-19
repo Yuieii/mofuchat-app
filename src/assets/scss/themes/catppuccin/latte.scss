@@ -54,7 +54,7 @@
         --mofu-titlebar-text: var(--ctp-text);
         --mofu-titlebar-text-main: var(--ctp-text);
         --mofu-titlebar-button-bg: oklch(from var(--ctp-overlay-1) l c h / 0.5);
-        --mofu-titlebar-button-hover-bg: oklch(from var(--ctp-overlay-1) l c h / 0.6);
+        --mofu-titlebar-button-hover-bg: oklch(from var(--ctp-overlay-1) l c h / 0.5);
         --mofu-titlebar-button-active-bg: oklch(from var(--ctp-subtext-1) l c h / 0.7);
 
         --mofu-subtle-border-1: oklch(from var(--ctp-text) l c h / 0.15);

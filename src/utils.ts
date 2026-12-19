@@ -6,6 +6,7 @@ import { unified } from "unified";
 import remarkDiscord from "./remark/remarkDiscord";
 import { remarkCallout } from "./remark/remarkCallout";
 import { MofuComment } from "./stores/events";
+import { PRODUCT_NAME } from "./constants";
 
 export const Utils = {
     /**
@@ -145,13 +146,14 @@ export const Utils = {
     },
 
     parseMarkdown(md: string): Root {
+        const productNamePattern = /{{\s+PRODUCT_NAME\s+}}/g;
         return unified()
             .use(remarkParse)
             .use(remarkCjkFriendly)
             .use(remarkGfm)
             .use(remarkDiscord)
             .use(remarkCallout)
-            .parse(md);
+            .parse(md.replace(productNamePattern, PRODUCT_NAME));
     },
 
     commentToPlainText(comment: MofuComment): string {
