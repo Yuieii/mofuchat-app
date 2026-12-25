@@ -96,7 +96,7 @@ function getImageStyle() {
                 <Skeleton v-if="loading" class="w-4 h-4 max-w-full" :style="getImageStyle()" />
             </Transition>
             <Transition name="fade">
-                <div v-if="broken" class="bg-accent-500 bg-accent-alpha-10 p-5 box-border max-w-full">
+                <div v-if="broken" class="bg-accent-500/10 p-5 box-border max-w-full">
                     <FallbackView>
                         <VStack>
                             <slot>

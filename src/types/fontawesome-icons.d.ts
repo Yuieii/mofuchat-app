@@ -48,22 +48,30 @@ export interface FontAwesomeComponentDefinitions {
     Download: "solid";
     /** FontAwesome SVG icon: `ellipsis-*.svg` */
     Ellipsis: "solid";
+    /** FontAwesome SVG icon: `gear-*.svg` */
+    Gear: "solid";
     /** FontAwesome SVG icon: `ghost-*.svg` */
     Ghost: "solid";
     /** FontAwesome SVG icon: `grip-vertical-*.svg` */
     GripVertical: "solid";
     /** FontAwesome SVG icon: `magnifying-glass-*.svg` */
     MagnifyingGlass: "solid";
+    /** FontAwesome SVG icon: `mug-saucer-*.svg` */
+    MugSaucer: "solid";
     /** FontAwesome SVG icon: `play-*.svg` */
     Play: "solid";
     /** FontAwesome SVG icon: `plus-*.svg` */
     Plus: "solid";
     /** FontAwesome SVG icon: `poo-*.svg` */
     Poo: "solid";
+    /** FontAwesome SVG icon: `rectangle-list-*.svg` */
+    RectangleList: "regular";
     /** FontAwesome SVG icon: `reply-*.svg` */
     Reply: "solid";
     /** FontAwesome SVG icon: `road-barrier-*.svg` */
     RoadBarrier: "solid";
+    /** FontAwesome SVG icon: `sack-dollar-*.svg` */
+    SackDollar: "solid";
     /** FontAwesome SVG icon: `square-*.svg` */
     Square: "regular";
     /** FontAwesome SVG icon: `t-*.svg` */

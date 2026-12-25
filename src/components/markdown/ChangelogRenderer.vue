@@ -200,7 +200,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
 
         case "tableRow": { 
             return [h("tr", {
-                class: "first:bg-subtle-bg-2 first:font-black border-accent-600 border-accent-alpha-20 divide-x-1"
+                class: "first:bg-subtle-bg-2 first:font-black border-accent-600/20 divide-x-1"
             }, () => {
                 return node.children.flatMap(c => renderMarkdown(c))
             })];
@@ -208,7 +208,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
 
         case "tableCell": { 
             return [h("td", {
-                class: "px-3 pb-1.5 pt-2 border-accent-600 border-accent-alpha-20"
+                class: "px-3 pb-1.5 pt-2 border-accent-600/20"
             }, () => {
                 return node.children.flatMap(c => renderMarkdown(c))
             })];
@@ -217,7 +217,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
         case "inlineCode": {
             return [
                 h("code", {
-                    class: "bg-subtle-bg-2 px-1 py-0.5 rounded-md border border-accent-500 border-accent-alpha-20 text-accent-text text-sm"
+                    class: "bg-subtle-bg-2 px-1 py-0.5 rounded-md border border-accent-500/20 text-accent-text text-sm"
                 }, () => {
                     return node.value;
                 })
@@ -229,7 +229,7 @@ function renderMarkdown(node: Root | RootContent): VNode[] {
             if (!node.meta || !supported.includes(node.meta)) {
                 return [
                     h("pre", {
-                        class: "bg-subtle-bg-2 px-4 py-2 rounded-xl border border-accent-500 border-accent-alpha-20 text-accent-text overflow-auto"
+                        class: "bg-subtle-bg-2 px-4 py-2 rounded-xl border border-accent-500/20 text-accent-text overflow-auto"
                     }, () => {
                         return node.value;
                     })

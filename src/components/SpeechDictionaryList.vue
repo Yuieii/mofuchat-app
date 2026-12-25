@@ -102,7 +102,7 @@ onBeforeUnmount(() => zone.unregister());
 <template>
     <div class="shrink-0 flex flex-col rounded-xl overflow-clip">
         <div ref="wrap" class="relative grid grid-cols-[auto_repeat(2,1fr)_auto]">
-            <div class="divide-x-1 *:border-[#0001] grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-surface-bg-1 dark:bg-accent-alpha-60">
+            <div class="divide-x-1 *:border-[#0001] grid grid-cols-subgrid col-span-7 sticky top-0 backdrop-blur-xl z-1 border-b-1 border-b-[#0003] bg-surface-bg-1">
                 <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor"></HStack>
                 <HStack alignment="center" :spacing="1" class="justify-center py-[0.7em] px-3 leading-[1] text-xs opacity-50" :class="textColor">
                     <span>From</span>

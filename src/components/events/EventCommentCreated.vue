@@ -23,6 +23,8 @@ import { IS_DEV } from "@/constants.ts";
 import { makeConfigRef, useDevMode } from "@/composables/config.ts";
 import { useToasts } from "@/toast.ts";
 import { Utils } from "@/utils.ts";
+import FallbackView from "../FallbackView.vue";
+import CommentAuthorName from "../comments/CommentAuthorName.vue";
 
 const { t } = useI18n();
 
@@ -36,12 +38,14 @@ const { comment, canDeleteComment } = defineProps<{
 const { notifyPill } = useToasts();
 
 function serviceCssColor() {
-    const color = comment.color;
+    const color = comment.color ?? {};
     return `rgb(${color.r} ${color.g} ${color.b})`;
 }
 
 function getDateString(timestamp: string) {
-    return new Date(timestamp).toLocaleString("zh-tw", {
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.valueOf())) return "?";
+    return date.toLocaleString("zh-tw", {
         dateStyle: "short",
     });
 }
@@ -55,7 +59,9 @@ function getServiceName() {
 const serviceName = computed(() => getServiceName());
 
 function getTimeString(timestamp: string) {
-    return new Date(timestamp).toLocaleString("en", {
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.valueOf())) return "?";
+    return date.toLocaleString("en", {
         timeStyle: "medium",
         hourCycle: "h23",
     });
@@ -127,7 +133,7 @@ async function copyCommentJson() {
 }
 
 function getProcessedComment(comment: MofuComment) {
-    if (typeof comment.data.renderers === "undefined") {
+    if (typeof comment.data.renderers === "undefined" && typeof comment.data.comment === "string") {
         // Definitely from OneComme.
         const renderers = [] as MofuCommentRenderer[];
         const parser = new DOMParser();
@@ -166,10 +172,22 @@ function getProcessedComment(comment: MofuComment) {
     return comment;
 }
 
+const isValidComment = computed(() => {
+    if (typeof comment !== "object") return false;
+
+    const data = comment.data;
+    if (!data) return false;
+
+    return true;
+});
+
+function effectiveName(comment: MofuComment) { 
+    return comment.data.displayName ?? comment.data.name ?? "?";
+}
 </script>
 
 <template>
-    <VStack class="mx-2 my-1 text-app-text fill-app-text text-sm">
+    <VStack v-if="isValidComment" class="mx-2 my-1 text-app-text fill-app-text text-sm">
         <!-- Reply container -->
         <div v-if="comment.data.replyCommentId" @click="goToReply()" class="z-1 shrink-0 mx-5 px-3 pb-[0.1em] gap-2 flex flex-row bg-comment-bg-1 backdrop-blur-lg rounded-lg rounded-b-none h-8 border-1 border-b-0 border-subtle-border-1 overflow-hidden items-center transition duration-200 hover:scale-[1.01] cursor-pointer">
             <div class="shrink-0">
@@ -177,11 +195,10 @@ function getProcessedComment(comment: MofuComment) {
             </div>
             <div v-if="replyComment" class="grow flex flex-row gap-2 min-w-0 mask-linear-90 mask-linear-from-[calc(100%_-_2em)] mask-linear-to-[100%]">
                 <HStack alignment="center" :spacing="2">
-                    <div class="shrink-0"><img :src="replyComment.data.profileImage" class="w-4.5 aspect-square rounded-full" alt="" /></div>
-                    <HStack alignment="bottom" :spacing="1">
-                        <span class="shrink-0">{{ replyComment.data.displayName ?? replyComment.data.name }}</span>
-                        <span v-if="replyComment.data.displayName" class="text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ replyComment.data.name }}</span>
-                    </HStack>
+                    <div class="shrink-0">
+                        <Image :src="replyComment.data.profileImage" width="calc(var(--spacing) * 4.5)" height="calc(var(--spacing) * 4.5)" class="aspect-square rounded-full" alt="" />
+                    </div>
+                    <CommentAuthorName :comment="replyComment" />
                 </HStack>
                 <VStack grow class="min-w-0 relative">
                     <div class="w-[1000vw] align-middle">
@@ -207,35 +224,29 @@ function getProcessedComment(comment: MofuComment) {
 
                 <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0">
                     <div class="shrink-0 py-1">
-                        <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
+                        <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" height="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
                     </div>
 
                     <VStack grow :spacing="1" class="shrink! relative min-w-0">
                         <HStack alignment="center" :spacing="1">
                             <AppAlertDialog.Root>
                                 <AppAlertDialog.Activator>
-                                    <HStack alignment="baseline" :spacing="1" class="cursor-pointer">
-                                        <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
-                                        <span v-if="comment.data.displayName && comment.data.displayName != comment.data.name" class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
-                                    </HStack>
+                                    <CommentAuthorName :comment class="cursor-pointer select-text" />
                                 </AppAlertDialog.Activator>
                                 <AppAlertDialog.Content>
                                     <AppAlertDialog.SubContent>
                                         <AppAlertDialog.Title no-logo>
                                             <HStack alignment="center" :spacing="2">
                                                 <div class="shrink-0 py-1">
-                                                    <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 8)" class="aspect-square rounded-full" alt="" />
+                                                    <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 8)" height="calc(var(--spacing) * 8)" class="aspect-square rounded-full" alt="" />
                                                 </div>
 
-                                                <HStack alignment="baseline" :spacing="1" class="select-text mr-10">
-                                                    <span>{{ comment.data.displayName ?? comment.data.name }}</span>
-                                                    <span v-if="comment.data.displayName && comment.data.displayName != comment.data.name" class="text-sm opacity-50 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
-                                                </HStack>
+                                                <CommentAuthorName :comment class="mr-10 select-text" />
                                             </HStack>
                                         </AppAlertDialog.Title>
                                         <AppAlertDialog.Description>
                                             <VStack alignment="leading" :spacing="3">
-                                                <HStack alignment="top" class="divide-x-1 *:border-subtle-border-1 *:border-accent-alpha-30">
+                                                <HStack alignment="top" class="divide-x-1 *:border-subtle-border-1">
                                                     <VStack class="pr-3 not-first:pl-3" alignment="leading" :spacing="1">
                                                         <span>{{ $t("dialogs.commentDetail.userId") }}</span>
                                                         <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ comment.data.userId }}</span>
@@ -290,14 +301,11 @@ function getProcessedComment(comment: MofuComment) {
 
                                             <HStack alignment="top" grow :spacing="3" class="shrink! px-3 py-2 min-w-0 bg-subtle-bg-2 rounded-md">
                                                 <div class="shrink-0 py-1">
-                                                    <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
+                                                    <Image :src="comment.data.profileImage" width="calc(var(--spacing) * 10)" height="calc(var(--spacing) * 10)" class="aspect-square rounded-full" alt="" />
                                                 </div>
                                                 <VStack :spacing="1" class="shrink! min-w-0">
                                                     <HStack alignment="center" :spacing="1">
-                                                        <HStack alignment="baseline" :spacing="1">
-                                                            <span class="shrink-0 select-text">{{ comment.data.displayName ?? comment.data.name }}</span>
-                                                            <span v-if="comment.data.displayName && comment.data.displayName != comment.data.name" class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ comment.data.name }}</span>
-                                                        </HStack>
+                                                        <CommentAuthorName :comment class="select-text" />
                                                         <div class="inline-flex shrink-0" v-for="badge in comment.data.badges">
                                                             <AppTooltip.Root>
                                                                 <AppTooltip.Activator>
@@ -338,7 +346,7 @@ function getProcessedComment(comment: MofuComment) {
                                     <!-- <AppTooltip.Root position-area="bottom">
                                         <AppTooltip.Activator>
                                             <button
-                                                class="px-[0.9em] py-[0.4em] fill-app-text disabled:opacity-50 bg-accent-200 bg-accent-alpha-50 enabled:hover:bg-accent-250 enabled:hover:bg-accent-alpha-70 enabled:active:bg-accent-300 enabled:active:bg-accent-alpha-70 transition duration-200">
+                                                class="px-[0.9em] py-[0.4em] fill-app-text disabled:opacity-50 bg-subtle-bg-2 enabled:hover:bg-accent-250 enabled:hover:bg-subtle-bg-3 enabled:active:bg-subtle-bg-2 transition duration-200">
                                                 <FontAwesome.Ban class="h-4" />
                                             </button>
                                         </AppTooltip.Activator>
@@ -388,6 +396,25 @@ function getProcessedComment(comment: MofuComment) {
                     </VStack>
                 </HStack>
             </div>
+        </div>
+    </VStack>
+
+    <VStack v-else class="mx-2 my-1 text-app-text fill-app-text text-sm">
+        <div class="z-2 shrink-0 grow flex flex-col items-center bg-comment-bg-1 rounded-l-lg rounded-xl border-1 border-subtle-border-1 overflow-hidden backdrop-saturate-200 gap-1 px-3 py-3 opacity-50">
+            <FontAwesome.Ghost class="size-10" />
+            <span class="text-xs">無效的留言資料</span>
+            <AppTooltip.Root v-if="devMode" position-area="bottom">
+                <AppTooltip.Activator class="absolute top-2 right-3">
+                    <button
+                        @click="copyCommentJson()"
+                        class="rounded-full px-[0.9em] py-[0.4em] fill-app-text disabled:opacity-50 bg-subtle-bg-2 enabled:hover:bg-accent-250 enabled:hover:bg-subtle-bg-3 enabled:active:bg-subtle-bg-2 transition duration-200">
+                        <FontAwesome.Code class="h-4" />
+                    </button>
+                </AppTooltip.Activator>
+                <AppTooltip.Content>
+                    <span>{{ $t("events.comments.copyCommentJson") }}</span>
+                </AppTooltip.Content>
+            </AppTooltip.Root>
         </div>
     </VStack>
 </template>

@@ -508,7 +508,7 @@ onUnmounted(() => {
     <AppPopover.Root>
         <AppPopover.Activator ref="activator" class="inline-flex group outline-none" :class="$attrs.class" :style="$attrs.style">
             <slot :hex="getHex()">
-                <span class="rounded-sm aspect-square w-5 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50" :style="{ background: getHex() }"></span>
+                <span class="rounded-sm aspect-square w-5 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300/50" :style="{ background: getHex() }"></span>
             </slot>
         </AppPopover.Activator>
 
@@ -529,7 +529,7 @@ onUnmounted(() => {
                         </VStack>
                         <VStack>
                             <span class="text-app-text">RGB</span>
-                            <input ref="hexEl" maxlength="7" class="transition-[outline-color] outline-accent-500 outline-accent-alpha-0 rounded-xs outline-0 focus:outline-2 focus:outline-accent-500 focus:outline-accent-alpha-20 -mx-2 px-2 -my-1 py-1 text-app-text-muted" @input="setHex()" @change="invalidateNonHex()" v-model="hexInputRef" />
+                            <input ref="hexEl" maxlength="7" class="transition-[outline-color] outline-accent-500/0 rounded-xs outline-0 focus:outline-2 focus:outline-accent-500/20 -mx-2 px-2 -my-1 py-1 text-app-text-muted" @input="setHex()" @change="invalidateNonHex()" v-model="hexInputRef" />
                         </VStack>
                     </VStack>
                 </HStack>

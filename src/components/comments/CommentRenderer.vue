@@ -70,7 +70,7 @@ function render(): VNode | null {
             }, () => [
                 h(AppTooltip.Activator, null, () => [
                     h("span", {
-                        class: ["inline-flex", "px-3", "py-1", "bg-accent-500", "bg-accent-alpha-30", "rounded-full", "gap-1"]
+                        class: ["inline-flex", "px-3", "py-1", "bg-accent-500/30", "rounded-full", "gap-1"]
                     }, () => [
                         h(Image, {
                             width: "calc(var(--spacing) * 5)",

@@ -21,22 +21,33 @@ use twitch_api::{
 #[serde(tag = "type", rename_all = "camelCase")]
 #[non_exhaustive]
 pub enum CommentRenderer {
+    #[serde(rename_all = "camelCase")]
     Text {
         content: String,
     },
+
+    #[serde(rename_all = "camelCase")]
     System {
         content: String,
     },
+
+    #[serde(rename_all = "camelCase")]
     Url {
         content: String,
     },
+
+    #[serde(rename_all = "camelCase")]
     Emote {
         name: String,
         url: String,
     },
+
+    #[serde(rename_all = "camelCase")]
     Mention {
         content: String,
     },
+
+    #[serde(rename_all = "camelCase")]
     TwitchCheermote {
         name: String,
         url: String,
@@ -68,26 +79,39 @@ pub enum RedeemableUnit {
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum NotificationRenderer {
+    #[serde(rename_all = "camelCase")]
     Raid {
         amount: u64,
+        #[serde(alias = "from_shared")]
         from_shared: bool,
     },
+
+    #[serde(rename_all = "camelCase")]
     WatchStreak {
         amount: u64,
     },
+
+    #[serde(rename_all = "camelCase")]
     PaidSubscription {
         tier: SubscriptionTier,
         cumulative: Option<u64>,
         streak: Option<u64>,
     },
+
+    #[serde(rename_all = "camelCase")]
     CommunitySubGift {
         tier: SubscriptionTier,
         amount: u64,
     },
+
+    #[serde(rename_all = "camelCase")]
     GiftSubscription {
         tier: SubscriptionTier,
+        #[serde(alias = "recipient_name")]
         recipient_name: String,
     },
+
+    #[serde(rename_all = "camelCase")]
     Redeemable {
         unit: RedeemableUnit,
         amount: u64,

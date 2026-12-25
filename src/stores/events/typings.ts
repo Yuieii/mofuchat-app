@@ -237,11 +237,22 @@ export type MofuCommentRenderer =
     | MofuCommentTwitchCheermoteRenderer
     | MofuCommentMentionRenderer;
 
-export interface MofuRaidRenderer {
+/** @deprecated */
+export interface MofuRaidRendererV1 {
+    type: "raid";
+    amount: number;
+    from_shared: boolean;
+}
+
+export interface MofuRaidRendererV2 {
     type: "raid";
     amount: number;
     fromShared: boolean;
 }
+
+export type MofuRaidRenderer =
+    | MofuRaidRendererV1
+    | MofuRaidRendererV2;
 
 export interface MofuWatchStreakRenderer { 
     type: "watchStreak";
@@ -261,11 +272,22 @@ export interface MofuCommunitySubGiftRenderer {
     amount: number;
 }
 
-export interface MofuGiftSubscriptionRenderer {
+/** @deprecated */
+export interface MofuGiftSubscriptionRendererV1 {
+    type: "giftSubscription",
+    tier: number | string;
+    recipient_name: string;
+}
+
+export interface MofuGiftSubscriptionRendererV2 {
     type: "giftSubscription",
     tier: number | string;
     recipientName: string;
 }
+
+export type MofuGiftSubscriptionRenderer =
+    | MofuGiftSubscriptionRendererV1
+    | MofuGiftSubscriptionRendererV2;
 
 export interface MofuRedeemableRenderer { 
     type: "redeemable";

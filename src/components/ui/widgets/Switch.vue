@@ -19,7 +19,7 @@ const model = defineModel<boolean>({
       class=""
       :class="[
         'self-center', 'inline-flex', 'items-center', 'border-none', 'bg-transparent', 'p-0', 'group',
-        'focus:outline-2', 'outline-offset-2', 'outline-accent-300', 'outline-accent-alpha-50', 'rounded-full', 'hover:scale-[1.05]', 'transition',
+        'focus:outline-2', 'outline-offset-2', 'outline-accent-300/50', 'rounded-full', 'hover:scale-[1.05]', 'transition',
         ...(disabled ? ['opacity-40'] : ['cursor-pointer'])
       ]"
       :disabled

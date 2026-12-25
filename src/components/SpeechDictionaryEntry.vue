@@ -122,9 +122,9 @@ onBeforeUnmount(() => ticket.unregister());
                             <AppAlertDialog.Description>
                                 <span>{{ $t("dialogs.speechReplacementRemove.description") }}</span>
                                 <div class="text-center pt-5 pb-3">
-                                    <span class="inline-block border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1 text-app-text">{{ item[0] }}</span>
+                                    <span class="inline-block border border-accent-500/50 bg-accent-500/10 rounded-md px-2 py-1 text-app-text">{{ item[0] }}</span>
                                     <span class="mx-1">→</span>
-                                    <span class="inline-block border border-accent-500 border-accent-alpha-50 bg-accent-500 bg-accent-alpha-10 rounded-md px-2 py-1 text-app-text">{{ item[1] }}</span>
+                                    <span class="inline-block border border-accent-500/50 bg-accent-500/10 rounded-md px-2 py-1 text-app-text">{{ item[1] }}</span>
                                 </div>
                             </AppAlertDialog.Description>
                         </AppAlertDialog.SubContent>

@@ -21,6 +21,5 @@ export const popoverCommonStyles = [
 export const menuContentCommonStyles = [
     ...popoverCommonStyles,
     "flex-col", "gap-1", "p-1",
-    "focus:outline-accent-300",
-    "outline-accent-alpha-50",
+    "focus:outline-accent-300/50",
 ];

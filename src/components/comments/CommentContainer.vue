@@ -8,6 +8,7 @@ import { MofuComment } from '@/stores/events/typings.ts';
 import Image from '../ui/widgets/Image.vue';
 import NotificationRenderer from './NotificationRenderer.vue';
 import CommentRenderer from './CommentRenderer.vue';
+import AuthorName from './AuthorName.vue';
 
 const { comment } = defineProps<{
     comment: MofuComment
@@ -44,12 +45,9 @@ function getProcessedComment(comment: MofuComment) {
                 class="overflow-clip self-start mb-1 px-3 py-1.5 rounded-lg bg-subtle-bg-3 min-w-0 select-none! text-xs">
                 <HStack alignment="center" :spacing="1">
                     <div class="shrink-0">
-                        <Image width="calc(var(--spacing) * 5)" :src="sourceRoom.profileImage" class="aspect-square rounded-full" alt="" />
+                        <Image width="calc(var(--spacing) * 5)" height="calc(var(--spacing) * 5)" :src="sourceRoom.profileImage" class="aspect-square rounded-full" alt="" />
                     </div>
-                    <HStack alignment="baseline" :spacing="1">
-                        <span class="shrink-0 select-text">{{ sourceRoom.name }}</span>
-                        <span class="select-text text-xs opacity-50 shrink-0 before:content-['('] after:content-[')']">{{ sourceRoom.login }}</span>
-                    </HStack>
+                    <AuthorName :displayName="sourceRoom.name" :userName="sourceRoom.login" />
                 </HStack>
             </I18n>
         </HStack>

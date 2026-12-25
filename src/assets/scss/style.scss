@@ -125,7 +125,7 @@ $-property-map: (
 
     @utility #{$key}-accent-* {
         --mofu-#{$key}-accent-color-l: calc((1000 - --value(integer)) / 10 * 1%);
-        --mofu-#{$key}-accent-color-a: 1;
+        --mofu-#{$key}-accent-color-a: calc(--modifier(integer, --default(100)) * 1%);
         #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
         // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
     }

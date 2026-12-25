@@ -396,5 +396,14 @@ export function useMofuServiceEvents() {
         unlisten();
         unlistenInvalidate();
     });
+
+    function testComment(comment: MofuComment) {
+        handleServiceEvent({
+            event: "commentCreated",
+            data: comment
+        });
+    }
+    
+    return { testComment };
 }
 

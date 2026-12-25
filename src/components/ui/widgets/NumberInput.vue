@@ -58,7 +58,7 @@ input {
 </style>
 
 <template>
-    <input class="w-fit text-right transition-[outline-color] outline-accent-500 outline-accent-alpha-0 rounded-xs outline-0 focus:outline-2 focus:outline-accent-500 focus:outline-accent-alpha-20 -mx-1 px-1 -my-0.5 py-0.5" 
+    <input class="w-fit text-right transition-[outline-color] outline-accent-500/0 rounded-xs outline-0 focus:outline-2 focus:outline-accent-500/20 -mx-1 px-1 -my-0.5 py-0.5" 
         v-bind="$attrs" 
         :min :max type="number" 
         v-model="model"

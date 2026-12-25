@@ -3,7 +3,7 @@ import { IS_DEV, PRODUCT_NAME, productVersion, releaseVersion } from "@/constant
 import { ConfigStore, startImportFromOneComme, useConfig } from "@/stores/config.ts";
 import { Log } from "@/logging";
 import { Backend, Commands } from "@/backend";
-import { EventStore, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
+import { EventStore, MofuComment, MofuEvent, useMofuAppEvents, useMofuServiceEvents } from "@/stores/events/index.ts";
 
 import { computed, markRaw, onMounted, Raw, ref } from "vue";
 
@@ -37,9 +37,13 @@ import CommonInputContainer from "@/components/ui/widgets/CommonInputContainer.v
 import { Utils } from "@/utils.ts";
 import ChangelogRenderer from "@/components/markdown/ChangelogRenderer.vue";
 import CollapsedPanel from "@/components/ui/CollapsedPanel.vue";
+import DevModeBadge from "@/components/ui/widgets/DevModeBadge.vue";
+import { useToasts } from "@/toast.ts";
+import { useDevMode } from "@/composables/config.ts";
 
-useMofuServiceEvents();
-
+const { devMode } = useDevMode();
+const { testComment } = useMofuServiceEvents();
+const { notifyPill, notifyCard } = useToasts();
 const { eventBus } = useMofuAppEvents();
 
 eventBus.on("commentCleared", data => { 
@@ -118,6 +122,10 @@ async function importFromOneComme() {
     logger.log("Import completed");
 }
 
+async function openDonate() {
+    await Backend.openUrl("https://www.hivebee.com.tw/yuieii/Donate");
+}
+
 async function openFolder() {
     const dir = await Backend.path.appDataDir();
     await Backend.openPath(dir);
@@ -186,6 +194,29 @@ const updateErrorDialogOpen = ref(false);
 const updateCheckResult = ref<Raw<UpdateCheckResult> | null>(null);
 const updateProgress = ref(0);
 const updateProgressTotal = ref(0);
+
+const testCommentJsonDialogOpen = ref(false);
+const testCommentJsonContent = ref("{}");
+
+function testCommentJson() {
+    testCommentJsonDialogOpen.value = true;
+}
+
+function sendTestCommentJson() {
+    try {
+        const comment: MofuComment = JSON.parse(testCommentJsonContent.value);
+        testComment(comment);
+        notifyPill("已新增測試留言", {
+            id: "frontend-debug-test-comment-json-success",
+            variant: "success"
+        });
+    } catch (err) {
+        notifyCard("無法新增測試留言", `${err}`, {
+            id: "frontend-debug-test-comment-json-err",
+            variant: "error"
+        });
+    }
+}
 
 async function startUpdate() {
     const update = updateCheckResult.value;
@@ -342,7 +373,7 @@ onMounted(async () => {
                 <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
                         <button
-                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
+                            class="focus:outline-2 outline-offset-2 outline-accent-300/50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
                             @click="createNewService()">
                             <FontAwesome.Plus class="h-4" />
                         </button>
@@ -360,7 +391,7 @@ onMounted(async () => {
                 <AppTooltip.Root class="group border-accent-400" position-area="bottom">
                     <AppTooltip.Activator>
                         <button 
-                            class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] bg-green-600 disabled:opacity-50 enabled:hover:bg-green-400 enabled:active:bg-green-600 transition duration-200"
+                            class="focus:outline-2 outline-offset-2 outline-accent-300/50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] bg-green-600 disabled:opacity-50 enabled:hover:bg-green-400 enabled:active:bg-green-600 transition duration-200"
                             @click="updateDialogOpen = true">
                             <FontAwesome.CircleArrowUp class="h-4" />
                         </button>
@@ -375,7 +406,7 @@ onMounted(async () => {
                 <!-- <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
                         <button 
-                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
+                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300/50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
                             @click="triggerDebug()">
                             <FontAwesome.Poo class="h-4" />
                         </button>
@@ -386,7 +417,7 @@ onMounted(async () => {
                 </AppTooltip.Root> -->
                 <!-- <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
-                        <button class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200">
+                        <button class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300/50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200">
                             <FontAwesome.AddressBook class="h-4" />
                         </button>
                     </AppTooltip.Activator>
@@ -397,7 +428,7 @@ onMounted(async () => {
                 <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
                         <button 
-                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
+                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300/50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
                             @click="stopSpeech()">
                             <FontAwesome.CircleStop class="h-4" />
                         </button>
@@ -409,7 +440,7 @@ onMounted(async () => {
                 <AppTooltip.Root class="group" position-area="bottom">
                     <AppTooltip.Activator>
                         <button 
-                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
+                            class="text-titlebar-text fill-titlebar-text focus:outline-2 outline-offset-2 outline-accent-300/50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200"
                             @click="ev => clearCommentsConfirm(ev)">
                             <FontAwesome.Trash class="h-4" />
                         </button>
@@ -420,17 +451,22 @@ onMounted(async () => {
                 </AppTooltip.Root>
             </HStack>
 
-            
+            <!-- MARK: Main menu -->
             <HStack alignment="center" class="overflow-clip bg-titlebar-button-bg leading-[1] rounded-full text-sm outline-none">
                 <AppMenu.Root class="group">
                     <AppMenu.Activator>
-                        <button class="focus:outline-2 outline-offset-2 outline-accent-300 outline-accent-alpha-50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200">
+                        <button class="focus:outline-2 outline-offset-2 outline-accent-300/50 group-first:rounded-l-full group-last:rounded-r-full px-[0.9em] py-[0.4em] disabled:opacity-50 enabled:hover:bg-titlebar-button-hover-bg enabled:active:bg-titlebar-button-active-bg transition duration-200">
                             <FontAwesome.Ellipsis class="h-4" />
                         </button>
                     </AppMenu.Activator>
 
                     <AppMenu.Content position-area="bottom span-right">
-                        <AppMenu.Item @click="openSettings()">{{ $t("general.settings") }}</AppMenu.Item>
+                        <AppMenu.Item @click="openSettings()">
+                            <HStack alignment="center" :spacing="1">
+                                <FontAwesome.Gear class="size-4" />
+                                <span>{{ $t("general.settings") }}</span>
+                            </HStack>
+                        </AppMenu.Item>
                         <!-- <AppMenu.Item>{{ $t("menu.main.templates") }}</AppMenu.Item>
                         <AppMenu.Item>{{ $t("menu.main.dummyCommenter") }}</AppMenu.Item>
                         <AppMenu.Item>{{ $t("menu.main.dictionary") }}</AppMenu.Item>
@@ -443,7 +479,12 @@ onMounted(async () => {
                         <AppMenu.Item>{{ $t("menu.main.timestamps") }}</AppMenu.Item> -->
 
                         <AppMenu.Sub>
-                            <AppMenu.SubActivator>{{ $t("menu.main.commentLog") }}</AppMenu.SubActivator>
+                            <AppMenu.SubActivator>
+                                <HStack alignment="center" :spacing="1">
+                                    <FontAwesome.RectangleList class="size-4" />
+                                    <span>{{ $t("menu.main.commentLog") }}</span>
+                                </HStack>
+                            </AppMenu.SubActivator>
                             <AppMenu.SubContent position-area="left span-bottom">
                                 <AppMenu.Item @click="Commands.openCommentsLogSearchWindow()">{{ $t("menu.commentLog.search") }}</AppMenu.Item>
                                 <AppMenu.Separator />
@@ -451,6 +492,19 @@ onMounted(async () => {
                             </AppMenu.SubContent>
                         </AppMenu.Sub>
                         <!-- <AppMenu.Item>{{ $t("menu.main.plugins") }}</AppMenu.Item> -->
+                        <AppMenu.Separator />
+                        <AppMenu.Item @click="openDonate()">
+                            <VStack>
+                                <HStack alignment="center" :spacing="1">
+                                    <FontAwesome.MugSaucer class="size-4" />
+                                    <span>贊助支持</span>
+                                </HStack>
+                                <HStack alignment="center" :spacing="1">
+                                    <FontAwesome.MugSaucer class="size-4 opacity-0" />
+                                    <span class="text-xs opacity-70">請悠依喝一杯咖啡！</span>
+                                </HStack>
+                            </VStack>
+                        </AppMenu.Item>
                         <AppMenu.Separator />
                         <AppMenu.Item @click="openFolder()">{{ $t("menu.main.openFolder") }}</AppMenu.Item>
                         <AppMenu.Item @click="Commands.openChangelogsWindow()">{{ $t("menu.main.changelogs") }}</AppMenu.Item>
@@ -516,7 +570,7 @@ onMounted(async () => {
                                 </span>
                             </HStack>
                         </VStack>
-                        <div class="my-1 relative w-full h-1 rounded-full bg-accent-500 bg-accent-alpha-30">
+                        <div class="my-1 relative w-full h-1 rounded-full bg-accent-500/30">
                             <div class="h-full transition bg-accent-500 rounded-full" :style="{ width: (getUpdateProgressPercent() * 100) + '%' }"></div>
                         </div>
                     </VStack>
@@ -707,21 +761,21 @@ onMounted(async () => {
                     </VStack>
 
                     <HStack alignment="top" :spacing="4" class="text-sm min-w-[33vw]">
-                        <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                        <VStack alignment="leading" :spacing="1">
                             <span>前端版本</span>
                             <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ productVersion() }}</span>
                         </VStack>
-                        <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                        <VStack alignment="leading" :spacing="1">
                             <span>後端版本</span>
                             <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ backendVersion }}</span>
                         </VStack>
-                        <VStack class="border-accent-500 border-accent-alpha-30" alignment="leading" :spacing="1">
+                        <VStack alignment="leading" :spacing="1">
                             <span>後端種類</span>
                             <span class="select-text leading-[1] inline-flex font-mono rounded-lg px-2 py-1 bg-subtle-bg-3">{{ Backend.name }}</span>
                         </VStack>
                     </HStack>
 
-                    <VStack class="mt-3 border-accent-500 border-accent-alpha-30 text-sm" alignment="leading" :spacing="1">
+                    <VStack class="mt-3 border-accent-500/30 text-sm" alignment="leading" :spacing="1">
                         <span>模板伺服器</span>
 
                         <CommonInputContainer class="w-full opacity-50">
@@ -789,6 +843,29 @@ onMounted(async () => {
             </AppAlertDialog.ActionBar>
         </AppAlertDialog.Content>
     </AppAlertDialog.Root>
+    
+    <AppAlertDialog.Root v-model="testCommentJsonDialogOpen">
+        <AppAlertDialog.Content>
+            <AppAlertDialog.SubContent>
+                <AppAlertDialog.Description>
+                    <MofuChatBrand class="pb-3 pt-1" />
+                    <VStack :spacing="2">
+                        <HStack alignment="center" :spacing="2">
+                            <span>測試留言 JSON</span>
+                            <DevModeBadge />
+                        </HStack>
+                        <CommonInputContainer class="min-w-[40vw]">
+                            <textarea class="px-3 py-2 font-mono" v-model="testCommentJsonContent">dd</textarea>
+                        </CommonInputContainer>
+                    </VStack>
+                </AppAlertDialog.Description>
+            </AppAlertDialog.SubContent>
+            <AppAlertDialog.ActionBar>
+                <AppAlertDialog.Action @click="sendTestCommentJson()">{{ $t("general.actions.ok") }}</AppAlertDialog.Action>
+                <AppAlertDialog.Close />
+            </AppAlertDialog.ActionBar>
+        </AppAlertDialog.Content>
+    </AppAlertDialog.Root>
 
     <!-- MARK: - Main UI -->
 
@@ -806,6 +883,23 @@ onMounted(async () => {
                     <AppSplitter.Panel :default-size="50" :min-size="20">
                         <NamedPanel :heading="$t('events.heading') + ` (${$n(commentsCount)})`">
                             <EventsView :items="allEvents" :can-delete-comment="true" />
+
+                            <template #toolbar>
+                                <HStack>
+                                    <AppTooltip.Root v-if="devMode">
+                                        <AppTooltip.Activator>
+                                            <button 
+                                                class="cursor-pointer transition hover:bg-titlebar-button-hover-bg px-3 py-2"
+                                                @click="testCommentJson()">
+                                                <FontAwesome.Code class="size-4" />
+                                            </button>
+                                        </AppTooltip.Activator>
+                                        <AppTooltip.Content>
+                                            <span>測試留言 (JSON)</span>
+                                        </AppTooltip.Content>
+                                    </AppTooltip.Root>
+                                </HStack>
+                            </template>
                         </NamedPanel>
                     </AppSplitter.Panel>
                     

@@ -97,7 +97,7 @@ onBeforeUnmount(() => zone.unregister());
 
             <div
                 ref="el"
-                class="grid grid-cols-subgrid col-span-7 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-900 dark:bg-accent-alpha-30">
+                class="grid grid-cols-subgrid col-span-7 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-900/30">
                 <TransitionGroup type="transition" name="flip-list">
                     <ServiceItem v-for="i in (services ?? [])" :key="i.id" :dnd :item="i" />
                 </TransitionGroup>

@@ -117,7 +117,7 @@ eventBus.on("streamInfoInvalidate", event => {
                 <HStack alignment="center" class="text-center justify-center py-[0.6em] px-3 opacity-50 text-app-subtext">{{ $t("general.others") }}</HStack>
             </div>
 
-            <div class="grid grid-cols-subgrid col-span-8 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-900 dark:bg-accent-alpha-30">
+            <div class="grid grid-cols-subgrid col-span-8 divide-y-1 gap-y-1 p-1 rounded-b-xl bg-[#fff8] dark:bg-accent-900/30">
                 <TransitionGroup type="transition" name="flip-list">
                     <StreamItem v-for="state in streamStates" :key="state.id" :data="state" />
                 </TransitionGroup>
