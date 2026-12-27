@@ -9,6 +9,7 @@ import VStack from "../view/VStack.vue";
 import Spacer from "../view/Spacer.vue";
 import CommonInputContainer from "./CommonInputContainer.vue";
 import Button from "./Button.vue";
+import { watch } from "vue";
 
 const modelValue = defineModel<Date>();
 
@@ -28,16 +29,24 @@ const weekdays = computed(() => [
 const month = calendar.month;
 const weeks = computed(() => month.value.weeks);
 
-if (modelValue.value) {
-    const iso = new Date(modelValue.value.valueOf() - modelValue.value.getTimezoneOffset() * 60 * 1000).toISOString();
-    const newIso = iso.split("T")[0];
-    selectDay(newIso);
-} else {
-    calendar.selectToday();
-}
+watch(() => modelValue.value, () => {
+    if (modelValue.value) {
+        const iso = new Date(modelValue.value.valueOf() - modelValue.value.getTimezoneOffset() * 60 * 1000).toISOString();
+        const newIso = iso.split("T")[0];
+        selectDay(newIso);
+    } else {
+        calendar.selectToday();
+    }
+}, {
+    immediate: true
+});
 
 function selectDay(iso: string) {
-    modelValue.value = new Date(iso);
+    const newDate = new Date(iso);
+    if (modelValue.value?.valueOf() != newDate.valueOf()) {
+        modelValue.value = newDate;
+    }
+    
     calendar.select(iso);
 }
 </script>

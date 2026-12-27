@@ -2,7 +2,7 @@
 import VStack from "./view/VStack.vue";
 import HStack from "./view/HStack.vue";
 
-const { heading } = defineProps < {
+const { heading } = defineProps<{
     heading: string
 }>();
 </script>

@@ -65,14 +65,24 @@ const startDate = ref(new Date());
 const endDate = ref(new Date());
 const sortOption = ref<SortOption>(orders[0]);
 
+let currentQuery = buildQuery();
+
+function validateDate() {
+    const startTimestamp = startDate.value;
+    const endTimestamp = endDate.value;
+
+    if (startTimestamp.valueOf() >= endTimestamp.valueOf()) {
+        startDate.value = new Date(endTimestamp.valueOf());
+        endDate.value = new Date(startTimestamp.valueOf());
+    }
+}
+
 function buildQuery(): CommentQuery {
     const servicePrefix = filteredService.value?.prefix ?? "%";
     const startTimestamp = new Date(startDate.value.toISOString().replace(/Z$/, "")).toISOString();
     const endTimestamp = new Date(new Date(endDate.value.toISOString().replace(/Z$/, "")).valueOf() + 1000 * 60 * 60 * 24 - 1).toISOString();
 
-    console.log(userIdQuery.value);
-
-    return {
+    const query = {
         idPattern: `${servicePrefix}%`,
         userIdPattern: `%${userIdQuery.value}%`,
         displayNamePattern: `%${userNameQuery.value}%`,
@@ -81,6 +91,9 @@ function buildQuery(): CommentQuery {
         endTimestamp,
         order: sortOption.value.sort,
     };
+
+    console.log(query);
+    return query;
 }
 
 let isCurrentQuerying = false;
@@ -105,14 +118,21 @@ async function queryMore() {
     isCurrentQuerying = true;
 
     try {
-        const query = buildQuery();
+        const query = currentQuery;
         const lastComment = events[events.length - 1].data as MofuComment;
         const lastTimestamp = new Date(new Date(lastComment.data.timestamp).valueOf() + (query.order === "DESC" ? -1 : 1)).toISOString();
-        const result = await Commands.queryComments({
-            ...query,
-            startTimestamp: query.order === "ASC" ? lastTimestamp : query.startTimestamp,
-            endTimestamp: query.order === "DESC" ? lastTimestamp : query.endTimestamp,
-        });
+
+        const result = await Promise.race([
+            Commands.queryComments({
+                ...query,
+                startTimestamp: query.order === "ASC" ? lastTimestamp : query.startTimestamp,
+                endTimestamp: query.order === "DESC" ? lastTimestamp : query.endTimestamp,
+            }),
+            (async () => { 
+                await Utils.delay(5000);
+                throw new Error("Timed out");
+            })()
+        ]);
 
         noSpinner.value = result.length === 0;
 
@@ -125,13 +145,39 @@ async function queryMore() {
         });
 
         events.push(...converted);
+        
+        // notifyPill(`已載入 ${converted.length} 個留言`, {
+        //     id: "pill-comment-log-loaded-more-comments",
+        //     variant: "success",
+        // });
+    } catch (ex) { 
+        // notifyPill(`錯誤：${ex}`, {
+        //     id: "pill-comment-log-loaded-more-comments-error",
+        //     variant: "error",
+        // });
     } finally {
         isCurrentQuerying = false;
     }
 }
 
 async function startQuery() {
-    const result = await Commands.queryComments(buildQuery());
+    validateDate();
+    const query = buildQuery();
+
+    const startDate = new Date(query.startTimestamp);
+    const endDate = new Date(query.endTimestamp);
+    if (startDate.valueOf() >= endDate.valueOf()) {
+        notifyPill("起始日期不可在結束日期之後", {
+            id: "pill-comment-log-no-matching-comments",
+            variant: "error",
+        });
+
+        return;
+    }
+
+    currentQuery = query;
+
+    const result = await Commands.queryComments(currentQuery);
 
     const converted = result.map(response => {
         return {

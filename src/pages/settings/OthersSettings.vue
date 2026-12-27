@@ -126,11 +126,11 @@ function brandClick() {
 </script>
 
 <template>
-    <SettingsGroup>
+    <SettingsGroup v-if="devModeConfig">
         <SettingsItem>
             <template #label>
                 <span>{{ $t("settings.others.language") }}</span>
-                <ExperimentalBadge />
+                <DevModeBadge />
             </template>
 
             <SettingsControl>

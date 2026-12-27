@@ -4,6 +4,14 @@
 > Please always refer to the original Traditional Chinese changelog if anything differs.
 
 ```md mofu-release
+# v26.1227.0
+## Changes
+- In the message history search window, if the start date is after the end date, the two dates are now automatically swapped
+## Fixes
+- Attempted to fix an issue in the message history search window where scrolling to the bottom did not trigger loading more messages
+```
+
+```md mofu-release
 # v26.1225.0
 Merry Christmas! Here are some freshly baked bug fixes~
 ## Fixes

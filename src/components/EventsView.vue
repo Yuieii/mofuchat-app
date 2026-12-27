@@ -58,7 +58,10 @@ function bottomReached(distance: number) {
 
 <template>
     <div class="w-full h-full overflow-hidden">
-        <Virtualizer.Root v-if="items.length > 0" class="outline-none" :style="{ height: '100%' }" :items v-slot="{ items: vItems }" @bottom="d => bottomReached(d)">
+        <Virtualizer.Root v-if="items.length > 0" 
+            class="outline-none" :style="{ height: '100%' }" :items v-slot="{ items: vItems }" 
+            :bottom-threshold="200"
+            @bottom="d => bottomReached(d)">
             <Virtualizer.Spacer />
                 <Virtualizer.Item
                     v-for="item in vItems"
