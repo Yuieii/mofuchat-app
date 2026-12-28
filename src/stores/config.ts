@@ -74,11 +74,23 @@ export interface PlatformConfig {
     youtube: YouTubeConfig;
 }
 
+export interface AccentProfile {
+    hue: number;
+    saturation: number;
+}
+
+export interface IToggleable { 
+    enabled: boolean;
+}
+
+export type Toggleable<T> = IToggleable & T;
+
 export interface UIConfig { 
     darkMode: boolean;
     theme: string;
     windowStyle: MofuWindowStyles;
-    accentProfile: { hue: number, saturation: number };
+    accentProfile: AccentProfile;
+    secondaryAccentProfile: Toggleable<AccentProfile>;
     shownLanding: boolean;
 }
 

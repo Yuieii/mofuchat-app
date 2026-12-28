@@ -1,14 +1,16 @@
 pub mod onecomme;
+
 mod v1;
 mod v2;
 mod v3;
 mod v4;
+mod v5;
 
 use std::fs;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
-pub use v4::*;
+pub use v5::*;
 
 use eyre::Result;
 
@@ -18,7 +20,7 @@ struct ConfigVersion {
     pub version: Option<usize>,
 }
 
-const CURRENT_VERSION: usize = 4;
+const CURRENT_VERSION: usize = 5;
 
 impl ConfigFile {
     pub fn migrate_json(json: &str, app: &AppHandle) -> Result<Self> {
@@ -74,6 +76,10 @@ impl ConfigFile {
                 3 => {
                     let config = serde_json::from_str::<v3::ConfigFile>(&json)?;
                     json = serde_json::to_string(&v4::ConfigFile::from(config))?;
+                }
+                4 => {
+                    let config = serde_json::from_str::<v4::ConfigFile>(&json)?;
+                    json = serde_json::to_string(&v5::ConfigFile::from(config))?;
                 }
                 _ => {
                     // Noop for unknown versions

@@ -4,14 +4,19 @@ import { AppSelect } from '@/components/ui/select';
 import SettingsControl from '@/components/ui/settings/SettingsControl.vue';
 import SettingsGroup from '@/components/ui/settings/SettingsGroup.vue';
 import SettingsItem from '@/components/ui/settings/SettingsItem.vue';
+import SettingsItemContainer from '@/components/ui/settings/SettingsItemContainer.vue';
 import HStack from '@/components/ui/view/HStack.vue';
 import Badge from '@/components/ui/widgets/Badge.vue';
+import Button from '@/components/ui/widgets/Button.vue';
+import ColorPicker from '@/components/ui/widgets/ColorPicker.vue';
 import ColorSlider from '@/components/ui/widgets/ColorSlider.vue';
 import DevModeBadge from '@/components/ui/widgets/DevModeBadge.vue';
 import Slider from '@/components/ui/widgets/Slider.vue';
 import Switch from '@/components/ui/widgets/Switch.vue';
 import { makeConfigRef, useDevMode } from '@/composables/config';
+import { AccentProfile, Toggleable } from '@/stores/config';
 import { Utils } from '@/utils';
+import { RGBColor } from '@onecomme.com/onesdk/types/Color';
 import { computed } from 'vue';
 
 interface VisualStyle {
@@ -51,7 +56,6 @@ const colors = [
     { hue: 37, saturation: 24 },
     { hue: 72, saturation: 25 },
     { hue: 109, saturation: 19 },
-    { hue: 168, saturation: 17 },
     { hue: 192, saturation: 21 },
     { hue: 226, saturation: 21 },
     { hue: 272, saturation: 25 },
@@ -61,29 +65,175 @@ const accentProfile = makeConfigRef({
     getFromConfig(c) {
         return c.config.ui.accentProfile;
     },
-    defaultValue() {
+    defaultValue(): AccentProfile {
         return { hue: 340, saturation: 27 };
     },
 });
 
-const accentHue = makeConfigRef({
+const accentColor = makeConfigRef({
     getFromConfig(c) {
-        return c.config.ui.accentProfile.hue;
+        return c.config.ui.accentProfile;
     },
-    defaultValue() {
-        return 340;
+    defaultValue(): RGBColor {
+        const [r, g, b] = Utils.hslToRgb(340 / 360, 27 / 100, 0.5);
+        return { r, g, b };
     },
-    debounce: 100,
+    serialize(data) {
+        const [h, s] = Utils.rgbToHsl(data.r, data.g, data.b);
+        return { hue: h * 360, saturation: s * 100 };
+    },
+    deserialize(data) {
+        const [r, g, b] = Utils.hslToRgb(data.hue / 360, data.saturation / 100, 0.5);
+        return { r, g, b };
+    },
 });
 
-const accentSaturation = makeConfigRef({
+const colorPalettePresets = [
+    {
+        name: "default",
+        run: () => { 
+            accentProfile.value = {
+                hue: 336.2,
+                saturation: 28.8,
+            };
+            secondaryAccentProfile.value = {
+                enabled: true,
+                hue: 326.2,
+                saturation: 45.5,
+            };
+        }
+    },
+    {
+        name: "axeria",
+        run: () => { 
+            themeConfig.value = themes.value[0];
+            darkMode.value = false;
+            accentProfile.value = {
+                hue: 114.3,
+                saturation: 8.2
+            };
+            secondaryAccentProfile.value = {
+                enabled: true,
+                hue: 39,
+                saturation: 56,
+            };
+        }
+    },
+    {
+        name: "amemiyarin-1",
+        run: () => { 
+            themeConfig.value = themes.value[0];
+            darkMode.value = false;
+            accentProfile.value = {
+                hue: 109.0,
+                saturation: 19.4
+            };
+            secondaryAccentProfile.value = {
+                enabled: true,
+                hue: 69.5,
+                saturation: 24.7
+            };
+        }
+    },
+    {
+        name: "amemiyarin-2",
+        run: () => { 
+            themeConfig.value = themes.value[0];
+            darkMode.value = true;
+            accentProfile.value = {
+                hue: 69.5,
+                saturation: 19.4
+            };
+            secondaryAccentProfile.value = {
+                enabled: true,
+                hue: 110.9,
+                saturation: 13.0
+            };
+        }
+    },
+    {
+        name: "purple-magenta",
+        run: () => { 
+            themeConfig.value = themes.value[0];
+            accentProfile.value = {
+                hue: 272.38,
+                saturation: 24.9
+            };
+            secondaryAccentProfile.value = {
+                enabled: true,
+                hue: 331.89,
+                saturation: 56.0
+            };
+        }
+    },
+    {
+        name: "cyan-orange",
+        run: () => { 
+            themeConfig.value = themes.value[0];
+            darkMode.value = false;
+            accentProfile.value = {
+                hue: 191.25,
+                saturation: 44.09
+            };
+            secondaryAccentProfile.value = {
+                enabled: true,
+                hue: 41.0,
+                saturation: 85.8
+            };
+        },
+    }
+];
+
+const secondaryPresets = computed(() => {
+    const { r, g, b } = accentColor.value;
+    const [h, s] = Utils.rgbToHsl(r, g, b);
+
+    const saturation = 56; // Math.round(s * 100);
+
+    return [
+        { hue: Math.round(h * 360) - 90, saturation },
+        { hue: Math.round(h * 360) - 75, saturation },
+        { hue: Math.round(h * 360) - 60, saturation },
+        { hue: Math.round(h * 360) + 60, saturation },
+        { hue: Math.round(h * 360) + 75, saturation },
+        { hue: Math.round(h * 360) + 90, saturation },
+    ];
+});
+
+const useSecondaryAccentProfile = makeConfigRef({
     getFromConfig(c) {
-        return c.config.ui.accentProfile.saturation;
+        return c.config.ui.secondaryAccentProfile.enabled;
     },
     defaultValue() {
-        return 27;
+        return false;
     },
-    debounce: 100,
+});
+
+const secondaryAccentProfile = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.ui.secondaryAccentProfile;
+    },
+    defaultValue(): Toggleable<AccentProfile> {
+        return { enabled: false, hue: 340, saturation: 27 };
+    },
+});
+
+const secondaryAccentColor = makeConfigRef({
+    getFromConfig(c) {
+        return c.config.ui.secondaryAccentProfile;
+    },
+    defaultValue(): RGBColor {
+        const [r, g, b] = Utils.hslToRgb(340 / 360, 27 / 100, 0.5);
+        return { r, g, b };
+    },
+    serialize(data) {
+        const [h, s] = Utils.rgbToHsl(data.r, data.g, data.b);
+        return { enabled: useSecondaryAccentProfile.value, hue: h * 360, saturation: s * 100 };
+    },
+    deserialize(data) {
+        const [r, g, b] = Utils.hslToRgb(data.hue / 360, data.saturation / 100, 0.5);
+        return { r, g, b };
+    },
 });
 
 function getHueGradient() {
@@ -107,6 +257,13 @@ function getHueGradient() {
 
 function applyAccent(color: { hue: number, saturation: number }) {
     accentProfile.value = {
+        ...color
+    };
+}
+
+function applySecondaryAccent(color: { hue: number, saturation: number }) {
+    secondaryAccentProfile.value = {
+        enabled: useSecondaryAccentProfile.value,
         ...color
     };
 }
@@ -209,39 +366,56 @@ const visualStyle = (() => {
 
         <SettingsItem v-if="!themeConfig?.forceAccent" :label="$t('settings.ui.accentColor')">
             <SettingsControl>
-                <div class="flex flex-row gap-2">
+                <HStack alignment="center" :spacing="2">
                     <div v-for="color in colors"
-                        class="bg-accent-500 w-7 h-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
-                        :class="color.hue == accentProfile.hue && color.saturation == accentProfile.saturation ? 'outline-4' : ''"
+                        class="bg-accent-500 size-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
+                        :class="Math.abs(color.hue - accentProfile.hue) < 2 && Math.abs(color.saturation - accentProfile.saturation) < 2 ? 'outline-4' : ''"
                         :style="{ '--mofu-accent-color-h': `${color.hue}deg`, '--mofu-accent-color-s': `${color.saturation}%` }"
                         @click="applyAccent(color)">
                     </div>
-                </div>
+
+                    <ColorPicker v-model="accentColor" />
+                </HStack>
             </SettingsControl>
         </SettingsItem>
     </SettingsGroup>
 
-    <SettingsGroup v-if="devMode && !themeConfig?.forceAccent">
-        <template #label>
-            <HStack :spacing="2">
-                <span>主色系微調</span>
-                <DevModeBadge />
-            </HStack>
-        </template>
-        <SettingsItem label="色相">
-            <SettingsControl class="grow-100">
-                <ColorSlider :min="0" :max="360" class="grow mx-0!" :gradient="getHueGradient()" :thumb-color="`hsl(${accentHue}deg 100% 50%)`" v-model="accentHue" />
-            </SettingsControl>
-        </SettingsItem>
-        <SettingsItem label="飽和度">
-            <SettingsControl class="grow-100">
-                <Slider class="grow" :min="0" :max="50" v-model="accentSaturation" />
+    <SettingsGroup v-if="themeConfig?.id === 'accent'" label="副色調" footer="使用副色調可以避免配色過於單調。">
+        <SettingsItem label="使用副色調作為強調色">
+            <SettingsControl>
+                <Switch v-model="useSecondaryAccentProfile" />
             </SettingsControl>
         </SettingsItem>
 
-        <template #footer>
-            <span>不建議使用飽和度過高的顏色，可能造成不適。</span>
+        <SettingsItem v-if="useSecondaryAccentProfile" label="副色調">
+            <SettingsControl>
+                <HStack alignment="center" :spacing="2">
+                    <div v-for="color in secondaryPresets"
+                        class="bg-accent-500 size-7 border-accent-530 border-2 rounded-md hover:bg-accent-450 hover:scale-[1.05] transition duration-200 cursor-pointer outline-sky-300"
+                        :class="Math.abs(color.hue - secondaryAccentProfile.hue) < 2 && Math.abs(color.saturation - secondaryAccentProfile.saturation) < 2 ? 'outline-4' : ''"
+                        :style="{ '--mofu-accent-color-h': `${color.hue}deg`, '--mofu-accent-color-s': `${color.saturation}%` }"
+                        @click="applySecondaryAccent(color)">
+                    </div>
+
+                    <ColorPicker v-model="secondaryAccentColor" />
+                </HStack>
+            </SettingsControl>
+        </SettingsItem>
+    </SettingsGroup>
+
+    <SettingsGroup v-if="devMode">
+        <template #label>
+            <HStack :spacing="2">
+                <span>配色預設集</span>
+                <DevModeBadge />
+            </HStack>
         </template>
+
+        <SettingsItemContainer class="px-3 py-2">
+            <HStack :spacing="2" class="flex-wrap max-w-full">
+                <Button v-for="palette in colorPalettePresets" @click="palette.run()">{{ palette.name }}</Button>
+            </HStack>
+        </SettingsItemContainer>
     </SettingsGroup>
 
     <SettingsGroup>

@@ -19,7 +19,7 @@ const model = defineModel<boolean>({
       class=""
       :class="[
         'self-center', 'inline-flex', 'items-center', 'border-none', 'bg-transparent', 'p-0', 'group',
-        'focus:outline-2', 'outline-offset-2', 'outline-accent-300/50', 'rounded-full', 'hover:scale-[1.05]', 'transition',
+        'focus:outline-2', 'outline-offset-2', 'outline-subaccent-300/50', 'rounded-full', 'hover:scale-[1.05]', 'transition',
         ...(disabled ? ['opacity-40'] : ['cursor-pointer'])
       ]"
       :disabled
@@ -28,7 +28,7 @@ const model = defineModel<boolean>({
         class=""
         :class="[
           'relative', 'inline-flex', 'items-center', 'w-10', 'h-5', 'rounded-full', 'backdrop-blur-lg',
-          'transition-colors', 'border', 'data-[state=checked]:bg-accent-500', 'data-[state=checked]:border-accent-500',
+          'transition-colors', 'border', 'data-[state=checked]:bg-subaccent-500', 'data-[state=checked]:border-subaccent-500',
           'bg-panel-bg-1', 'border-subtle-border-1',
         ]"
       >

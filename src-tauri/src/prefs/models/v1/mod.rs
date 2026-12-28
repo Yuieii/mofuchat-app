@@ -1,3 +1,5 @@
+use std::ops::{Deref, DerefMut};
+
 use serde::{Deserialize, Serialize};
 
 use crate::prefs::models::onecomme;
@@ -39,12 +41,42 @@ pub struct AccentProfile {
     pub saturation: f64,
 }
 
+impl AccentProfile {
+    pub fn default_saturate() -> Self {
+        Self {
+            hue: 326.2,
+            saturation: 45.5,
+        }
+    }
+}
+
 impl Default for AccentProfile {
     fn default() -> Self {
         Self {
-            hue: 340.0,
-            saturation: 27.0,
+            hue: 336.2,
+            saturation: 28.8,
         }
+    }
+}
+
+#[derive(Default, Clone, Debug, Serialize, Deserialize)]
+pub struct Toggleable<T> {
+    pub enabled: bool,
+    #[serde(flatten)]
+    pub data: T,
+}
+
+impl<T> Deref for Toggleable<T> {
+    type Target = T;
+
+    fn deref(&self) -> &Self::Target {
+        &self.data
+    }
+}
+
+impl<T> DerefMut for Toggleable<T> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.data
     }
 }
 

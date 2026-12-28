@@ -155,6 +155,13 @@ export function useAccentStyle() {
         return {
             "--mofu-accent-color-h": `${config.accentProfile.hue}deg`,
             "--mofu-accent-color-s": `${config.accentProfile.saturation}%`,
+            ...((config.secondaryAccentProfile.enabled && config.theme === "accent") ? {
+                "--mofu-subaccent-color-h": `${config.secondaryAccentProfile.hue}deg`,
+                "--mofu-subaccent-color-s": `${config.secondaryAccentProfile.saturation}%`,
+            } : {
+                "--mofu-subaccent-color-h": `${config.accentProfile.hue}deg`,
+                "--mofu-subaccent-color-s": `${config.accentProfile.saturation}%`,
+            })
         }
     });
 

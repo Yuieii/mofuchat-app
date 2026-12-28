@@ -86,13 +86,20 @@ $-accent-color: oklch(55% 0.08315 357.952);
     --mofu-accent-color-h: #{color.channel($-accent-color, "hue", $space: hsl)};
     --mofu-accent-color-s: #{color.channel($-accent-color, "saturation", $space: hsl)};
 
-    transition: --mofu-accent-color-h 0.2s, --mofu-accent-color-s 0.2s;
+    --mofu-subaccent-color-h: #{color.channel($-accent-color, "hue", $space: hsl)};
+    --mofu-subaccent-color-s: #{color.channel($-accent-color, "saturation", $space: hsl)};
     
     --mofu-text-accent-color-l: var(--mofu-accent-color-l);
     --mofu-bg-accent-color-l: var(--mofu-accent-color-l);
     --mofu-fill-accent-color-l: var(--mofu-accent-color-l);
     --mofu-shadow-accent-color-l: var(--mofu-accent-color-l);
     --mofu-drop-shadow-accent-color-l: var(--mofu-accent-color-l);
+
+    --mofu-text-subaccent-color-l: var(--mofu-subaccent-color-l);
+    --mofu-bg-subaccent-color-l: var(--mofu-subaccent-color-l);
+    --mofu-fill-subaccent-color-l: var(--mofu-subaccent-color-l);
+    --mofu-shadow-subaccent-color-l: var(--mofusubaccent-color-l);
+    --mofu-drop-shadow-subaccent-color-l: var(--mofu-subaccent-color-l);
 }
 
 $-property-map: (
@@ -108,6 +115,7 @@ $-property-map: (
 :root {
     @each $key, $value in $-property-map {
         --mofu-#{$key}-accent-color-l: var(--mofu-accent-color-l);
+        --mofu-#{$key}-subaccent-color-l: var(--mofu-subaccent-color-l);
     }
 }
 
@@ -127,6 +135,13 @@ $-property-map: (
         --mofu-#{$key}-accent-color-l: calc((1000 - --value(integer)) / 10 * 1%);
         --mofu-#{$key}-accent-color-a: calc(--modifier(integer, --default(100)) * 1%);
         #{$value}: hsla(var(--mofu-accent-color-h), var(--mofu-accent-color-s), var(--mofu-#{$key}-accent-color-l), var(--mofu-#{$key}-accent-color-a, 1));
+        // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
+    }
+
+    @utility #{$key}-subaccent-* {
+        --mofu-#{$key}-subaccent-color-l: calc((1000 - --value(integer)) / 10 * 1%);
+        --mofu-#{$key}-subaccent-color-a: calc(--modifier(integer, --default(100)) * 1%);
+        #{$value}: hsla(var(--mofu-subaccent-color-h), var(--mofu-subaccent-color-s), var(--mofu-#{$key}-subaccent-color-l), var(--mofu-#{$key}-subaccent-color-a, 1));
         // #{$value}: oklch(var(--mofu-#{$key}-accent-color-l) var(--mofu-accent-color-s) var(--mofu-accent-color-h) / var(--mofu-#{$key}-accent-color-a, 1));
     }
 }

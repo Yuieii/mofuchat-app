@@ -1,9 +1,7 @@
 use std::mem;
 
-use eyre::Result;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, Theme, WebviewWindow};
-use window_vibrancy::*;
+use tauri::{AppHandle, Manager};
 
 use crate::prefs::models::{onecomme, v1};
 
@@ -36,127 +34,8 @@ impl From<onecomme::UiConfig> for UiConfig {
 }
 
 impl UiConfig {
-    #[allow(unused_variables)]
-    pub fn apply_window_style(
-        &self,
-        app: &AppHandle,
-        window: &WebviewWindow,
-        dark_mode: bool,
-    ) -> Result<()> {
-        let window_style = &self.window_style;
-        log::trace!("Applying window style: {window_style:?}, dark mode: {dark_mode:?}");
-
-        app.set_theme(if dark_mode {
-            Some(Theme::Dark)
-        } else {
-            Some(Theme::Light)
-        });
-
-        match window_style {
-            #[cfg(target_os = "windows")]
-            VisualStyle::Mica => {
-                let _ = apply_mica(window, Some(dark_mode));
-            }
-
-            #[cfg(target_os = "windows")]
-            VisualStyle::Acrylic => {
-                let _ = apply_acrylic(window, None);
-            }
-
-            #[cfg(target_os = "macos")]
-            VisualStyle::Vibrancy => {
-                let window = window.clone();
-                app.run_on_main_thread(move || {
-                    apply_vibrancy(window, NSVisualEffectMaterial::HudWindow, None, None)
-                        .expect("Failed to apply vibrancy");
-                })?;
-            }
-
-            #[cfg(target_os = "macos")]
-            VisualStyle::Glass => {
-                let window = window.clone();
-                app.run_on_main_thread(move || {
-                    let window_ = window.clone();
-                    let _ = window.with_webview(move |webview| {
-                        use objc2_web_kit::WKWebView;
-                        let webview: &WKWebView = unsafe { &*webview.inner().cast() };
-                        let options = LiquidGlassOptions::new(NSGlassEffectViewStyle::Sidebar)
-                            // .radius(26.0)
-                            .interactive(true)
-                            .content_view(webview);
-
-                        apply_liquid_glass(&window_, options)
-                            .expect("Failed to apply Liquid Glass");
-                    });
-                })?;
-            }
-
-            _ => {}
-        };
-
-        Ok(())
-    }
-
-    fn clear_window_style(&self, original: VisualStyle, app: &AppHandle) {
-        use window_vibrancy::*;
-
-        if self.window_style != original {
-            for window in app.webview_windows().values() {
-                match original {
-                    #[cfg(target_os = "windows")]
-                    VisualStyle::Mica => {
-                        let _ = clear_mica(window);
-                    }
-
-                    #[cfg(target_os = "windows")]
-                    VisualStyle::Acrylic => {
-                        let _ = clear_acrylic(window);
-                    }
-
-                    #[cfg(target_os = "macos")]
-                    VisualStyle::Vibrancy => {
-                        let window = window.clone();
-                        let _ = app.run_on_main_thread(move || {
-                            let _ = clear_vibrancy(window);
-                        });
-                    }
-
-                    #[cfg(target_os = "macos")]
-                    VisualStyle::Glass => {
-                        let window = window.clone();
-                        let _ = app.run_on_main_thread(move || {
-                            let _ = clear_liquid_glass(window);
-                        });
-                    }
-
-                    _ => {}
-                }
-            }
-        }
-    }
-
     pub fn replace(&mut self, other: Self, app: &AppHandle) {
-        let original = mem::replace(self, other);
-        self.clear_window_style(original.window_style.clone(), app);
-
-        app.set_theme(if self.dark_mode {
-            Some(Theme::Dark)
-        } else {
-            Some(Theme::Light)
-        });
-
-        #[cfg(not(target_os = "windows"))]
-        let visual_dirty = self.window_style != original.window_style;
-
-        #[cfg(target_os = "windows")]
-        let visual_dirty = (self.window_style != original.window_style)
-            || (original.window_style == VisualStyle::Mica && original.dark_mode != self.dark_mode);
-
-        if visual_dirty {
-            for window in app.webview_windows().values() {
-                let _ = self.apply_window_style(app, window, self.dark_mode);
-            }
-        }
+        mem::replace(self, other);
     }
 }
 

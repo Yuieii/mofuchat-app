@@ -11,8 +11,30 @@ import VStack from "../view/VStack.vue";
 import HStack from "../view/HStack.vue";
 import Switch from "./Switch.vue";
 import { AppPopover } from "../popover/index.ts";
+import { useDebouncedComputed } from "@/composables/index.ts";
 
 const extModel = defineModel<RGBColor>();
+
+watch(() => extModel.value, () => {
+    const { r, g, b } = extModel?.value ?? { r: 0, g: 0, b: 0 };
+    const [h, s, v] = Utils.rgbToHsv(r, g, b);
+
+    rgb.r[0] = r;
+    rgb.g[0] = g;
+    rgb.b[0] = b;
+    hsv.h[0] = Math.round(h * 360);
+    hsv.s[0] = Math.round(s * 100);
+    hsv.v[0] = Math.round(v * 100);
+});
+
+const extModelDebounce = useDebouncedComputed({
+    get: () => extModel.value,
+    set: v => extModel.value = v,
+}, 500);
+
+watch(() => extModel.value, () => { 
+    console.log(extModel.value);
+});
 
 type ColorKind = "hsv" | "rgb";
 
@@ -202,11 +224,15 @@ function model(slider: SliderSpecification): Ref<[number]> {
 }
 
 watch(rgb, n => { 
-    emit("change", collectColor());
+    const { r, g, b } = collectColor();
+    emit("change", { r, g, b });
+    updateModel();
 });
 
 watch(hsv, n => { 
-    emit("change", collectColor());
+    const { r, g, b } = collectColor();
+    emit("change", { r, g, b });
+    updateModel();
 });
 
 function collectColor() {
@@ -329,6 +355,11 @@ function handlePickerMouseMove(event: MouseEvent) {
         hsv.s[0] = Math.round(s * 100);
         hsv.v[0] = Math.round(l * 100);
     }
+}
+
+function updateModel() {
+    const { r, g, b } = collectColor();
+    extModelDebounce.value = { r, g, b };
 }
 
 function handlePickerMouseUp(event: MouseEvent) {
@@ -508,7 +539,7 @@ onUnmounted(() => {
     <AppPopover.Root>
         <AppPopover.Activator ref="activator" class="inline-flex group outline-none" :class="$attrs.class" :style="$attrs.style">
             <slot :hex="getHex()">
-                <span class="rounded-sm aspect-square w-5 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300/50" :style="{ background: getHex() }"></span>
+                <span class="rounded-sm aspect-square size-5 hover:scale-[1.1] transition cursor-pointer group-focus:outline-2 outline-offset-2 outline-accent-300/50" :style="{ background: getHex() }"></span>
             </slot>
         </AppPopover.Activator>
 
