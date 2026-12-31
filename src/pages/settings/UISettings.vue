@@ -109,13 +109,13 @@ const colorPalettePresets = [
             themeConfig.value = themes.value[0];
             darkMode.value = false;
             accentProfile.value = {
-                hue: 114.3,
-                saturation: 8.2
+                hue: 105,
+                saturation: 13
             };
             secondaryAccentProfile.value = {
                 enabled: true,
-                hue: 39,
-                saturation: 56,
+                hue: 31,
+                saturation: 57,
             };
         }
     },

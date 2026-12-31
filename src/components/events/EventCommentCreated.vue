@@ -309,7 +309,7 @@ function effectiveName(comment: MofuComment) {
                                                         <div class="inline-flex shrink-0" v-for="badge in comment.data.badges">
                                                             <AppTooltip.Root>
                                                                 <AppTooltip.Activator>
-                                                                    <Image width="calc(var(--spacing) * 4)" class="aspect-square rounded-sm" :src="badge.url" :alt="badge.label" />
+                                                                    <Image width="calc(var(--spacing) * 4)" height="calc(var(--spacing) * 4)" class="aspect-square rounded-sm" :src="badge.url" :alt="badge.label" />
                                                                 </AppTooltip.Activator>
                                                                 <AppTooltip.Content>
                                                                     <span>{{ badge.label }}</span>

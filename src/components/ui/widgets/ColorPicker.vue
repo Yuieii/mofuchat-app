@@ -16,6 +16,8 @@ import { useDebouncedComputed } from "@/composables/index.ts";
 const extModel = defineModel<RGBColor>();
 
 watch(() => extModel.value, () => {
+    if (updatingModel) return;
+
     const { r, g, b } = extModel?.value ?? { r: 0, g: 0, b: 0 };
     const [h, s, v] = Utils.rgbToHsv(r, g, b);
 
@@ -128,6 +130,7 @@ const picker = useTemplateRef<HTMLElement>("picker");
 const hueRing = useTemplateRef<HTMLElement>("hueRing");
 const huePicker = useTemplateRef<HTMLElement>("huePicker");
 const hexElement = useTemplateRef<HTMLInputElement>("hexEl");
+const sliderAreaElement = useTemplateRef<HTMLInputElement>("sliderArea");
 
 const hexRef = toRef(() => getHex());
 const hexInputRef = ref(getHex());
@@ -357,6 +360,20 @@ function handlePickerMouseMove(event: MouseEvent) {
     }
 }
 
+let updatingModel = false;
+let updateModelTimeout: number | undefined = undefined;
+
+function onStartUserInteract() {
+    updatingModel = true;
+}
+
+function onStopUserInteract() {
+    clearTimeout(updateModelTimeout);
+    setTimeout(() => {
+        updatingModel = false;
+    }, 2000);
+}
+
 function updateModel() {
     const { r, g, b } = collectColor();
     extModelDebounce.value = { r, g, b };
@@ -365,6 +382,7 @@ function updateModel() {
 function handlePickerMouseUp(event: MouseEvent) {
     window.removeEventListener("mousemove", handlePickerMouseMove);
     emit("commit");
+    onStopUserInteract();
 }
 
 function handlePickerMouseOut(event: MouseEvent) {
@@ -375,6 +393,7 @@ function handlePickerMouseDown(event: MouseEvent) {
     const outer = preview.value;
     if (isNull(outer)) return undefined;
     
+    onStartUserInteract();
     setCurrentColorMode("hsv");
 
     const rect = outer.getBoundingClientRect();
@@ -395,6 +414,7 @@ function handlePickerMouseDown(event: MouseEvent) {
 function handleHuePickerMouseUp(event: MouseEvent) {
     window.removeEventListener("mousemove", handleHuePickerMouseMove);
     emit("commit");
+    onStopUserInteract();
 }
 
 function handleHuePickerMouseOut(event: MouseEvent) {
@@ -405,6 +425,7 @@ function handleHuePickerMouseDown(event: MouseEvent) {
     const outer = preview.value;
     if (isNull(outer)) return undefined;
 
+    onStartUserInteract();
     setCurrentColorMode("hsv");
 
     const rect = outer.getBoundingClientRect();
@@ -458,6 +479,14 @@ function handleHuePickerMouseMove(event: MouseEvent) {
     }
 }
 
+function handleSliderAreaMouseDown(event: MouseEvent) {
+    onStartUserInteract();
+}
+
+function handleSliderAreaMouseUp(event: MouseEvent) {
+    onStopUserInteract();
+}
+
 onMounted(() => { 
     const outer = preview.value;
     const point = picker.value;
@@ -467,8 +496,12 @@ onMounted(() => {
     const hueP = huePicker.value;
     if (isNull(ring) || isNull(hueP)) return;
 
+    const sliderArea = sliderAreaElement.value;
+    if (isNull(sliderArea)) return;
+
     outer.addEventListener("mousedown", handlePickerMouseDown);
     ring.addEventListener("mousedown", handleHuePickerMouseDown);
+    sliderArea.addEventListener("mousedown", handleSliderAreaMouseDown);
 });
 
 onUnmounted(() => {
@@ -479,6 +512,8 @@ onUnmounted(() => {
     window.removeEventListener("mousemove", handleHuePickerMouseMove);
     window.removeEventListener("mouseup", handleHuePickerMouseUp);
     document.removeEventListener("mouseleave", handleHuePickerMouseOut);
+    
+    window.removeEventListener("mouseup", handleSliderAreaMouseUp);
 
     const outer = preview.value;
     const point = picker.value;
@@ -489,6 +524,10 @@ onUnmounted(() => {
     const hueP = huePicker.value;
     if (isNull(ring) || isNull(hueP)) return;
     ring.removeEventListener("mousedown", handleHuePickerMouseDown);
+
+    const sliderArea = sliderAreaElement.value;
+    if (isNull(sliderArea)) return;
+    sliderArea.removeEventListener("mousedown", handleSliderAreaMouseDown);
 });
 </script>
 
@@ -571,7 +610,7 @@ onUnmounted(() => {
                         <Button @click="setCurrentColorMode('rgb')" :disabled="currentColorMode == 'rgb'" class="text-xs">RGB</Button>
                     </div>
 
-                    <div class="flex flex-col gap-1 bg-surface-bg-2 m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
+                    <div ref="sliderArea" class="flex flex-col gap-1 bg-surface-bg-2 m-3 mt-0 px-0 pt-2 pb-2 rounded-xl">
                         <div class="flex flex-col" v-for="slider in specs[currentColorMode]" :key="slider.id">
                             <div class="flex flex-row mx-3 text-app-subtext text-sm justify-between">
                                 <span class="inline-flex flex-row gap-2 items-center">

@@ -15,7 +15,7 @@ const now = (() => {
   return new Date(emulatedTime);
 })();
 const year = now.getUTCFullYear() - 2000;
-const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+const month = String(now.getUTCMonth() + 1);
 const day = String(now.getUTCDate()).padStart(2, '0');
 const datePrefix = `${year}.${month}${day}`;
 
